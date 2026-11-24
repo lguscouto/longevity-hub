@@ -45,6 +45,12 @@ import { TrainingLoadWidget } from './components/TrainingLoadWidget'
 import { EnergyCircadianWidget } from './components/EnergyCircadianWidget'
 import { ApiError, requestJson } from './lib/api'
 import { formatLocalDateKey, formatLastSyncDisplay } from './lib/formatters'
+import {
+  isValidSleepRecord,
+  resolveDailyMetricPresentation,
+  type DailyCardMetricKey,
+  type MetricProvenanceEntry,
+} from './lib/dataSemantics'
 import type { PipelineRun } from './components/PipelineStatusPanel'
 import type { SyncState } from './components/ui/SyncStatusBadge'
 import type { SyncResult } from './components/SyncProgressModal'
@@ -91,7 +97,13 @@ type DailyMetric = {
   sleep_deep_min?: number | null
   sleep_light_min?: number | null
   sleep_rem_min?: number | null
+  sleep_awake_min?: number | null
+  sleep_start?: string | null
+  sleep_end?: string | null
+  sleep_score?: number | null
   vo2_max?: number | null
+  vo2_max_measured_at?: string | null
+  hrv_method?: string | null
   systolic_bp?: number | null
   diastolic_bp?: number | null
   spo2_avg_pct?: number | null
@@ -105,13 +117,13 @@ type DailyMetric = {
   workout_count?: number | null
   workout_duration_min?: number | null
   calories?: number | null
+  source?: string | null
+  metric_provenance?: Record<string, MetricProvenanceEntry>
 }
 
-const NO_DATA_LABEL = 'Sem dados para a data'
-
 function formatSleepMinutes(totalMinutes: number | null | undefined): string {
-  if (totalMinutes == null || Number.isNaN(totalMinutes)) return '—'
-  const safeMinutes = Math.max(0, Math.round(totalMinutes))
+  if (totalMinutes == null || Number.isNaN(totalMinutes) || totalMinutes <= 0) return '—'
+  const safeMinutes = Math.round(totalMinutes)
   const hours = Math.floor(safeMinutes / 60)
   const minutes = safeMinutes % 60
   return `${hours}h ${String(minutes).padStart(2, '0')}m`
@@ -308,7 +320,20 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
   const refreshSequence = useRef(0)
 
   const activeMetric = metrics.find((metric) => metric.date_ref === selectedDate) ?? null
-  const hasMetric = Boolean(activeMetric)
+  const sleepRecorded = isValidSleepRecord(activeMetric)
+  const hasAnyDayData = Boolean(
+    activeMetric && (
+      sleepRecorded ||
+      activeMetric.steps != null ||
+      activeMetric.rhr_bpm != null ||
+      activeMetric.hrv_ms != null ||
+      activeMetric.vo2_max != null ||
+      activeMetric.calories != null ||
+      activeMetric.respiratory_rate_rpm != null ||
+      activeMetric.spo2_avg_pct != null
+    )
+  )
+  const hasMetric = hasAnyDayData
   const activeCustomLayout = dashboardPreferences.active === 'classic'
     ? null
     : dashboardPreferences.layouts[dashboardPreferences.active]
@@ -353,100 +378,146 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
 
   const customActiveMetric = customMetrics.find(metric => metric.date_ref === selectedDate) ?? null
 
+  const buildMetricCard = (config: {
+    metricKey: DailyCardMetricKey
+    title: string
+    hasValue: boolean
+    value: string
+    unit?: string
+    rangeType?: 'target' | 'optimal' | 'reference'
+    rangeValue?: string
+    defaultNature: 'observed' | 'model'
+    defaultSubtitle?: string
+    measuredAtDate?: string | null
+    termKey?: string
+    icon: typeof Activity
+  }) => {
+    const presentation = resolveDailyMetricPresentation({
+      metricKey: config.metricKey,
+      hasValue: config.hasValue,
+      hasAnyDayData,
+      defaultNature: config.defaultNature,
+      selectedDate,
+      rowSource: activeMetric?.source,
+      provenance: activeMetric?.metric_provenance?.[config.metricKey],
+      measuredAtDate: config.measuredAtDate,
+      sleepStart: activeMetric?.sleep_start,
+      sleepEnd: activeMetric?.sleep_end,
+      hrvMethod: activeMetric?.hrv_method,
+    })
+
+    return {
+      title: config.title,
+      value: config.hasValue ? config.value : '—',
+      unit: config.hasValue ? config.unit : undefined,
+      rangeType: config.hasValue ? config.rangeType : undefined,
+      rangeValue: config.hasValue ? config.rangeValue : undefined,
+      sourceKind: presentation.sourceKind,
+      sourceLabel: presentation.sourceLabel,
+      sourceTooltip: presentation.sourceTooltip,
+      termKey: config.termKey,
+      subtitle: config.hasValue ? config.defaultSubtitle : presentation.absenceSubtitle,
+      icon: config.icon,
+      color: 'emerald' as const,
+    }
+  }
+
   const primaryMetricCards = [
-    {
+    buildMetricCard({
+      metricKey: 'steps',
       title: 'Passos 24h',
-      value: hasMetric && activeMetric?.steps != null ? activeMetric.steps.toLocaleString('pt-BR') : '—',
-      unit: hasMetric && activeMetric?.steps != null ? 'passos' : undefined,
-      rangeType: hasMetric ? ('target' as const) : undefined,
-      rangeValue: hasMetric ? '10.000' : undefined,
-      sourceKind: 'observed' as const,
-      subtitle: hasMetric ? undefined : NO_DATA_LABEL,
+      hasValue: activeMetric?.steps != null,
+      value: activeMetric?.steps != null ? activeMetric.steps.toLocaleString('pt-BR') : '—',
+      unit: 'passos',
+      rangeType: 'target',
+      rangeValue: '10.000',
+      defaultNature: 'observed',
       icon: Footprints,
-      color: 'emerald' as const,
-    },
-    {
+    }),
+    buildMetricCard({
+      metricKey: 'rhr_bpm',
       title: 'FC Repouso',
-      value: hasMetric && activeMetric?.rhr_bpm != null ? `${Math.round(activeMetric.rhr_bpm)} bpm` : '—',
-      unit: hasMetric && activeMetric?.rhr_bpm != null ? 'bpm' : undefined,
-      rangeType: hasMetric ? ('optimal' as const) : undefined,
-      rangeValue: hasMetric ? '< 55 bpm' : undefined,
-      sourceKind: 'observed' as const,
+      hasValue: activeMetric?.rhr_bpm != null,
+      value: activeMetric?.rhr_bpm != null ? `${Math.round(activeMetric.rhr_bpm)} bpm` : '—',
+      unit: 'bpm',
+      rangeType: 'optimal',
+      rangeValue: '< 55 bpm',
+      defaultNature: 'observed',
       termKey: 'rhr',
-      subtitle: hasMetric ? undefined : NO_DATA_LABEL,
       icon: Heart,
-      color: 'emerald' as const,
-    },
-    {
+    }),
+    buildMetricCard({
+      metricKey: 'hrv_ms',
       title: 'HRV (RMSSD)',
-      value: hasMetric && activeMetric?.hrv_ms != null ? `${Math.round(activeMetric.hrv_ms)} ms` : '—',
-      unit: hasMetric && activeMetric?.hrv_ms != null ? 'ms' : undefined,
-      rangeType: hasMetric ? ('optimal' as const) : undefined,
-      rangeValue: hasMetric ? '> 50 ms' : undefined,
-      sourceKind: 'observed' as const,
+      hasValue: activeMetric?.hrv_ms != null,
+      value: activeMetric?.hrv_ms != null ? `${Math.round(activeMetric.hrv_ms)} ms` : '—',
+      unit: 'ms',
+      rangeType: 'optimal',
+      rangeValue: '> 50 ms',
+      defaultNature: 'observed',
       termKey: 'hrv',
-      subtitle: hasMetric ? undefined : NO_DATA_LABEL,
       icon: Zap,
-      color: 'emerald' as const,
-    },
-    {
+    }),
+    buildMetricCard({
+      metricKey: 'sleep_minutes',
       title: 'Sono Total',
-      value: hasMetric && activeMetric?.sleep_minutes != null ? formatSleepMinutes(activeMetric.sleep_minutes) : '—',
-      rangeType: hasMetric ? ('target' as const) : undefined,
-      rangeValue: hasMetric ? '8h' : undefined,
-      sourceKind: 'observed' as const,
+      hasValue: sleepRecorded,
+      value: sleepRecorded ? formatSleepMinutes(activeMetric?.sleep_minutes) : '—',
+      rangeType: 'target',
+      rangeValue: '8h',
+      defaultNature: 'observed',
       termKey: 'sleep_efficiency',
-      subtitle: hasMetric ? undefined : NO_DATA_LABEL,
       icon: Moon,
-      color: 'emerald' as const,
-    },
-    {
+    }),
+    buildMetricCard({
+      metricKey: 'vo2_max',
       title: 'VO₂ Máximo',
-      value: hasMetric && activeMetric?.vo2_max != null ? `${activeMetric.vo2_max.toFixed(1)}` : '—',
-      unit: hasMetric && activeMetric?.vo2_max != null ? 'ml/kg/min' : undefined,
-      rangeType: hasMetric ? ('optimal' as const) : undefined,
-      rangeValue: hasMetric ? '> 45' : undefined,
-      sourceKind: 'model' as const,
+      hasValue: activeMetric?.vo2_max != null,
+      value: activeMetric?.vo2_max != null ? `${activeMetric.vo2_max.toFixed(1)}` : '—',
+      unit: 'ml/kg/min',
+      rangeType: 'optimal',
+      rangeValue: '> 45',
+      defaultNature: 'model',
+      measuredAtDate: activeMetric?.vo2_max_measured_at,
       termKey: 'vo2max',
-      subtitle: hasMetric ? undefined : NO_DATA_LABEL,
       icon: Wind,
-      color: 'emerald' as const,
-    },
+    }),
   ]
 
   const secondaryMetricCards = [
-    {
+    buildMetricCard({
+      metricKey: 'calories',
       title: 'Calorias Ativas',
-      value: hasMetric && activeMetric?.calories != null ? `${Math.round(activeMetric.calories)} kcal` : '—',
-      unit: hasMetric && activeMetric?.calories != null ? 'kcal' : undefined,
-      sourceKind: 'model' as const,
-      subtitle: hasMetric ? 'Estimativa 24h' : NO_DATA_LABEL,
+      hasValue: activeMetric?.calories != null,
+      value: activeMetric?.calories != null ? `${Math.round(activeMetric.calories)} kcal` : '—',
+      unit: 'kcal',
+      defaultNature: 'model',
+      defaultSubtitle: 'Estimativa 24h',
       icon: Flame,
-      color: 'emerald' as const,
-    },
-    {
+    }),
+    buildMetricCard({
+      metricKey: 'respiratory_rate_rpm',
       title: 'Taxa Respiratória',
-      value: hasMetric && activeMetric?.respiratory_rate_rpm != null ? `${activeMetric.respiratory_rate_rpm.toFixed(1)} rpm` : '—',
-      unit: hasMetric && activeMetric?.respiratory_rate_rpm != null ? 'rpm' : undefined,
-      rangeType: hasMetric ? ('reference' as const) : undefined,
-      rangeValue: hasMetric ? '12-20' : undefined,
-      sourceKind: 'observed' as const,
+      hasValue: activeMetric?.respiratory_rate_rpm != null,
+      value: activeMetric?.respiratory_rate_rpm != null ? `${activeMetric.respiratory_rate_rpm.toFixed(1)} rpm` : '—',
+      unit: 'rpm',
+      rangeType: 'reference',
+      rangeValue: '12-20',
+      defaultNature: 'observed',
       termKey: 'respiratory_rate',
-      subtitle: hasMetric ? undefined : NO_DATA_LABEL,
       icon: Activity,
-      color: 'emerald' as const,
-    },
-    {
+    }),
+    buildMetricCard({
+      metricKey: 'spo2_avg_pct',
       title: 'SpO₂ Médio',
-      value: hasMetric && activeMetric?.spo2_avg_pct != null ? `${activeMetric.spo2_avg_pct.toFixed(0)}%` : '—',
-      unit: hasMetric && activeMetric?.spo2_avg_pct != null ? '%' : undefined,
-      rangeType: hasMetric ? ('reference' as const) : undefined,
-      rangeValue: hasMetric ? '≥ 95%' : undefined,
-      sourceKind: 'observed' as const,
-      subtitle: hasMetric ? undefined : NO_DATA_LABEL,
+      hasValue: activeMetric?.spo2_avg_pct != null,
+      value: activeMetric?.spo2_avg_pct != null ? `${activeMetric.spo2_avg_pct.toFixed(0)}%` : '—',
+      unit: '%',
+      rangeType: 'reference',
+      rangeValue: '≥ 95%',
+      defaultNature: 'observed',
       icon: Shield,
-      color: 'emerald' as const,
-    },
+    }),
   ]
 
   const fetchDashboardData = async () => {
@@ -859,7 +930,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
         return (
           <section aria-label="Indicadores do dia" className="divide-y divide-slate-200 dark:divide-slate-800">
             {[
-              { title: 'Sono', value: customActiveMetric?.sleep_minutes != null ? formatSleepMinutes(customActiveMetric.sleep_minutes) : null },
+              { title: 'Sono', value: isValidSleepRecord(customActiveMetric) ? formatSleepMinutes(customActiveMetric?.sleep_minutes) : null },
               { title: 'Passos', value: customActiveMetric?.steps != null ? `${customActiveMetric.steps.toLocaleString('pt-BR')}` : null },
               { title: 'VFC', value: customActiveMetric?.hrv_ms != null ? `${Math.round(customActiveMetric.hrv_ms)} ms` : null },
             ].map(row => (
@@ -1117,6 +1188,8 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
                           rangeValue={card.rangeValue}
                           termKey={card.termKey}
                           sourceKind={card.sourceKind}
+                          sourceLabel={card.sourceLabel}
+                          sourceTooltip={card.sourceTooltip}
                           icon={card.icon}
                           color={card.color}
                         />
@@ -1140,6 +1213,8 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
                           rangeValue={card.rangeValue}
                           termKey={card.termKey}
                           sourceKind={card.sourceKind}
+                          sourceLabel={card.sourceLabel}
+                          sourceTooltip={card.sourceTooltip}
                           icon={card.icon}
                           color={card.color}
                         />

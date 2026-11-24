@@ -157,6 +157,29 @@ class ZeppNormalizationTests(unittest.TestCase):
         self.assertIsNone(s_start)
         self.assertIsNone(s_end)
 
+    def test_unworn_watch_zero_sleep_sentinel_returns_none(self):
+        import base64
+        import json
+
+        ref = date(2026, 11, 24)
+        summary = {
+            "stp": {"ttl": 1720, "cal": 57},
+            "slp": {"dp": 0, "lt": 0, "dt": 0, "wk": 0, "st": 0, "ed": 0, "ss": 0, "wc": 0},
+        }
+        b64 = base64.b64encode(json.dumps(summary).encode()).decode()
+        payload = {"data": [{"date_time": "2026-11-24", "summary": b64}]}
+
+        steps, cals, sleep_min, dp, lt, dt, wk, s_start, s_end = _select_band_values(payload, ref)
+        self.assertEqual(steps, 1720)
+        self.assertEqual(cals, 57)
+        self.assertIsNone(sleep_min)
+        self.assertIsNone(dp)
+        self.assertIsNone(lt)
+        self.assertIsNone(dt)
+        self.assertIsNone(wk)
+        self.assertIsNone(s_start)
+        self.assertIsNone(s_end)
+
 
 if __name__ == "__main__":
     unittest.main()

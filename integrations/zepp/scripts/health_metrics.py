@@ -182,6 +182,22 @@ def _decode_band_summary(summary_base64: Any) -> dict[str, Any] | None:
     return summary if isinstance(summary, dict) else None
 
 
+def _has_recorded_sleep_session(sleep: Any) -> bool:
+    """Retorna True apenas quando o payload slp do Zepp contém sono efetivamente registrado."""
+    if not isinstance(sleep, dict):
+        return False
+    for key in ("dp", "lt", "dt"):
+        val = _number(sleep.get(key))
+        if val is not None and val > 0:
+            return True
+    st = _number(sleep.get("st"))
+    ed = _number(sleep.get("ed"))
+    if st is not None and ed is not None and st > 0 and ed > 0 and st != ed:
+        return True
+    stages = sleep.get("stage")
+    return isinstance(stages, list) and len(stages) > 0
+
+
 def _select_band_values(
     payload: dict[str, Any], reference: date, tz: ZoneInfo | None = None
 ) -> tuple[
@@ -208,26 +224,29 @@ def _select_band_values(
         steps = _number(stp.get("ttl"))
         calories = _number(stp.get("cal"))
         sleep = summary.get("slp") or {}
-        if not isinstance(sleep, dict):
-            sleep = {}
-        deep_sleep = _number(sleep.get("dp"))
-        light_sleep = _number(sleep.get("lt"))
-        rem_sleep = _number(sleep.get("dt"))
-        awake_sleep = _number(sleep.get("wk"))
-        st = _number(sleep.get("st"))
-        ed = _number(sleep.get("ed"))
+        deep_sleep = None
+        light_sleep = None
+        rem_sleep = None
+        awake_sleep = None
         sleep_start = None
         sleep_end = None
-        if st is not None and ed is not None and st > 0 and ed > 0 and st != ed:
-            tz_to_use = tz or APP_TIMEZONE
-            try:
-                sleep_start = datetime.fromtimestamp(st, tz=tz_to_use).isoformat()
-                sleep_end = datetime.fromtimestamp(ed, tz=tz_to_use).isoformat()
-            except Exception:
-                pass
         sleep_minutes = None
-        if any(value is not None for value in (deep_sleep, light_sleep, rem_sleep)):
-            sleep_minutes = (deep_sleep or 0) + (light_sleep or 0) + (rem_sleep or 0)
+        if _has_recorded_sleep_session(sleep):
+            deep_sleep = _number(sleep.get("dp"))
+            light_sleep = _number(sleep.get("lt"))
+            rem_sleep = _number(sleep.get("dt"))
+            awake_sleep = _number(sleep.get("wk"))
+            st = _number(sleep.get("st"))
+            ed = _number(sleep.get("ed"))
+            if st is not None and ed is not None and st > 0 and ed > 0 and st != ed:
+                tz_to_use = tz or APP_TIMEZONE
+                try:
+                    sleep_start = datetime.fromtimestamp(st, tz=tz_to_use).isoformat()
+                    sleep_end = datetime.fromtimestamp(ed, tz=tz_to_use).isoformat()
+                except Exception:
+                    pass
+            if any(value is not None for value in (deep_sleep, light_sleep, rem_sleep)):
+                sleep_minutes = (deep_sleep or 0) + (light_sleep or 0) + (rem_sleep or 0)
         return steps, calories, sleep_minutes, deep_sleep, light_sleep, rem_sleep, awake_sleep, sleep_start, sleep_end
     return None, None, None, None, None, None, None, None, None
 

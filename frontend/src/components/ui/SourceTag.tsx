@@ -6,6 +6,7 @@ export interface SourceTagProps {
   compact?: boolean;
   showIcon?: boolean;
   className?: string;
+  labelOverride?: string;
   tooltip?: string;
   ariaLabel?: string;
 }
@@ -21,12 +22,13 @@ export const SourceTag: React.FC<SourceTagProps> = ({
   compact = false,
   showIcon = true,
   className = '',
+  labelOverride,
   tooltip,
   ariaLabel,
 }) => {
   const config = getSourceConfig(kind);
   const Icon = config.icon;
-  const labelToDisplay = compact ? config.shortLabel : config.label;
+  const labelToDisplay = labelOverride ?? (compact ? config.shortLabel : config.label);
   const computedTooltip = tooltip ?? config.tooltip;
   const computedAriaLabel = ariaLabel ?? config.ariaLabel;
 

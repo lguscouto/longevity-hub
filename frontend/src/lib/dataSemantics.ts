@@ -1,7 +1,9 @@
-import React from 'react';
 import {
   Activity,
+  CircleOff,
+  Clock,
   Cpu,
+  PenLine,
   Sparkles,
   Stethoscope,
   AlertTriangle,
@@ -25,7 +27,10 @@ export type SourceKind =
   | 'inference'   // Síntese contextual, hipótese ou correlação derivada por Inteligência Artificial
   | 'clinical'    // Faixa ou parâmetro populacional normativo estabelecido por diretrizes médicas
   | 'warning'     // Sinalização de atenção clínica ou desvio relevante
-  | 'action';     // Conduta operacional ou recomendação prática orientada
+  | 'action'      // Conduta operacional ou recomendação prática orientada
+  | 'unrecorded'  // Sem medição registrada na data (ex: noite sem o relógio)
+  | 'manual'      // Registro manual inserido pelo usuário
+  | 'historical'; // Valor mantido de coleta anterior, não medido nesta data
 
 export interface SourceTagConfig {
   kind: SourceKind;
@@ -106,7 +111,251 @@ export const SOURCE_CONFIGS: Record<SourceKind, SourceTagConfig> = {
     badgeClass: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25',
     iconClass: 'text-violet-600 dark:text-violet-400',
   },
+  unrecorded: {
+    kind: 'unrecorded',
+    label: 'Não registrado',
+    shortLabel: 'Não registrado',
+    description: 'Nenhuma leitura capturada pelo sensor ou informada manualmente nesta data.',
+    tooltip: 'Sem leitura válida registrada para esta métrica nesta data',
+    ariaLabel: 'Natureza do dado: métrica não registrada nesta data',
+    icon: CircleOff,
+    badgeClass: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-400/25 dark:border-slate-600/40',
+    iconClass: 'text-slate-500 dark:text-slate-400',
+  },
+  manual: {
+    kind: 'manual',
+    label: 'Registro manual',
+    shortLabel: 'Manual',
+    description: 'Medição informada manualmente pelo usuário.',
+    tooltip: 'Medição registrada manualmente pelo usuário nesta data',
+    ariaLabel: 'Natureza do dado: registro manual informado pelo usuário',
+    icon: PenLine,
+    badgeClass: 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/25',
+    iconClass: 'text-teal-600 dark:text-teal-400',
+  },
+  historical: {
+    kind: 'historical',
+    label: 'Registro anterior',
+    shortLabel: 'Histórico',
+    description: 'Valor obtido em data anterior e mantido até nova medição.',
+    tooltip: 'Estimativa de data anterior mantida até nova leitura elegível',
+    ariaLabel: 'Natureza do dado: registro mantido de coleta anterior',
+    icon: Clock,
+    badgeClass: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25',
+    iconClass: 'text-amber-600 dark:text-amber-400',
+  },
 };
+
+export interface MetricProvenanceEntry {
+  source?: string | null;
+  observed_at?: string | null;
+  sample_count?: number | null;
+  coverage_pct?: number | null;
+  quality_status?: string | null;
+  warnings?: string[] | null;
+  method?: string | null;
+  device_id?: string | null;
+}
+
+export type DailyCardMetricKey =
+  | 'steps'
+  | 'rhr_bpm'
+  | 'hrv_ms'
+  | 'sleep_minutes'
+  | 'vo2_max'
+  | 'calories'
+  | 'respiratory_rate_rpm'
+  | 'spo2_avg_pct';
+
+export interface ResolveDailyMetricPresentationOptions {
+  metricKey: DailyCardMetricKey;
+  hasValue: boolean;
+  hasAnyDayData: boolean;
+  defaultNature: 'observed' | 'model';
+  selectedDate: string;
+  rowSource?: string | null;
+  provenance?: MetricProvenanceEntry | null;
+  measuredAtDate?: string | null;
+  sleepStart?: string | null;
+  sleepEnd?: string | null;
+  hrvMethod?: string | null;
+}
+
+export interface DailyMetricPresentation {
+  sourceKind: SourceKind;
+  sourceLabel?: string;
+  sourceTooltip?: string;
+  absenceSubtitle: string;
+}
+
+const NOCTURNAL_METRIC_KEYS = new Set<DailyCardMetricKey>(['sleep_minutes', 'rhr_bpm', 'hrv_ms']);
+
+function normalizeProviderLabel(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const lowered = trimmed.toLowerCase();
+  if (lowered === 'zepp') return 'Zepp';
+  if (lowered === 'googlehealth' || lowered === 'google_health' || lowered === 'google health') {
+    return 'Google Health';
+  }
+  if (lowered === 'manual') return 'Manual';
+  return trimmed;
+}
+
+function formatMeasuredIsoParts(isoDate: string): { ddMm: string; ddMmYyyy: string } | null {
+  const match = isoDate.slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const [, yyyy, mm, dd] = match;
+  return { ddMm: `${dd}/${mm}`, ddMmYyyy: `${dd}/${mm}/${yyyy}` };
+}
+
+function formatTimeRangePtBr(startIso?: string | null, endIso?: string | null): string | null {
+  if (!startIso || !endIso) return null;
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return null;
+  const fmt = (dt: Date) => dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `Janela ${fmt(start)}–${fmt(end)}`;
+}
+
+/**
+ * Garante que sono com sentinela 0h sem intervalos ou estágios não seja tratado como sono medido.
+ */
+export function isValidSleepRecord(
+  metric?: {
+    sleep_minutes?: number | null;
+    sleep_deep_min?: number | null;
+    sleep_light_min?: number | null;
+    sleep_rem_min?: number | null;
+    sleep_start?: string | null;
+    sleep_end?: string | null;
+  } | null
+): boolean {
+  if (!metric || metric.sleep_minutes == null || Number.isNaN(metric.sleep_minutes)) {
+    return false;
+  }
+  if (metric.sleep_minutes > 0) return true;
+  const stageSum =
+    (metric.sleep_deep_min ?? 0) +
+    (metric.sleep_light_min ?? 0) +
+    (metric.sleep_rem_min ?? 0);
+  return Boolean(metric.sleep_start || metric.sleep_end || stageSum > 0);
+}
+
+/**
+ * Resolve dinamicamente o badge epistemológico e os textos de ausência/proveniência de cada card diário.
+ */
+export function resolveDailyMetricPresentation({
+  metricKey,
+  hasValue,
+  hasAnyDayData,
+  defaultNature,
+  selectedDate,
+  rowSource,
+  provenance,
+  measuredAtDate,
+  sleepStart,
+  sleepEnd,
+  hrvMethod,
+}: ResolveDailyMetricPresentationOptions): DailyMetricPresentation {
+  if (!hasValue) {
+    if (!hasAnyDayData) {
+      return {
+        sourceKind: 'unrecorded',
+        sourceLabel: 'Não registrado',
+        sourceTooltip: 'Nenhuma medição sincronizada ou registrada para esta data.',
+        absenceSubtitle: 'Sem dados para a data',
+      };
+    }
+    if (NOCTURNAL_METRIC_KEYS.has(metricKey)) {
+      return {
+        sourceKind: 'unrecorded',
+        sourceLabel: 'Não registrado',
+        sourceTooltip: 'Há dados do dia, mas nenhuma leitura noturna foi capturada (ex.: noite sem o relógio).',
+        absenceSubtitle: 'Sem leitura noturna',
+      };
+    }
+    return {
+      sourceKind: 'unrecorded',
+      sourceLabel: 'Não registrado',
+      sourceTooltip: 'Nenhuma leitura válida foi capturada para esta métrica nesta data.',
+      absenceSubtitle: 'Sem leitura nesta data',
+    };
+  }
+
+  const measuredIso =
+    measuredAtDate && /^\d{4}-\d{2}-\d{2}/.test(measuredAtDate) ? measuredAtDate.slice(0, 10) : null;
+  if (measuredIso && measuredIso !== selectedDate) {
+    const formatted = formatMeasuredIsoParts(measuredIso);
+    if (formatted) {
+      return {
+        sourceKind: 'historical',
+        sourceLabel: `Último • ${formatted.ddMm}`,
+        sourceTooltip: `Estimativa obtida em ${formatted.ddMmYyyy} e mantida até novo registro elegível.`,
+        absenceSubtitle: 'Sem leitura nesta data',
+      };
+    }
+  }
+
+  if (provenance?.quality_status === 'low') {
+    const warningsText = provenance.warnings?.filter(Boolean).join(' • ');
+    return {
+      sourceKind: 'warning',
+      sourceLabel: 'Leitura parcial',
+      sourceTooltip: warningsText || 'Leitura fora da faixa habitual de plausibilidade.',
+      absenceSubtitle: 'Sem leitura nesta data',
+    };
+  }
+
+  const provider = normalizeProviderLabel(provenance?.source ?? rowSource);
+  if (provider === 'Manual') {
+    return {
+      sourceKind: 'manual',
+      sourceLabel: 'Manual',
+      sourceTooltip: 'Medição registrada manualmente pelo usuário nesta data.',
+      absenceSubtitle: 'Sem leitura nesta data',
+    };
+  }
+
+  if (defaultNature === 'model') {
+    return {
+      sourceKind: 'model',
+      sourceLabel: provider ? `Estimado • ${provider}` : undefined,
+      sourceTooltip: provider ? `Estimativa algorítmica calculada via ${provider} nesta data.` : undefined,
+      absenceSubtitle: 'Sem leitura nesta data',
+    };
+  }
+
+  const tooltipParts: string[] = [];
+  if (provider) tooltipParts.push(`Medido pelo sensor ${provider}`);
+  if (metricKey === 'sleep_minutes') {
+    const windowStr = formatTimeRangePtBr(sleepStart, sleepEnd);
+    if (windowStr) tooltipParts.push(windowStr);
+  }
+  if (provenance?.sample_count && provenance.sample_count > 1) {
+    tooltipParts.push(`${provenance.sample_count} amostras no dia`);
+  }
+  if (metricKey === 'hrv_ms' && hrvMethod === 'RMSSD_mean') {
+    tooltipParts.push('RMSSD noturno');
+  }
+
+  const sourceLabel =
+    provider === 'Zepp'
+      ? 'Via Zepp'
+      : provider === 'Google Health'
+      ? 'Google Health'
+      : provider
+      ? `Via ${provider}`
+      : undefined;
+
+  return {
+    sourceKind: 'observed',
+    sourceLabel,
+    sourceTooltip: tooltipParts.length > 0 ? tooltipParts.join(' • ') : undefined,
+    absenceSubtitle: 'Sem leitura nesta data',
+  };
+}
 
 export function getSourceConfig(kind: SourceKind): SourceTagConfig {
   return SOURCE_CONFIGS[kind] ?? SOURCE_CONFIGS.observed;

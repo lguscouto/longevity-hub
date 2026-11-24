@@ -6,6 +6,7 @@ import React, { Suspense } from 'react'
 import App from './App'
 import { ThemeProvider } from './context/ThemeContext'
 import { ApiError, requestJson } from './lib/api'
+import { formatLocalDateKey } from './lib/formatters'
 
 vi.mock('./lib/api', async () => {
   const actual = await vi.importActual<typeof import('./lib/api')>('./lib/api')
@@ -385,5 +386,45 @@ describe('App', () => {
     fireEvent.click(unlockBtn)
 
     await waitFor(() => expect(window.location.hash).toBe('#overview'))
+  })
+
+  it('distinguishes unworn nocturnal metrics from measured sensors and historical VO2 Max', async () => {
+    const today = formatLocalDateKey(new Date())
+    const original = requestJsonMock.getMockImplementation()!
+    requestJsonMock.mockImplementation((input, init) => {
+      if (String(input).startsWith('/api/metrics?')) {
+        return Promise.resolve([
+          {
+            date_ref: today,
+            steps: 1720,
+            sleep_minutes: 0,
+            rhr_bpm: null,
+            hrv_ms: null,
+            respiratory_rate_rpm: null,
+            spo2_avg_pct: 98.5,
+            calories: 57,
+            vo2_max: 41.08,
+            vo2_max_measured_at: '2026-07-26',
+            source: 'Zepp',
+            metric_provenance: {
+              steps: { source: 'Zepp', sample_count: 1 },
+              spo2_avg_pct: { source: 'Zepp', sample_count: 2 },
+            },
+          },
+        ])
+      }
+      return original(input, init)
+    })
+
+    renderApp()
+
+    expect(await screen.findByText('1.720')).toBeInTheDocument()
+    expect(screen.queryByText('0h 00m')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Não registrado').length).toBe(4)
+    expect(screen.getAllByText('Sem leitura noturna').length).toBe(3)
+    expect(screen.getByText('Sem leitura nesta data')).toBeInTheDocument()
+    expect(screen.getAllByText('Via Zepp').length).toBe(2)
+    expect(screen.getByText('Último • 26/07')).toBeInTheDocument()
+    expect(screen.queryByText('Medido')).not.toBeInTheDocument()
   })
 })

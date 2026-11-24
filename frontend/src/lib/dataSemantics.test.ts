@@ -6,6 +6,8 @@ import {
   formatLocalDateKey,
   formatConfidenceLabel,
   evaluateSyncStale,
+  isValidSleepRecord,
+  resolveDailyMetricPresentation,
   STALE_THRESHOLDS,
   AbsenceKind,
   SourceKind,
@@ -53,6 +55,9 @@ describe('dataSemantics (UX_UI_43)', () => {
       'clinical',
       'warning',
       'action',
+      'unrecorded',
+      'manual',
+      'historical',
     ];
 
     it.each(sourceKinds)('configures distinct epistemological layer for %s', (kind) => {
@@ -63,13 +68,85 @@ describe('dataSemantics (UX_UI_43)', () => {
       expect(config.icon).toBeDefined();
     });
 
-    it('maps correctly to observed vs model vs inference', () => {
+    it('maps correctly to observed vs model vs inference vs unrecorded/manual/historical', () => {
       expect(getSourceConfig('observed').label).toBe('Dado medido');
       expect(getSourceConfig('model').label).toBe('Modelo Matemático');
       expect(getSourceConfig('inference').label).toBe('Interpretação por IA');
       expect(getSourceConfig('clinical').label).toBe('Faixa de referência');
       expect(getSourceConfig('warning').label).toBe('Atenção');
       expect(getSourceConfig('action').label).toBe('Ação Recomendada');
+      expect(getSourceConfig('unrecorded').label).toBe('Não registrado');
+      expect(getSourceConfig('manual').label).toBe('Registro manual');
+      expect(getSourceConfig('historical').label).toBe('Registro anterior');
+    });
+  });
+
+  describe('Semântica de Proveniência Diária (isValidSleepRecord & resolveDailyMetricPresentation)', () => {
+    it('distingue sentinela de sono zero sem relógio de sono efetivamente medido', () => {
+      expect(isValidSleepRecord({ sleep_minutes: 0 })).toBe(false);
+      expect(isValidSleepRecord({ sleep_minutes: 0, sleep_deep_min: 0, sleep_light_min: 0, sleep_rem_min: 0 })).toBe(false);
+      expect(isValidSleepRecord({ sleep_minutes: 381 })).toBe(true);
+      expect(isValidSleepRecord({ sleep_minutes: 0, sleep_start: '2026-11-22T02:20:00-03:00' })).toBe(true);
+    });
+
+    it('sinaliza Não registrado com Sem leitura noturna em dias parciais sem relógio à noite', () => {
+      const sleepPres = resolveDailyMetricPresentation({
+        metricKey: 'sleep_minutes',
+        hasValue: false,
+        hasAnyDayData: true,
+        defaultNature: 'observed',
+        selectedDate: '2026-11-24',
+        rowSource: 'Zepp',
+      });
+      expect(sleepPres.sourceKind).toBe('unrecorded');
+      expect(sleepPres.sourceLabel).toBe('Não registrado');
+      expect(sleepPres.absenceSubtitle).toBe('Sem leitura noturna');
+
+      const vo2Pres = resolveDailyMetricPresentation({
+        metricKey: 'vo2_max',
+        hasValue: true,
+        hasAnyDayData: true,
+        defaultNature: 'model',
+        selectedDate: '2026-11-24',
+        measuredAtDate: '2026-07-26',
+      });
+      expect(vo2Pres.sourceKind).toBe('historical');
+      expect(vo2Pres.sourceLabel).toBe('Último • 26/07');
+
+      const zeppPres = resolveDailyMetricPresentation({
+        metricKey: 'steps',
+        hasValue: true,
+        hasAnyDayData: true,
+        defaultNature: 'observed',
+        selectedDate: '2026-11-24',
+        rowSource: 'Zepp',
+        provenance: { source: 'Zepp', sample_count: 1 },
+      });
+      expect(zeppPres.sourceKind).toBe('observed');
+      expect(zeppPres.sourceLabel).toBe('Via Zepp');
+
+      const manualPres = resolveDailyMetricPresentation({
+        metricKey: 'rhr_bpm',
+        hasValue: true,
+        hasAnyDayData: true,
+        defaultNature: 'observed',
+        selectedDate: '2026-11-24',
+        provenance: { source: 'Manual', quality_status: 'high' },
+      });
+      expect(manualPres.sourceKind).toBe('manual');
+      expect(manualPres.sourceLabel).toBe('Manual');
+
+      const partialPres = resolveDailyMetricPresentation({
+        metricKey: 'spo2_avg_pct',
+        hasValue: true,
+        hasAnyDayData: true,
+        defaultNature: 'observed',
+        selectedDate: '2026-11-24',
+        provenance: { source: 'Zepp', quality_status: 'low', warnings: ['Poucas amostras'] },
+      });
+      expect(partialPres.sourceKind).toBe('warning');
+      expect(partialPres.sourceLabel).toBe('Leitura parcial');
+      expect(partialPres.sourceTooltip).toContain('Poucas amostras');
     });
   });
 

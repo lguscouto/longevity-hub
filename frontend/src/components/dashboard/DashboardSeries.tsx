@@ -48,6 +48,7 @@ export function buildSeries(
   for (const row of rows) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date_ref)) continue
     const value = row[METRIC_FIELDS[metric]]
+    if (metric === 'sleep_minutes' && typeof value === 'number' && value <= 0) continue
     if (typeof value === 'number' && Number.isFinite(value)) observed.set(row.date_ref, value)
   }
   const startMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate)

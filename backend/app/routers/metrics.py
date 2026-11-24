@@ -52,6 +52,30 @@ class DailyMetricInput(BaseModel):
     source: Optional[str] = None
 
 
+def _attach_metric_provenance(
+    repo: LongevityRepository, rows: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    if not rows:
+        return rows
+    date_refs = [str(row["date_ref"]) for row in rows if row.get("date_ref")]
+    quality_map = (
+        repo.get_daily_metric_quality_map(date_refs)
+        if hasattr(repo, "get_daily_metric_quality_map")
+        else {}
+    )
+    enriched: List[Dict[str, Any]] = []
+    for row in rows:
+        copy_row = dict(row)
+        day_quality = quality_map.get(str(copy_row.get("date_ref") or ""), {})
+        copy_row["metric_provenance"] = {
+            metric_key: item
+            for metric_key, item in day_quality.items()
+            if copy_row.get(metric_key) is not None
+        }
+        enriched.append(copy_row)
+    return enriched
+
+
 @router.get("", response_model=List[Dict[str, Any]])
 def get_metrics(
     days: Optional[int] = Query(None, ge=1),
@@ -67,9 +91,11 @@ def get_metrics(
     try:
         repo = LongevityRepository(db_path)
         if start_date is not None and end_date is not None:
-            return repo.get_daily_metrics_between(start_date.isoformat(), end_date.isoformat())
+            rows = repo.get_daily_metrics_between(start_date.isoformat(), end_date.isoformat())
+            return _attach_metric_provenance(repo, rows)
         days_to_fetch = days if days is not None else 3650
-        return repo.get_daily_metrics(days=days_to_fetch)
+        rows = repo.get_daily_metrics(days=days_to_fetch)
+        return _attach_metric_provenance(repo, rows)
     except FileNotFoundError:
         return []
 
@@ -80,7 +106,29 @@ def add_or_update_metric(input_data: DailyMetricInput):
     initialize_db(db_path)
     repo = LongevityRepository(db_path)
     data = input_data.model_dump(exclude_unset=True)
+    source = str(data.get("source") or "Manual").strip() or "Manual"
+    data["source"] = source
+    observed_at = datetime.now(timezone.utc).isoformat()
+    method = "manual_entry" if source.lower() == "manual" else "api_upsert"
+    excluded_keys = {"date_ref", "source", "sleep_start", "sleep_end"}
+    quality_items = [
+        {
+            "date_ref": input_data.date_ref,
+            "metric_key": key,
+            "source": source,
+            "method": method,
+            "observed_at": observed_at,
+            "sample_count": 1,
+            "coverage_pct": None,
+            "quality_status": "high",
+            "warnings": [],
+        }
+        for key, value in data.items()
+        if key not in excluded_keys and value is not None
+    ]
     repo.upsert_daily_metric(data)
+    if quality_items:
+        repo.save_daily_metric_quality(quality_items)
     return {"status": "ok", "message": f"Métrica para {input_data.date_ref} salva com sucesso"}
 
 

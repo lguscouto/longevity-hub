@@ -17,6 +17,8 @@ export interface MetricCardProps {
   rangeValue?: string;
   termKey?: string;
   sourceKind?: SourceKind;
+  sourceLabel?: string;
+  sourceTooltip?: string;
   icon: LucideIcon;
   color?: 'emerald' | 'cyan' | 'violet' | 'rose' | 'amber';
   trend?: string;
@@ -69,6 +71,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   rangeValue,
   termKey,
   sourceKind,
+  sourceLabel,
+  sourceTooltip,
   icon: Icon,
   color = 'emerald',
   trend,
@@ -83,7 +87,14 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">{title}</span>
           {termKey && <TermHelp termKey={termKey} />}
-          {sourceKind && <SourceTag kind={sourceKind} compact />}
+          {sourceKind && (
+            <SourceTag
+              kind={sourceKind}
+              compact
+              labelOverride={sourceLabel}
+              tooltip={sourceTooltip}
+            />
+          )}
         </div>
         <div className={`p-2 rounded-xl border ${iconBgMap[color]} shrink-0`}>
           <Icon className="h-4 w-4 sm:h-5 sm:w-5" />

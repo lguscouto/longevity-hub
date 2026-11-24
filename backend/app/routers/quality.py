@@ -37,9 +37,11 @@ class DailyQualitySummaryResponse(BaseModel):
 @router.get("/daily", response_model=DailyQualitySummaryResponse)
 def get_daily_quality_summary(date_ref: str):
     db_path = get_db_path()
+    daily_row = None
     try:
         repo = LongevityRepository(db_path)
         items_raw = repo.get_daily_metric_quality(date_ref)
+        daily_row = repo.get_daily_metric_by_date(date_ref)
     except FileNotFoundError:
         items_raw = []
 
@@ -57,6 +59,11 @@ def get_daily_quality_summary(date_ref: str):
         )
         for i in items_raw
         if i.get("metric_key") in expected_metrics
+        and not (
+            daily_row is not None
+            and i.get("metric_key") == "sleep_minutes"
+            and daily_row.get("sleep_minutes") is None
+        )
     ]
 
     metrics_available = len([item for item in metric_items if item.quality_status != "unavailable"])

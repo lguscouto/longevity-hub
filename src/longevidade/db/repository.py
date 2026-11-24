@@ -28,6 +28,35 @@ from longevidade.lab_provenance import (
 )
 
 
+
+def normalize_daily_metric_row(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Converte sentinelas zero de sono (noite sem relógio) em None na leitura."""
+    out = dict(row)
+    sleep_min = out.get("sleep_minutes")
+    if sleep_min is not None:
+        try:
+            sleep_val = float(sleep_min)
+        except (TypeError, ValueError):
+            sleep_val = None
+        if sleep_val is not None and sleep_val <= 0:
+            has_timestamps = bool(out.get("sleep_start") or out.get("sleep_end"))
+            stage_sum = sum(
+                float(out.get(k) or 0)
+                for k in ("sleep_deep_min", "sleep_light_min", "sleep_rem_min")
+            )
+            if not has_timestamps and stage_sum <= 0:
+                out["sleep_minutes"] = None
+                out["sleep_deep_min"] = None
+                out["sleep_light_min"] = None
+                out["sleep_rem_min"] = None
+                out["sleep_awake_min"] = None
+                if out.get("sleep_score") == 0:
+                    out["sleep_score"] = None
+                if out.get("sleep_awakenings") == 0:
+                    out["sleep_awakenings"] = None
+    return out
+
+
 class LongevityRepository:
     def __init__(self, db_path: str | Path, secrets_store: AISecretsStore | None = None):
         self.db_path = Path(db_path)
@@ -501,13 +530,13 @@ class LongevityRepository:
         """
         with self._get_connection() as conn:
             rows = conn.execute(sql, (days,)).fetchall()
-            return [dict(row) for row in rows]
+            return [normalize_daily_metric_row(dict(row)) for row in rows]
 
     def get_daily_metric_by_date(self, date_ref: str) -> Optional[Dict[str, Any]]:
         sql = "SELECT * FROM daily_metrics WHERE date_ref = ?;"
         with self._get_connection() as conn:
             row = conn.execute(sql, (date_ref,)).fetchone()
-            return dict(row) if row else None
+            return normalize_daily_metric_row(dict(row)) if row else None
 
     def get_daily_metrics_between(self, start_date: str, end_date: str) -> List[Dict[str, Any]]:
         with self._get_connection() as conn:
@@ -515,7 +544,7 @@ class LongevityRepository:
                 "SELECT * FROM daily_metrics WHERE date_ref BETWEEN ? AND ? ORDER BY date_ref;",
                 (start_date, end_date),
             ).fetchall()
-            return [dict(row) for row in rows]
+            return [normalize_daily_metric_row(dict(row)) for row in rows]
 
     def get_latest_daily_metric_date(self, source: Optional[str] = None) -> Optional[str]:
         """Retorna a data (date_ref) mais recente registrada em daily_metrics."""
@@ -574,6 +603,40 @@ class LongevityRepository:
                 item["warnings"] = json.loads(item.get("warnings_json") or "[]")
                 result.append(item)
             return result
+
+    def get_daily_metric_quality_map(
+        self, date_refs: List[str]
+    ) -> Dict[str, Dict[str, Dict[str, Any]]]:
+        """Retorna mapa {date_ref: {metric_key: provenance}} em consulta em lote."""
+        import json
+
+        unique_dates = [d for d in dict.fromkeys(str(r) for r in date_refs if r)]
+        if not unique_dates:
+            return {}
+        result: Dict[str, Dict[str, Dict[str, Any]]] = {}
+        with self._get_connection() as conn:
+            for idx in range(0, len(unique_dates), 500):
+                chunk = unique_dates[idx : idx + 500]
+                placeholders = ", ".join("?" for _ in chunk)
+                rows = conn.execute(
+                    f"SELECT * FROM daily_metric_quality WHERE date_ref IN ({placeholders});",
+                    chunk,
+                ).fetchall()
+                for row in rows:
+                    row_dict = dict(row)
+                    day_key = str(row_dict["date_ref"])
+                    metric_key = str(row_dict["metric_key"])
+                    result.setdefault(day_key, {})[metric_key] = {
+                        "source": row_dict.get("source"),
+                        "observed_at": row_dict.get("observed_at"),
+                        "sample_count": row_dict.get("sample_count"),
+                        "coverage_pct": row_dict.get("coverage_pct"),
+                        "quality_status": row_dict.get("quality_status"),
+                        "warnings": json.loads(row_dict.get("warnings_json") or "[]"),
+                        "method": row_dict.get("method"),
+                        "device_id": row_dict.get("device_id"),
+                    }
+        return result
 
     # --- LAB RESULTS ---
     def add_lab_result(self, data: Dict[str, Any], connection=None) -> int:

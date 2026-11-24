@@ -114,5 +114,23 @@ describe('MetricCard (UX_UI_32)', () => {
     expect(screen.getByText('Medido')).toBeInTheDocument();
     expect(screen.getByRole('note', { name: /natureza do dado: medição direta/i })).toBeInTheDocument();
   });
+
+  it('renders dynamic sourceLabel and unrecorded state when metric was not captured', () => {
+    render(
+      <MetricCard
+        title="Sono Total"
+        value="—"
+        subtitle="Sem leitura noturna"
+        sourceKind="unrecorded"
+        sourceLabel="Não registrado"
+        sourceTooltip="Sem leitura noturna capturada."
+        icon={Activity}
+      />
+    );
+
+    expect(screen.getByText('Não registrado')).toBeInTheDocument();
+    expect(screen.getByText('Sem leitura noturna')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveAttribute('title', 'Sem leitura noturna capturada.');
+  });
 });
 

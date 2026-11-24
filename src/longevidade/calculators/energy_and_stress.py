@@ -17,6 +17,7 @@ def calculate_energy_bank(
     if (
         not today_metric
         or today_metric.get("sleep_minutes") is None
+        or float(today_metric.get("sleep_minutes") or 0) <= 0
         or today_metric.get("hrv_ms") is None
         or today_metric.get("rhr_bpm") is None
     ):

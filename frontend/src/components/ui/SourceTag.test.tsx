@@ -36,4 +36,13 @@ describe('SourceTag (UX_UI_43)', () => {
     expect(screen.getByText('Faixa de referência')).toBeInTheDocument();
     expect(container.querySelector('svg')).toBeNull();
   });
+
+  it('supports unrecorded state and labelOverride for real provenance', () => {
+    const { rerender } = render(<SourceTag kind="unrecorded" compact />);
+    expect(screen.getByText('Não registrado')).toBeInTheDocument();
+
+    rerender(<SourceTag kind="observed" compact labelOverride="Via Zepp" tooltip="Medido pelo sensor Zepp" />);
+    expect(screen.getByText('Via Zepp')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveAttribute('title', 'Medido pelo sensor Zepp');
+  });
 });
