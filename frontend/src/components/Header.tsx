@@ -54,17 +54,18 @@ export function resolvePrimaryTab(tab: string): PrimaryTab {
 interface PrimaryNavItem {
   id: PrimaryTab;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
   targetTab: string;
 }
 
 const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
-  { id: 'today', label: 'Hoje', icon: Activity, targetTab: 'overview' },
-  { id: 'health', label: 'Saúde', icon: ShieldCheck, targetTab: 'labs' },
-  { id: 'workouts', label: 'Treinos', icon: Dumbbell, targetTab: 'workouts' },
-  { id: 'interventions', label: 'Intervenções', icon: Pill, targetTab: 'supplements' },
-  { id: 'ai', label: 'IA e Copiloto', icon: Sparkles, targetTab: 'ai' },
-  { id: 'profile', label: 'Perfil', icon: User, targetTab: 'profile' },
+  { id: 'today', label: 'Hoje', shortLabel: 'Hoje', icon: Activity, targetTab: 'overview' },
+  { id: 'health', label: 'Saúde', shortLabel: 'Saúde', icon: ShieldCheck, targetTab: 'labs' },
+  { id: 'workouts', label: 'Treinos', shortLabel: 'Treino', icon: Dumbbell, targetTab: 'workouts' },
+  { id: 'interventions', label: 'Intervenções', shortLabel: 'Rotina', icon: Pill, targetTab: 'supplements' },
+  { id: 'ai', label: 'IA e Copiloto', shortLabel: 'IA', icon: Sparkles, targetTab: 'ai' },
+  { id: 'profile', label: 'Perfil', shortLabel: 'Perfil', icon: User, targetTab: 'profile' },
 ];
 
 export interface HeaderProps {
@@ -162,14 +163,19 @@ export const Header: React.FC<HeaderProps> = ({
   );
 
   return (
-    <header className="sticky top-0 z-sticky glass-panel border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 py-1.5 sm:py-3 mb-3 sm:mb-8 space-y-1.5 sm:space-y-2.5">
+    <header className="sticky top-0 z-sticky relative px-2.5 sm:px-6 py-1.5 sm:py-2.5 mb-3 sm:mb-6 space-y-1.5 sm:space-y-2">
+      {/* Camada de fundo isolada para não criar containing-block no mobile para a Bottom Nav fixa */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 glass-panel border-b border-slate-200/80 dark:border-slate-800 pointer-events-none"
+      />
       {/* Linha Superior: Marca e Ações (Separadas entre Clínicas e Infraestrutura) */}
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-2.5 sm:gap-3">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-3">
         {/* Marca / Identidade */}
-        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto justify-between md:justify-start min-w-0">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             {/* ds-exception: DSX-003 */}
-            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-radius-lg bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
+            <div className="h-7 w-7 sm:h-10 sm:w-10 rounded-radius-lg bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
               <Activity className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -202,9 +208,12 @@ export const Header: React.FC<HeaderProps> = ({
         />
       </div>
 
-      {/* Linha Principal: Barra de Navegação Consolidada (6 Áreas Primárias com Landing Canônica - U22-P1-05) */}
-      <div className="max-w-7xl mx-auto py-0.5">
-        <nav aria-label="Navegação Principal" className="flex overflow-x-auto sm:grid sm:grid-cols-6 gap-1 bg-slate-100/90 dark:bg-slate-900/70 p-1 sm:p-1.5 rounded-radius-xl border border-slate-200 dark:border-slate-800">
+      {/* Linha Principal: Bottom Nav no Mobile (< sm) e Barra Consolidada no Desktop (>= sm) */}
+      <div className="max-w-7xl mx-auto sm:py-0.5">
+        <nav
+          aria-label="Navegação Principal"
+          className="fixed bottom-0 inset-x-0 z-sticky grid grid-cols-6 gap-0.5 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 px-1 py-1 shadow-elevation-3 sm:static sm:z-auto sm:gap-1 sm:bg-slate-100/90 dark:sm:bg-slate-900/70 sm:p-1.5 sm:rounded-radius-xl sm:border sm:shadow-none"
+        >
           {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive = primaryTab === item.id;
             const target = item.targetTab;
@@ -213,14 +222,17 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 key={item.id}
                 ref={isActive ? activePrimaryNavRef : undefined}
+                type="button"
                 onClick={() => handleTabClick(target)}
+                aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex shrink-0 items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 min-h-[44px] rounded-radius-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
+                className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-0.5 sm:px-3.5 py-1 sm:py-2 min-h-[48px] sm:min-h-[44px] rounded-radius-lg text-xs sm:text-sm font-medium transition-all overflow-hidden ${
                   isActive ? activePrimaryClass : inactivePrimaryClass
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
+                <span className="sm:hidden text-xs leading-tight">{item.shortLabel}</span>
+                <span className="hidden sm:inline whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}

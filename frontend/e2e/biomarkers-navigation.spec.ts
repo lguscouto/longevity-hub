@@ -12,7 +12,7 @@ for (const theme of ['dark', 'light']) for (const width of [320, 1440]) {
       return route.fulfill({ json: [] })
     })
     await page.goto('/#labs')
-    const navigation = page.getByRole('navigation', { name: 'Exames, biomarcadores e passos' })
+    const navigation = page.getByRole('navigation', { name: 'Sub-navegação de Saúde' })
     await expect(page.getByRole('heading', { name: 'Exames laboratoriais e referências' })).toBeVisible()
     await expect(page.getByText('Painel de Biomarcadores Derivados & Modelos Clínicos')).toHaveCount(0)
     const biomarkers = navigation.getByRole('button', { name: 'Biomarcadores' })

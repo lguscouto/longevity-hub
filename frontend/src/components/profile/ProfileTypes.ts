@@ -116,4 +116,5 @@ export interface ProfileViewProps {
   isSyncingGoogle?: boolean;
   onOpenAISettings?: () => void;
   onOpenDoctorBriefing?: () => void;
+  hideSubTabNav?: boolean;
 }

@@ -189,7 +189,7 @@ describe('App', () => {
     window.location.hash = '#biomarcadores'
     const user = userEvent.setup()
     renderApp()
-    const navigation = await screen.findByRole('navigation', { name: 'Exames, biomarcadores e passos' })
+    const navigation = await screen.findByRole('navigation', { name: 'Sub-navegação de Saúde' })
     expect(await screen.findByText(/Painel de Biomarcadores Derivados/i)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Exames laboratoriais e referências/i })).not.toBeInTheDocument()
     await waitFor(() => expect(window.location.hash).toBe('#biomarkers'))

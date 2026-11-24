@@ -36,6 +36,7 @@ export interface SyncStatusBadgeProps {
   onClick?: () => void;
   disabled?: boolean;
   compact?: boolean;
+  hideMobileLabel?: boolean;
   wrapLabel?: boolean;
   className?: string;
 }
@@ -152,6 +153,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
   onClick,
   disabled = false,
   compact = false,
+  hideMobileLabel = false,
   wrapLabel = false,
   className = '',
 }) => {
@@ -179,7 +181,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
 
       <span className={`flex items-center gap-1.5 min-w-0 ${wrapLabel ? 'whitespace-normal leading-tight sm:truncate' : 'truncate'}`}>
         {/* Mobile ou modo compacto */}
-        <span className={`${compact ? 'inline' : 'inline sm:hidden'} ${wrapLabel ? 'min-w-0 break-words' : ''} ${config.textClass}`}>
+        <span className={`${compact ? 'inline' : hideMobileLabel ? 'hidden' : 'inline sm:hidden'} ${wrapLabel ? 'min-w-0 break-words' : ''} ${config.textClass}`}>
           {state === 'syncing' ? 'Sincronizando' : config.badgeLabel}
         </span>
 
@@ -224,7 +226,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     </>
   );
 
-  const baseClasses = `inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-radius-md border text-xs shadow-xs transition select-none ${
+  const baseClasses = `inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-radius-md border text-xs shadow-xs transition select-none ${
     config.containerClass
   } ${className}`;
 

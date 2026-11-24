@@ -988,7 +988,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-12 font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 sm:pb-12 font-sans">
       {createPortal(<DailyCheckinCard selectedDate={selectedDate} onCheckinUpdated={handleCheckinUpdated} />, checkinPortalContainer)}
       {activeTab !== 'personal' && (
         <Header
@@ -1065,41 +1065,36 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
                   onDaysRangeChange={setDaysRange}
                 />
 
-                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                  <div className="w-full sm:max-w-xs space-y-1">
-                    <label htmlFor="dashboard-model" className="text-xs font-semibold text-slate-600 dark:text-slate-400">Modelo</label>
-                    <Select
-                      id="dashboard-model"
-                      value={dashboardPreferences.active}
-                      onChange={event => setDashboardPreferences(current => ({ ...current, active: event.target.value as DashboardPreferences['active'] }))}
-                    >
-                      {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </Select>
-                  </div>
-                  {dashboardPreferences.active !== 'classic' && (
-                    <Button variant="outline" onClick={() => setIsDashboardEditorOpen(true)}>Personalizar</Button>
-                  )}
-                  {dashboardStorageError && (
-                    <p role="status" className="text-xs text-amber-700 dark:text-amber-300">Não foi possível salvar as preferências neste navegador.</p>
-                  )}
-                </div>
-              </>
-            )}
-
-            {activeTab === 'overview' && dashboardPreferences.active === 'classic' && (
-              <>
-                <section aria-label="Cabeçalho do Dia" className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">{dashboardPreferences.active === 'classic' ? 'Visão Geral' : 'Resumo do dia'}</h2>
+                <section aria-label="Cabeçalho do Dia" className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">Visão Geral</h2>
                     <DataConfidenceBadge selectedDate={selectedDate} />
                   </div>
-                  <button
-                    aria-label="Atualizar dados"
-                    onClick={() => { void fetchDashboardData(); setCustomMetricsRetry(value => value + 1) }}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 p-2 transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
-                  >
-                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                  </button>
+                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <div className="flex-1 sm:flex-initial sm:w-44">
+                      <label htmlFor="dashboard-model" className="sr-only">Modelo</label>
+                      <Select
+                        id="dashboard-model"
+                        aria-label="Modelo"
+                        value={dashboardPreferences.active}
+                        onChange={event => setDashboardPreferences(current => ({ ...current, active: event.target.value as DashboardPreferences['active'] }))}
+                        className="min-h-[40px] py-1.5 text-xs font-semibold"
+                      >
+                        {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </Select>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Atualizar dados"
+                      onClick={() => { void fetchDashboardData(); setCustomMetricsRetry(value => value + 1) }}
+                      className="rounded-radius-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[40px] min-w-[40px] flex items-center justify-center p-2 transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none shrink-0"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                    </button>
+                  </div>
+                  {dashboardStorageError && (
+                    <p role="status" className="w-full text-xs text-amber-700 dark:text-amber-300">Não foi possível salvar as preferências neste navegador.</p>
+                  )}
                 </section>
 
                 <DailyGuidanceCard selectedDate={selectedDate} refreshKey={guidanceRevision} />
@@ -1302,44 +1297,6 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
             )}
             {(activeTab === 'labs' || activeTab === 'biomarkers' || activeTab === 'steps') && (
               <div className="space-y-4">
-                <nav aria-label="Exames, biomarcadores e passos" className="w-full overflow-x-auto no-scrollbar py-0.5">
-                  <div className="flex items-center gap-1.5 p-1 rounded-radius-lg bg-slate-200/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 w-max">
-                    <Button
-                      type="button"
-                      variant={activeTab === 'labs' ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setActiveTab('labs')}
-                      leftIcon={Dna}
-                      aria-current={activeTab === 'labs' ? 'page' : undefined}
-                      className="text-xs min-h-[36px] shrink-0"
-                    >
-                      Exames
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={activeTab === 'biomarkers' ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setActiveTab('biomarkers')}
-                      leftIcon={Activity}
-                      aria-current={activeTab === 'biomarkers' ? 'page' : undefined}
-                      className="text-xs min-h-[36px] shrink-0"
-                    >
-                      Biomarcadores
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={activeTab === 'steps' ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setActiveTab('steps')}
-                      leftIcon={Footprints}
-                      aria-current={activeTab === 'steps' ? 'page' : undefined}
-                      className="text-xs min-h-[36px] shrink-0"
-                    >
-                      Passos Diários (Zepp)
-                    </Button>
-                  </div>
-                </nav>
-
                 {activeTab === 'labs' && (moduleErrors['Exames'] ? <div role="status">Não foi possível carregar os exames.</div> : (
                   <LabResultsTable
                     labs={labs}
@@ -1402,6 +1359,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
                 isSyncingGoogle={isSyncingGoogle}
                 onOpenAISettings={() => setShowAISettings(true)}
                 onOpenDoctorBriefing={handleOpenDoctorBriefing}
+                hideSubTabNav
               />
             )}
           </main>

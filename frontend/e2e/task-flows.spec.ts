@@ -341,13 +341,14 @@ for (const vp of VIEWPORTS) {
 
       await expect(page.getByText('Paciente Longevidade')).toBeVisible();
 
-      // Click Integrações sub-tab in main content (role="tab")
-      const integracoesBtn = page.getByRole('main').getByRole('tab', { name: 'Integrações' });
+      // Click Integrações sub-tab in Header contextual sub-navigation
+      const profileSubNav = page.getByRole('navigation', { name: 'Sub-navegação de Perfil' });
+      const integracoesBtn = profileSubNav.getByRole('button', { name: 'Integrações' });
       await integracoesBtn.click();
       await expect(page.getByText(/Google Health/i).first()).toBeVisible();
 
-      // Click Diagnóstico & Sistema sub-tab in main content (role="tab")
-      const diagBtn = page.getByRole('main').getByRole('tab', { name: 'Diagnóstico e Sistema' });
+      // Click Diagnóstico & Sistema sub-tab in Header contextual sub-navigation
+      const diagBtn = profileSubNav.getByRole('button', { name: 'Diagnóstico e Sistema' });
       await diagBtn.click();
       await expect(page.getByText('Armazenamento local', { exact: true })).toBeVisible();
     });

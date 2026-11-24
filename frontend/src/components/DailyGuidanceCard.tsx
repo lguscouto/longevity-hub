@@ -92,6 +92,67 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
     )
   }
 
+  if (stateKey === 'insufficient_data') {
+    const reasonText =
+      limitationsList.length > 0
+        ? limitationsList.join(' • ')
+        : guidance?.primary_action && !/^sem dados suficientes/i.test(guidance.primary_action.trim())
+          ? guidance.primary_action
+          : 'Aguardando histórico contínuo de sono, VFC e recuperação para recomendar intensidade.'
+
+    return (
+      <div className="px-4 py-3.5 rounded-radius-xl surface-card border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="p-2 rounded-radius-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 shrink-0">
+              <Compass className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Orientação diária
+                </span>
+                <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">•</span>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                  {guidanceLabel}
+                </h2>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                {reasonText}
+              </p>
+            </div>
+          </div>
+
+          {guidance?.score != null && (
+            <div className="text-left sm:text-right shrink-0">
+              <span className="text-xl font-black text-slate-900 dark:text-white tabular-nums">{guidance.score}</span>
+              <span className="text-xs font-bold uppercase block text-slate-500 dark:text-slate-400">Prontidão</span>
+            </div>
+          )}
+        </div>
+
+        {factorsList.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Fatores Chave:</span>
+            {factorsList.map((factor, idx) => (
+              <span
+                key={idx}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-radius-md text-xs font-bold border ${
+                  factor.impact === 'negative'
+                    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                }`}
+              >
+                {factor.impact === 'negative' ? <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                {factor.label} {Number.isFinite(factor.change_pct) && factor.change_pct !== 0 && `(${factor.change_pct > 0 ? '+' : ''}${factor.change_pct}%)`}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className={`p-6 rounded-radius-xl surface-card border ${stateColors} shadow-sm space-y-4`}>
       <div className="flex items-center justify-between">
