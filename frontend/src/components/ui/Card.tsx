@@ -15,7 +15,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={`rounded-2xl transition-colors ${surfaceClasses[surface]} ${className}`}
+        className={`rounded-radius-lg transition-colors ${surfaceClasses[surface]} ${className}`}
         {...props}
       >
         {children}

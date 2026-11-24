@@ -116,7 +116,7 @@ export const PersonalTrainerComposition: React.FC<PersonalTrainerCompositionProp
                         <button
                           type="button"
                           onClick={() => onViewPhotos?.(ass)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-radius-full bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 transition-colors cursor-pointer"
                           title="Visualizar fotos desta avaliação"
                         >
                           <Camera className="h-3 w-3 text-cyan-500" />

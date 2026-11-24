@@ -14,7 +14,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { requestJson } from '../../lib/api';
-import { Button, Input, LoadingIndicator, EmptyState } from '../ui';
+import { Button, Input, LoadingIndicator, EmptyState, Select } from '../ui';
 import { formatDateBr } from './types';
 import {
   LabResult,
@@ -313,26 +313,28 @@ export const PersonalTrainerLabs: React.FC = () => {
 
           {/* Date Selector Dropdown if multiple dates exist */}
           {availableDates.length > 0 && (
-            <div className="flex items-center gap-2 self-start md:self-auto bg-slate-50 dark:bg-slate-900/80 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
-              <Calendar className="h-4 w-4 text-slate-500 ml-2" />
+            <div className="flex items-center gap-2 self-start md:self-auto bg-slate-50 dark:bg-slate-900/80 p-1.5 rounded-radius-md border border-slate-200 dark:border-slate-800">
+              <Calendar className="h-4 w-4 text-slate-500 ml-2 shrink-0" />
               <label htmlFor="trainer-lab-date" className="sr-only">
                 Data do Exame
               </label>
-              <select
-                id="trainer-lab-date"
-                value={selectedDate}
-                onChange={e => setSelectedDate(e.target.value)}
-                className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 py-1 px-2 rounded-lg border-0 focus:ring-2 focus:ring-cyan-500 focus:outline-none cursor-pointer"
-              >
-                <option value="latest">
-                  Coleta Mais Recente {latestDate ? `(${formatDateBr(latestDate)})` : ''}
-                </option>
-                {availableDates.map(d => (
-                  <option key={d} value={d}>
-                    Coleta de {formatDateBr(d)}
+              <div className="w-56">
+                <Select
+                  id="trainer-lab-date"
+                  value={selectedDate}
+                  onChange={e => setSelectedDate(e.target.value)}
+                  className="min-h-[34px] py-1 px-2 text-xs font-semibold bg-transparent border-0"
+                >
+                  <option value="latest">
+                    Coleta Mais Recente {latestDate ? `(${formatDateBr(latestDate)})` : ''}
                   </option>
-                ))}
-              </select>
+                  {availableDates.map(d => (
+                    <option key={d} value={d}>
+                      Coleta de {formatDateBr(d)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </div>
           )}
         </div>
@@ -450,7 +452,7 @@ export const PersonalTrainerLabs: React.FC = () => {
                   >
                     <span>{TRAINER_CATEGORY_LABELS[catKey]}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
                         isActive
                           ? 'bg-white/20 text-white'
                           : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -474,7 +476,7 @@ export const PersonalTrainerLabs: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px]">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-xs">
                       <th className="py-3 px-4">Biomarcador</th>
                       <th className="py-3 px-4">Categoria</th>
                       <th className="py-3 px-4">Resultado</th>
@@ -510,7 +512,7 @@ export const PersonalTrainerLabs: React.FC = () => {
                         >
                           <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
                             <div>{displayName}</div>
-                            <div className="text-[11px] font-mono text-slate-400 font-normal">
+                            <div className="text-xs font-mono text-slate-400 font-normal">
                               {lab.metric_key}
                             </div>
                           </td>
@@ -536,15 +538,15 @@ export const PersonalTrainerLabs: React.FC = () => {
 
                           <td className="py-3 px-4 text-center">
                             {status === 'in_clinical_range' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                                 Normal
                               </span>
                             ) : status === 'out_of_range' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
                                 <AlertTriangle className="h-3 w-3" /> Fora da Faixa
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-500">
                                 {status === 'noncanonical_unit' ? 'Unidade não normalizada' : status === 'no_reference' ? 'Sem classificação' : 'Origem não verificada'}
                               </span>
                             )}

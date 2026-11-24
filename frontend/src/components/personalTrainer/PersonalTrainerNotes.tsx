@@ -12,7 +12,7 @@ import {
   Dumbbell,
   AlertCircle,
 } from 'lucide-react';
-import { Button, Input, Textarea, useToast } from '../ui';
+import { Button, Input, Select, Textarea, useToast } from '../ui';
 import {
   TrainerFeedback,
   TrainerGoalItem,
@@ -274,34 +274,36 @@ export const PersonalTrainerNotes: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                <label htmlFor="trainer-note-author" className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Autor da Anotação:
                 </label>
-                <select
+                <Select
+                  id="trainer-note-author"
                   value={author}
                   onChange={e => setAuthor(e.target.value as any)}
-                  className="w-full text-xs font-medium py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="min-h-[36px] py-1.5 text-xs"
                 >
                   <option value="Personal Trainer">Personal Trainer</option>
                   <option value="Aluno">Aluno / Paciente</option>
-                </select>
+                </Select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                <label htmlFor="trainer-note-category" className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Categoria do Parecer:
                 </label>
-                <select
+                <Select
+                  id="trainer-note-category"
                   value={category}
                   onChange={e => setCategory(e.target.value as any)}
-                  className="w-full text-xs font-medium py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="min-h-[36px] py-1.5 text-xs"
                 >
                   <option value="hypertrophy">Foco em Hipertrofia</option>
                   <option value="fat_loss">Definição & Queima</option>
                   <option value="posture">Postura & Mobilidade</option>
                   <option value="target">Meta para Próxima Avaliação</option>
                   <option value="general">Parecer Geral</option>
-                </select>
+                </Select>
               </div>
             </div>
 

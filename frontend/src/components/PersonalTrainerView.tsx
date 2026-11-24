@@ -277,19 +277,19 @@ export const PersonalTrainerView: React.FC<PersonalTrainerViewProps> = ({
 
       {/* Sub-navigation Tabs for Trainer (Responsivo: 5 colunas no mobile sem scroll horizontal, barra expansível no desktop) */}
       <nav aria-label="Abas do Portal do Personal" className="w-full">
-        <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100/90 dark:bg-slate-900/90 rounded-2xl border border-slate-200 dark:border-slate-800 sm:flex sm:items-center sm:gap-2 sm:rounded-xl sm:p-1.5 sm:w-auto">
+        <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100/90 dark:bg-slate-900/90 rounded-radius-lg border border-slate-200 dark:border-slate-800 sm:flex sm:items-center sm:gap-2 sm:rounded-radius-md sm:p-1.5 sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab('gallery')}
             aria-label="Galeria & Poses"
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-xl sm:rounded-lg text-center font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-radius-md text-center font-semibold transition-all cursor-pointer min-w-0 ${
               activeTab === 'gallery'
                 ? 'bg-cyan-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Camera className="h-4 w-4 shrink-0" />
-            <span className="text-[10px] sm:text-xs md:text-sm leading-tight block truncate w-full">
+            <span className="text-xs md:text-sm leading-tight block truncate w-full">
               <span className="sm:hidden">Galeria</span>
               <span className="hidden sm:inline">Galeria & Poses</span>
             </span>
@@ -299,14 +299,14 @@ export const PersonalTrainerView: React.FC<PersonalTrainerViewProps> = ({
             type="button"
             onClick={() => setActiveTab('compare')}
             aria-label="Antes & Depois"
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-xl sm:rounded-lg text-center font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-radius-md text-center font-semibold transition-all cursor-pointer min-w-0 ${
               activeTab === 'compare'
                 ? 'bg-cyan-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <ArrowLeftRight className="h-4 w-4 shrink-0" />
-            <span className="text-[10px] sm:text-xs md:text-sm leading-tight block truncate w-full">
+            <span className="text-xs md:text-sm leading-tight block truncate w-full">
               <span className="sm:hidden">Comparar</span>
               <span className="hidden sm:inline">Antes & Depois</span>
             </span>
@@ -316,14 +316,14 @@ export const PersonalTrainerView: React.FC<PersonalTrainerViewProps> = ({
             type="button"
             onClick={() => setActiveTab('composition')}
             aria-label="Medidas & Composição"
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-xl sm:rounded-lg text-center font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-radius-md text-center font-semibold transition-all cursor-pointer min-w-0 ${
               activeTab === 'composition'
                 ? 'bg-cyan-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <Ruler className="h-4 w-4 shrink-0" />
-            <span className="text-[10px] sm:text-xs md:text-sm leading-tight block truncate w-full">
+            <span className="text-xs md:text-sm leading-tight block truncate w-full">
               <span className="sm:hidden">Medidas</span>
               <span className="hidden sm:inline">Medidas & Composição</span>
             </span>
@@ -333,14 +333,14 @@ export const PersonalTrainerView: React.FC<PersonalTrainerViewProps> = ({
             type="button"
             onClick={() => setActiveTab('labs')}
             aria-label="Últimos Exames"
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-xl sm:rounded-lg text-center font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-radius-md text-center font-semibold transition-all cursor-pointer min-w-0 ${
               activeTab === 'labs'
                 ? 'bg-cyan-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <FlaskConical className="h-4 w-4 shrink-0" />
-            <span className="text-[10px] sm:text-xs md:text-sm leading-tight block truncate w-full">
+            <span className="text-xs md:text-sm leading-tight block truncate w-full">
               <span className="sm:hidden">Exames</span>
               <span className="hidden sm:inline">Últimos Exames</span>
             </span>
@@ -350,14 +350,14 @@ export const PersonalTrainerView: React.FC<PersonalTrainerViewProps> = ({
             type="button"
             onClick={() => setActiveTab('notes')}
             aria-label="Orientações do Treinador"
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-xl sm:rounded-lg text-center font-semibold transition-all cursor-pointer min-w-0 ${
+            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3.5 py-2 rounded-radius-md text-center font-semibold transition-all cursor-pointer min-w-0 ${
               activeTab === 'notes'
                 ? 'bg-cyan-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             <FileText className="h-4 w-4 shrink-0" />
-            <span className="text-[10px] sm:text-xs md:text-sm leading-tight block truncate w-full">
+            <span className="text-xs md:text-sm leading-tight block truncate w-full">
               <span className="sm:hidden">Treinador</span>
               <span className="hidden sm:inline">Orientações do Treinador</span>
             </span>

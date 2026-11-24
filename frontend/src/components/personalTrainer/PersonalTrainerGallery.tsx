@@ -11,7 +11,7 @@ import {
   Scale,
   Percent,
 } from 'lucide-react';
-import { Button, EmptyState } from '../ui';
+import { Button, EmptyState, Select } from '../ui';
 import {
   Photo,
   PhysicalAssessment,
@@ -123,28 +123,34 @@ export const PersonalTrainerGallery: React.FC<PersonalTrainerGalleryProps> = ({
               <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 font-medium mr-1">
                 <Filter className="h-3.5 w-3.5" /> Filtrar poses:
               </div>
-              <select
-                value={selectedAngle}
-                onChange={e => setSelectedAngle(e.target.value)}
-                className="text-xs font-medium py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus-visible:ring-2 focus-visible:ring-cyan-500"
-              >
-                <option value="all">Todas as poses ({assessments.reduce((acc, a) => acc + (a.photos?.length || 0), 0)})</option>
-                <option value="front">Frente</option>
-                <option value="back">Costas</option>
-                <option value="left_side">Lado Esquerdo</option>
-                <option value="right_side">Lado Direito</option>
-                <option value="other">Outro</option>
-              </select>
-              <select
-                value={selectedBodyState}
-                onChange={e => setSelectedBodyState(e.target.value)}
-                className="text-xs font-medium py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus-visible:ring-2 focus-visible:ring-cyan-500"
-              >
-                <option value="all">Todos os estados</option>
-                <option value="relaxed">Relaxado</option>
-                <option value="flexed">Contraído</option>
-                <option value="unspecified">Não informado</option>
-              </select>
+              <div className="w-44">
+                <Select
+                  value={selectedAngle}
+                  onChange={e => setSelectedAngle(e.target.value)}
+                  aria-label="Filtrar por pose"
+                  className="min-h-[34px] py-1.5 px-2.5 text-xs"
+                >
+                  <option value="all">Todas as poses ({assessments.reduce((acc, a) => acc + (a.photos?.length || 0), 0)})</option>
+                  <option value="front">Frente</option>
+                  <option value="back">Costas</option>
+                  <option value="left_side">Lado Esquerdo</option>
+                  <option value="right_side">Lado Direito</option>
+                  <option value="other">Outro</option>
+                </Select>
+              </div>
+              <div className="w-40">
+                <Select
+                  value={selectedBodyState}
+                  onChange={e => setSelectedBodyState(e.target.value)}
+                  aria-label="Filtrar por estado corporal"
+                  className="min-h-[34px] py-1.5 px-2.5 text-xs"
+                >
+                  <option value="all">Todos os estados</option>
+                  <option value="relaxed">Relaxado</option>
+                  <option value="flexed">Contraído</option>
+                  <option value="unspecified">Não informado</option>
+                </Select>
+              </div>
             </>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -259,11 +265,11 @@ export const PersonalTrainerGallery: React.FC<PersonalTrainerGalleryProps> = ({
                           alt={photo.description || ANGLE_LABELS[photo.angle] || 'Foto'}
                           className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity pointer-events-none" />
+                        <div className="absolute inset-x-0 bottom-0 h-14 bg-slate-950/75 opacity-85 group-hover:opacity-95 transition-opacity pointer-events-none" />
 
                         {/* Top Badge: Body State */}
                         {photo.body_state && photo.body_state !== 'unspecified' && (
-                          <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-900/80 text-white border border-slate-700">
+                          <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded text-xs font-bold bg-slate-900/80 text-white border border-slate-700">
                             {BODY_STATE_LABELS[photo.body_state]}
                           </div>
                         )}
@@ -331,12 +337,12 @@ export const PersonalTrainerGallery: React.FC<PersonalTrainerGalleryProps> = ({
                         {formatDateBr(item.date)}
                       </div>
                       {isFirst && (
-                        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                           Início
                         </span>
                       )}
                       {isLatest && !isFirst && (
-                        <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                           Atual
                         </span>
                       )}
@@ -350,7 +356,7 @@ export const PersonalTrainerGallery: React.FC<PersonalTrainerGalleryProps> = ({
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       />
                       {item.photo.body_state && item.photo.body_state !== 'unspecified' && (
-                        <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-900/80 text-white border border-slate-700">
+                        <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded text-xs font-bold bg-slate-900/80 text-white border border-slate-700">
                           {BODY_STATE_LABELS[item.photo.body_state]}
                         </div>
                       )}

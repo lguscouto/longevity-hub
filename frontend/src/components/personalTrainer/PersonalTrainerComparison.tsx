@@ -15,7 +15,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import { Button, EmptyState } from '../ui';
+import { Button, EmptyState, Select } from '../ui';
 import {
   PhysicalAssessment,
   ComparisonManifest,
@@ -205,13 +205,14 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
         {/* Period Dropdowns & Run Button */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
           <div className="sm:col-span-5">
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor="compare-prev-select" className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               Avaliação Anterior / Base:
             </label>
-            <select
+            <Select
+              id="compare-prev-select"
               value={comparePrevId}
               onChange={e => setComparePrevId(e.target.value)}
-              className="w-full text-xs font-medium py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus-visible:ring-2 focus-visible:ring-cyan-500"
+              className="min-h-[38px] py-1.5 text-xs"
             >
               <option value="">Selecione uma avaliação base...</option>
               {assessments.map(ass => (
@@ -219,17 +220,18 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
                   {formatDateBr(ass.assessment_date)} — {ass.title || 'Avaliação'} ({ass.weight_kg ? `${ass.weight_kg}kg` : 'sem peso'})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="sm:col-span-5">
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+            <label htmlFor="compare-curr-select" className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               Avaliação Recente / Atual:
             </label>
-            <select
+            <Select
+              id="compare-curr-select"
               value={compareCurrId}
               onChange={e => setCompareCurrId(e.target.value)}
-              className="w-full text-xs font-medium py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus-visible:ring-2 focus-visible:ring-cyan-500"
+              className="min-h-[38px] py-1.5 text-xs"
             >
               <option value="">Selecione uma avaliação recente...</option>
               {assessments.map(ass => (
@@ -237,7 +239,7 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
                   {formatDateBr(ass.assessment_date)} — {ass.title || 'Avaliação'} ({ass.weight_kg ? `${ass.weight_kg}kg` : 'sem peso'})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="sm:col-span-2">
@@ -445,18 +447,21 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
 
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Pose:</span>
-              <select
-                value={selectedAngle}
-                onChange={e => setSelectedAngle(e.target.value)}
-                className="text-xs font-medium py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus-visible:ring-2 focus-visible:ring-cyan-500"
-              >
-                <option value="all">Todas as poses pareadas ({comparisonManifest.matched_photos.length})</option>
-                {Array.from(new Set(comparisonManifest.matched_photos.map(m => m.angle))).map(angle => (
-                  <option key={angle} value={angle}>
-                    {ANGLE_LABELS[angle] || angle}
-                  </option>
-                ))}
-              </select>
+              <div className="w-52">
+                <Select
+                  value={selectedAngle}
+                  onChange={e => setSelectedAngle(e.target.value)}
+                  aria-label="Filtrar pose"
+                  className="min-h-[34px] py-1.5 px-2.5 text-xs"
+                >
+                  <option value="all">Todas as poses pareadas ({comparisonManifest.matched_photos.length})</option>
+                  {Array.from(new Set(comparisonManifest.matched_photos.map(m => m.angle))).map(angle => (
+                    <option key={angle} value={angle}>
+                      {ANGLE_LABELS[angle] || angle}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </div>
           </div>
 
@@ -493,7 +498,7 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
                         <div className="p-2 bg-slate-900 flex items-center justify-between text-xs text-slate-300 font-medium">
                           <span>Anterior ({formatDateBr(comparisonManifest.previous_assessment.assessment_date)})</span>
                           {match.previous_photo?.body_state && (
-                            <span className="text-[11px] font-bold text-slate-400">
+                            <span className="text-xs font-bold text-slate-400">
                               {BODY_STATE_LABELS[match.previous_photo.body_state]}
                             </span>
                           )}
@@ -517,7 +522,7 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
                         <div className="p-2 bg-slate-900 flex items-center justify-between text-xs text-slate-300 font-medium">
                           <span>Atual ({formatDateBr(comparisonManifest.current_assessment.assessment_date)})</span>
                           {match.current_photo?.body_state && (
-                            <span className="text-[11px] font-bold text-emerald-400">
+                            <span className="text-xs font-bold text-emerald-400">
                               {BODY_STATE_LABELS[match.current_photo.body_state]}
                             </span>
                           )}
@@ -549,7 +554,7 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
                             key={pct}
                             type="button"
                             onClick={() => setSliderPosition(pct)}
-                            className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all cursor-pointer ${
+                            className={`px-2 py-0.5 rounded text-xs font-semibold transition-all cursor-pointer ${
                               sliderPosition === pct
                                 ? 'bg-cyan-600 text-white shadow-xs'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -623,7 +628,7 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
                         </div>
 
                         {/* Labels with Lightbox Zoom Actions */}
-                        <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-xs text-white text-[11px] font-bold flex items-center gap-1.5 border border-white/10">
+                        <div className="absolute top-3 left-3 px-2.5 py-1 rounded-radius-sm bg-slate-950/85 text-white text-xs font-bold flex items-center gap-1.5 border border-white/10">
                           <span>Antes ({formatDateBr(comparisonManifest.previous_assessment.assessment_date)})</span>
                           <button
                             type="button"
@@ -637,7 +642,7 @@ export const PersonalTrainerComparison: React.FC<PersonalTrainerComparisonProps>
                             <Maximize2 className="h-3 w-3" />
                           </button>
                         </div>
-                        <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-xs text-white text-[11px] font-bold flex items-center gap-1.5 border border-white/10">
+                        <div className="absolute top-3 right-3 px-2.5 py-1 rounded-radius-sm bg-slate-950/85 text-white text-xs font-bold flex items-center gap-1.5 border border-white/10">
                           <span>Depois ({formatDateBr(comparisonManifest.current_assessment.assessment_date)})</span>
                           <button
                             type="button"

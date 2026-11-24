@@ -1,21 +1,21 @@
 {
-  "generatedAt": "2026-11-10T01:18:10.020Z",
+  "generatedAt": "2026-11-24T12:25:27.099Z",
   "rules": {
     "typography.micro-9": 0,
-    "typography.micro-10": 7,
-    "typography.micro-11": 19,
+    "typography.micro-10": 0,
+    "typography.micro-11": 0,
     "radius.arbitrary": 0,
-    "radius.3xl": 1,
-    "radius.non-token": 373,
-    "gradients.bg": 5,
+    "radius.3xl": 0,
+    "radius.non-token": 319,
+    "gradients.bg": 0,
     "effects.glow": 0,
-    "effects.backdrop-blur": 2,
+    "effects.backdrop-blur": 0,
     "effects.arbitrary-shadow": 0,
-    "focus.outline-none": 1,
+    "focus.outline-none": 0,
     "motion.decorative": 0,
-    "native.button": 126,
-    "native.input": 8,
-    "native.select": 8,
+    "native.button": 117,
+    "native.input": 6,
+    "native.select": 0,
     "native.textarea": 0
   }
 }

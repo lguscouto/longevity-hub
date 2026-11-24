@@ -27,7 +27,7 @@ export const PersonalTrainerTopBar: React.FC<PersonalTrainerTopBarProps> = ({
         {/* Brand & Isolation Identity */}
         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start min-w-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-radius-lg bg-gradient-to-tr from-cyan-600 to-emerald-500 flex items-center justify-center text-white shrink-0 shadow-xs">
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-radius-lg bg-emerald-600 dark:bg-emerald-500 flex items-center justify-center text-white shrink-0 shadow-xs">
               <Dumbbell className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -35,11 +35,11 @@ export const PersonalTrainerTopBar: React.FC<PersonalTrainerTopBarProps> = ({
                 <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white">
                   LONGEVIDADE
                 </span>
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-radius-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 shrink-0">
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded-radius-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 shrink-0">
                   PORTAL DO PERSONAL
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+              <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                 <ShieldCheck className="h-3 w-3 shrink-0" />
                 <span className="truncate">Modo Isolado • Acesso restrito a avaliações, fotos e exames</span>
               </div>

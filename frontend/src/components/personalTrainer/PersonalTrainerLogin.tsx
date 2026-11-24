@@ -11,7 +11,7 @@ import {
   ArrowRight,
   ShieldAlert,
 } from 'lucide-react';
-import { Button, Input, FormField, useToast } from '../ui';
+import { Button, Checkbox, FormField, IconButton, Input, useToast } from '../ui';
 import { requestJson } from '../../lib/api';
 import {
   PersonalTrainerSession,
@@ -131,13 +131,13 @@ export const PersonalTrainerLogin: React.FC<PersonalTrainerLoginProps> = ({
     <div className="min-h-[75vh] flex flex-col items-center justify-center p-4 sm:p-6 animate-fadeIn">
       <div className="w-full max-w-md">
         {/* Card Principal de Login */}
-        <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden">
+        <div className="glass-panel p-6 sm:p-8 rounded-dialog border border-slate-200 dark:border-slate-800 shadow-xl relative overflow-hidden">
           {/* Luz de destaque decorativa no topo */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1.5 bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1.5 bg-emerald-500 rounded-full" />
 
           {/* Cabeçalho do Card */}
           <div className="flex flex-col items-center text-center mb-6">
-            <div className="h-14 w-14 rounded-2xl bg-gradient-to-tr from-cyan-600 to-emerald-500 flex items-center justify-center text-white shadow-md mb-4 ring-4 ring-cyan-500/10">
+            <div className="h-14 w-14 rounded-radius-lg bg-emerald-600 dark:bg-emerald-500 flex items-center justify-center text-white shadow-md mb-4 ring-4 ring-emerald-500/10">
               <Dumbbell className="h-7 w-7" aria-hidden="true" />
             </div>
 
@@ -199,29 +199,29 @@ export const PersonalTrainerLogin: React.FC<PersonalTrainerLoginProps> = ({
                   onChange={e => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
-                  className="pl-9 pr-10"
+                  className="pl-9 pr-11"
                   disabled={loading}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(prev => !prev)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                  title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
-                  aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                <div className="absolute inset-y-0 right-1 flex items-center">
+                  <IconButton
+                    icon={showPassword ? EyeOff : Eye}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowPassword(prev => !prev)}
+                    title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
+                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  />
+                </div>
               </div>
             </FormField>
 
             {/* Manter conectado */}
             <div className="flex items-center justify-between text-xs pt-1">
               <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-400">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={rememberMe}
                   onChange={e => setRememberMe(e.target.checked)}
-                  className="rounded border-slate-300 dark:border-slate-700 text-cyan-600 focus:ring-cyan-500 cursor-pointer"
                 />
                 <span>Lembrar neste navegador</span>
               </label>
@@ -232,7 +232,7 @@ export const PersonalTrainerLogin: React.FC<PersonalTrainerLoginProps> = ({
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-semibold shadow-md cursor-pointer mt-2"
+              className="w-full flex items-center justify-center gap-2 font-semibold shadow-md mt-2"
               disabled={loading}
             >
               <span>{loading ? 'Validando acesso...' : 'Acessar Portal do Treinador'}</span>
