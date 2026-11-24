@@ -126,7 +126,7 @@ export const ProfileHeroCard: React.FC<ProfileHeroCardProps> = ({
               leftIcon={Stethoscope}
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
             >
-              Briefing Médico
+              Resumo para consulta
             </Button>
           )}
 

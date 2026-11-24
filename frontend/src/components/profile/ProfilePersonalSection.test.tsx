@@ -160,7 +160,7 @@ describe('ProfilePersonalSection (Fase 2: Hero, Biological Age & Golden Biomarke
     );
   });
 
-  it('calls onOpenDoctorBriefing when Briefing Médico button is clicked', async () => {
+  it('calls onOpenDoctorBriefing when Resumo para consulta button is clicked', async () => {
     const user = userEvent.setup();
     const onBriefingMock = vi.fn();
 
@@ -172,7 +172,7 @@ describe('ProfilePersonalSection (Fase 2: Hero, Biological Age & Golden Biomarke
       />
     );
 
-    const briefingBtn = screen.getByRole('button', { name: /briefing médico/i });
+    const briefingBtn = screen.getByRole('button', { name: /resumo para consulta/i });
     await user.click(briefingBtn);
 
     expect(onBriefingMock).toHaveBeenCalledTimes(1);

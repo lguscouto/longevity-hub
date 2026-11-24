@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Dna, Plus, AlertCircle, Trash2, Eye, FileText, Download } from 'lucide-react';
 
 import { ApiError, requestJson } from '../lib/api';
+import { formatIsoDatePtBr } from '../lib/formatters';
 import { ConfirmDialog, EmptyState, InlineError, Button, IconButton, ResponsiveDataTable, DataColumn } from './ui';
 import {
   LabResult,
@@ -118,8 +119,8 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
       key: 'date',
       header: 'Data do exame',
       priority: 'primary',
-      cellClassName: 'text-slate-900 dark:text-white font-mono font-bold',
-      render: (row) => row.date,
+      cellClassName: 'text-slate-900 dark:text-white font-mono font-bold tabular-nums',
+      render: (row) => formatIsoDatePtBr(row.date),
     },
     {
       key: 'description',
@@ -237,22 +238,6 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {panelRows.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.open('/api/labs/export', '_blank')}
-              leftIcon={Download}
-              className="w-full sm:w-auto shrink-0"
-              title="Baixar todos os exames em formato CSV"
-            >
-              Baixar Todos (CSV)
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => window.open('/api/reports/measurements-export', '_blank')} leftIcon={Download}>
-            Exportar medições (ZIP)
-          </Button>
-
           <Button
             variant="primary"
             size="sm"
@@ -267,6 +252,30 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
           </Button>
           <Button variant="secondary" size="sm" onClick={() => setShowCompareModal(true)} disabled={sortedDates.length < 2}>
             Comparar coletas
+          </Button>
+
+          <span aria-hidden="true" className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block mx-0.5" />
+
+          {panelRows.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => window.open('/api/labs/export', '_blank')}
+              leftIcon={Download}
+              className="w-full sm:w-auto shrink-0 text-slate-600 dark:text-slate-300"
+              title="Baixar todos os exames em formato CSV"
+            >
+              Baixar Todos (CSV)
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => window.open('/api/reports/measurements-export', '_blank')}
+            leftIcon={Download}
+            className="text-slate-600 dark:text-slate-300"
+          >
+            Exportar medições (ZIP)
           </Button>
         </div>
       </div>
@@ -325,7 +334,7 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
                 {groupedLabs[deleteConfirmDate]?.length || 0} exames
               </strong>{' '}
               registrados em{' '}
-              <strong className="text-cyan-600 dark:text-cyan-400">{deleteConfirmDate}</strong>? Essa ação não pode ser desfeita.
+              <strong className="text-cyan-600 dark:text-cyan-400">{formatIsoDatePtBr(deleteConfirmDate)}</strong>? Essa ação não pode ser desfeita.
             </span>
           ) : null
         }

@@ -239,3 +239,50 @@ export function formatLastSyncDisplay(dateInput: string | Date | null | undefine
     return String(dateInput);
   }
 }
+
+/**
+ * Formata datas ISO YYYY-MM-DD (ou timestamps ISO) para o padrão brasileiro DD/MM/AAAA
+ * preservando o dia civil sem deslocamento de fuso UTC.
+ */
+export function formatIsoDatePtBr(iso?: string | null): string {
+  if (!iso || typeof iso !== 'string') return '—';
+  const trimmed = iso.trim();
+  if (!trimmed) return '—';
+
+  const dateOnlyMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnlyMatch) {
+    const [, year, month, day] = dateOnlyMatch;
+    return `${day}/${month}/${year}`;
+  }
+
+  const parsed = new Date(trimmed);
+  if (!isNaN(parsed.getTime())) {
+    return formatDateUserTz(parsed);
+  }
+
+  return trimmed;
+}
+
+/**
+ * Formata datas ISO em formato curto legível para cabeçalhos e cards clínicos (ex.: "02 out. 2026").
+ */
+export function formatIsoDateMediumPtBr(iso?: string | null): string {
+  if (!iso || typeof iso !== 'string') return '—';
+  const trimmed = iso.trim();
+  if (!trimmed) return '—';
+
+  const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const [, y, m, d] = match;
+    const localNoon = new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0);
+    if (!isNaN(localNoon.getTime())) {
+      return new Intl.DateTimeFormat('pt-BR', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }).format(localNoon);
+    }
+  }
+
+  return formatIsoDatePtBr(trimmed);
+}

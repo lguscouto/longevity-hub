@@ -24,7 +24,7 @@ import { TimelineWeekView } from './TimelineWeekView'
 import { InsightDrawer } from '../contextInsights/InsightDrawer'
 import { PersonalAssociationsCard } from '../contextInsights/PersonalAssociationsCard'
 import { ClinicalHistory } from './ClinicalHistory'
-import { ConfirmDialog, InlineError, ErrorState, LoadingIndicator, Select, Button } from '../ui'
+import { ConfirmDialog, InlineError, ErrorState, LoadingIndicator, Select, Button, Checkbox, EmptyState } from '../ui'
 import { formatLocalDateKey } from '../../lib/formatters'
 import type {
   TimelineDaySummary,
@@ -248,11 +248,9 @@ export const TimelineView: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={onlySignificant}
                 onChange={e => setOnlySignificant(e.target.checked)}
-                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
               />
               <span>Apenas significativas</span>
             </label>
@@ -308,9 +306,11 @@ export const TimelineView: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="p-12 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-slate-400 text-xs">
-                  Nenhum evento registrado no período selecionado. Use o botão "+ Adicionar Evento" para registrar contexto pessoal.
-                </div>
+                <EmptyState
+                  absenceKind="no_data"
+                  title="Nenhum evento registrado no período selecionado"
+                  description='Use o botão "+ Adicionar Evento" para registrar contexto pessoal.'
+                />
               )}
             </div>
           )}

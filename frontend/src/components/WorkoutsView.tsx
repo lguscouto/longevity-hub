@@ -213,18 +213,18 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
         {/* Botões de Ação */}
         <div className="flex items-center gap-3 flex-wrap">
           {/* Seletor de Período */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-radius-md border border-slate-200 dark:border-slate-800 text-xs">
             {([
-              { id: 2026 as PeriodFilter, label: 'Ano 2026' },
+              { id: 7 as PeriodFilter, label: '7 dias' },
               { id: 30 as PeriodFilter, label: '30 dias' },
               { id: 90 as PeriodFilter, label: '90 dias' },
-              { id: 7 as PeriodFilter, label: '7 dias' },
+              { id: 2026 as PeriodFilter, label: 'Ano 2026' },
               { id: 0 as PeriodFilter, label: 'Tudo' },
             ]).map((p) => (
               <button
                 key={p.id}
                 onClick={() => setSelectedPeriod(p.id)}
-                className={`px-3 py-1.5 rounded-xl font-medium transition ${
+                className={`px-3 py-1.5 rounded-radius-sm font-medium transition ${
                   selectedPeriod === p.id
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -237,13 +237,13 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
 
           {/* Sync Hevy */}
           <Button
-            variant="primary"
+            variant="secondary"
             size="sm"
             onClick={handleSyncHevy}
             loading={isSyncingHevy}
             loadingText="Sincronizando Hevy..."
             leftIcon={RefreshCw}
-            className="bg-purple-600 hover:bg-purple-500 text-white font-bold"
+            className="font-semibold"
           >
             Sincronizar Hevy
           </Button>
@@ -251,13 +251,13 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
           {/* Sync Zepp */}
           {onSyncZepp && (
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               onClick={onSyncZepp}
               loading={isSyncingZepp}
               loadingText="Sincronizando Zepp..."
               leftIcon={RefreshCw}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+              className="font-semibold"
             >
               Sincronizar Zepp
             </Button>
@@ -266,12 +266,12 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
       </div>
 
       {/* Navegação entre Abas Principais: Treinos vs Biblioteca */}
-      <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-950/80 rounded-2xl border border-slate-200 dark:border-slate-800 w-fit">
+      <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-950/80 rounded-radius-lg border border-slate-200 dark:border-slate-800 w-fit">
         <button
           onClick={() => setActiveMainTab('workouts')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-radius-md text-xs font-bold transition ${
             activeMainTab === 'workouts'
-              ? 'bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-400 shadow-xs'
+              ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -281,9 +281,9 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
 
         <button
           onClick={() => setActiveMainTab('catalog')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-radius-md text-xs font-bold transition ${
             activeMainTab === 'catalog'
-              ? 'bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-400 shadow-xs'
+              ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Target, Moon, Pill, Dumbbell, Utensils, CheckCircle2, Circle } from 'lucide-react';
 
 import { ApiError, requestJson } from '../lib/api';
+import { formatIsoDatePtBr } from '../lib/formatters';
 
 export type ComplianceStatus = 'loading' | 'no_record' | 'recorded' | 'error';
 
@@ -145,7 +146,7 @@ export const DailyComplianceWidget: React.FC<DailyComplianceWidgetProps> = ({ se
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Adesão à rotina</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400">Hábitos e metas ({selectedDate})</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">Hábitos e metas ({formatIsoDatePtBr(selectedDate)})</p>
           </div>
         </div>
 

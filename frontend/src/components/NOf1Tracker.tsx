@@ -2,7 +2,17 @@ import React, { useState } from 'react';
 import { FlaskConical, Plus, CheckCircle2, AlertCircle, TrendingUp, BarChart2, Scale } from 'lucide-react';
 import { ConfounderBalanceModal } from './contextInsights/ConfounderBalanceModal';
 import { EmptyState, Modal, Button, FormField, Input, Select } from './ui';
-import { formatLocalDateKey } from '../lib/formatters';
+import { formatIsoDatePtBr, formatLocalDateKey } from '../lib/formatters';
+
+const METRIC_LABELS: Record<string, string> = {
+  hrv_ms: 'HRV (ms)',
+  rhr_bpm: 'FC de Repouso (bpm)',
+  sleep_total_min: 'Sono Total (min)',
+  sleep_score: 'Score de Sono',
+  glucose_mgdl: 'Glicemia (mg/dL)',
+  steps: 'Passos',
+  weight_kg: 'Peso (kg)',
+};
 
 interface NOf1Experiment {
   id?: number;
@@ -100,7 +110,7 @@ export const NOf1Tracker: React.FC<NOf1TrackerProps> = ({ experiments, onCreateE
               <div key={idx} className="surface-card rounded-radius-lg p-5 border border-violet-500/20 bg-white dark:bg-slate-900 shadow-sm">
                 <div className="flex items-start justify-between mb-3">
                   <div>
-                    <span className="text-xs uppercase font-bold text-violet-600 dark:text-violet-400 tracking-wider">Métrica: {exp.metric_key}</span>
+                    <span className="text-xs uppercase font-bold text-violet-600 dark:text-violet-400 tracking-wider">Métrica: {METRIC_LABELS[exp.metric_key] ?? exp.metric_key}</span>
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{exp.title}</h4>
                   </div>
                   <span className={`px-2 py-0.5 rounded-radius-sm text-xs font-bold ${isSig ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-400'}`}>
@@ -113,32 +123,32 @@ export const NOf1Tracker: React.FC<NOf1TrackerProps> = ({ experiments, onCreateE
                     💡 <strong className="text-slate-900 dark:text-slate-200">Hipótese:</strong> {exp.hypothesis}
                   </p>
                 )}
-                <p className="text-xs mb-2">Controle: {exp.control_start} a {exp.control_end} · observações: {exp.control_observations ?? '—'} · dias sem dados até hoje: {exp.control_missing ?? '—'}</p>
-                <p className="text-xs mb-2">Intervenção: {exp.treatment_start} a {exp.treatment_end} · observações: {exp.treatment_observations ?? '—'} · dias sem dados até hoje: {exp.treatment_missing ?? '—'}</p>
+                <p className="text-xs mb-2">Controle: {formatIsoDatePtBr(exp.control_start)} a {formatIsoDatePtBr(exp.control_end)} · observações: {exp.control_observations ?? '—'} · dias sem dados até hoje: {exp.control_missing ?? '—'}</p>
+                <p className="text-xs mb-2">Intervenção: {formatIsoDatePtBr(exp.treatment_start)} a {formatIsoDatePtBr(exp.treatment_end)} · observações: {exp.treatment_observations ?? '—'} · dias sem dados até hoje: {exp.treatment_missing ?? '—'}</p>
                 <p className="text-xs mb-2">Aderência informada: {exp.adherence || 'não informada'} · Mudanças simultâneas: {exp.simultaneous_changes || 'não informadas'}</p>
 
                 <div className="grid grid-cols-2 gap-2 text-center text-xs bg-slate-50 dark:bg-slate-900/80 p-3 rounded-radius-md border border-slate-200 dark:border-slate-800">
                   <div>
                     <span className="text-xs text-slate-500 dark:text-slate-400 block">Média Controle</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">{exp.control_mean ?? '--'}</span>
+                    <span className="font-bold tabular-nums text-slate-800 dark:text-slate-200">{exp.control_mean ?? '—'}</span>
                   </div>
                   <div>
                     <span className="text-xs text-slate-500 dark:text-slate-400 block">Média Intervenção</span>
-                    <span className="font-bold text-violet-700 dark:text-violet-300">{exp.treatment_mean ?? '--'}</span>
+                    <span className="font-bold tabular-nums text-violet-700 dark:text-violet-300">{exp.treatment_mean ?? '—'}</span>
                   </div>
                   <div>
                     <span className="text-xs text-slate-500 dark:text-slate-400 block">Tamanho do efeito</span>
-                    <span className="font-bold text-cyan-700 dark:text-cyan-400">{exp.cohens_d ?? '--'}</span>
+                    <span className="font-bold tabular-nums text-cyan-700 dark:text-cyan-400">{exp.cohens_d ?? '—'}</span>
                   </div>
                   <div>
                     <span className="text-xs text-slate-500 dark:text-slate-400 block">p-value</span>
-                    <span className="font-bold text-amber-700 dark:text-amber-400">{exp.p_value ?? '--'}</span>
+                    <span className="font-bold tabular-nums text-amber-700 dark:text-amber-400">{exp.p_value ?? '—'}</span>
                   </div>
                 </div>
 
                 <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-xs">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {exp.control_start} → {exp.treatment_end}
+                  <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    {formatIsoDatePtBr(exp.control_start)} → {formatIsoDatePtBr(exp.treatment_end)}
                   </span>
                   {exp.id && (
                     <Button

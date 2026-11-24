@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Pill, CheckCircle2, Plus, Sparkles, History, Calendar, Layers } from 'lucide-react';
 import { ApiError, requestJson } from '../lib/api';
+import { formatIsoDatePtBr } from '../lib/formatters';
 import { useToast, Button } from './ui';
 import {
   Supplement,
@@ -197,7 +198,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
                 <Pill className="h-3.5 w-3.5" /> Rotina diária
               </span>
               <span className="text-xs text-slate-600 dark:text-slate-400">
-                Data ativa: <strong className="text-slate-900 dark:text-white">{selectedDate}</strong>
+                Data ativa: <strong className="text-slate-900 dark:text-white">{formatIsoDatePtBr(selectedDate)}</strong>
               </span>
             </div>
             <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -251,7 +252,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex items-center justify-between shadow-sm">
           <div>
-            <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block">Adesão do dia ({selectedDate})</span>
+            <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block">Adesão do dia ({formatIsoDatePtBr(selectedDate)})</span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{completionPct}%</span>
               <span className="text-xs text-slate-500 font-medium">({takenIds.length}/{supplements.length} doses)</span>

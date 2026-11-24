@@ -28,10 +28,6 @@ export const CopilotHeader: React.FC<CopilotHeaderProps> = ({
 }) => {
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-radius-lg p-4 sm:p-6 shadow-xs relative overflow-hidden">
-      <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-        <Bot className="h-64 w-64 text-cyan-400" aria-hidden="true" />
-      </div>
-
       <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -116,7 +112,7 @@ export const CopilotHeader: React.FC<CopilotHeaderProps> = ({
 
             <Button
               type="button"
-              variant="primary"
+              variant={generatingWindow === '30d' ? 'primary' : 'secondary'}
               size="sm"
               onClick={() => onGenerateAnalysis('30d')}
               disabled={isGenerating || !hasApiKey}
@@ -124,7 +120,7 @@ export const CopilotHeader: React.FC<CopilotHeaderProps> = ({
               loadingText="Analisando..."
               leftIcon={generatingWindow !== '30d' ? RefreshCw : undefined}
               title="Visão geral dos últimos 30 dias com exames de sangue, estimativas de idade biológica e rotina"
-              className="text-xs font-bold min-h-0 h-auto py-1.5 px-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black shadow-xs"
+              className="text-xs font-bold min-h-0 h-auto py-1.5 px-3"
             >
               Mês (30d)
             </Button>

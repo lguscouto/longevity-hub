@@ -7,6 +7,7 @@ import {
   Edit3,
 } from 'lucide-react';
 import { ProfileData } from './ProfileTypes';
+import { formatIsoDatePtBr } from '../../lib/formatters';
 import { ProfileHeroCard } from './ProfileHeroCard';
 import { BiologicalAgeSnapshotCard } from './BiologicalAgeSnapshotCard';
 import { GoldenBiomarkersGrid } from './GoldenBiomarkersGrid';
@@ -54,10 +55,12 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
               <Calendar className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">
-            {profile.chronological_age} <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">anos</span>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+            {profile.chronological_age ?? '—'} <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">anos</span>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">Nascimento: {profile.birthdate}</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
+            Nascimento: {profile.birthdate ? formatIsoDatePtBr(profile.birthdate) : 'Não informado'}
+          </span>
         </div>
 
         {/* Altura */}
@@ -70,8 +73,8 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
               <Ruler className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-            {profile.height_cm}{' '}
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+            {profile.height_cm ?? '—'}{' '}
             <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
               cm ({heightInMeters} m)
             </span>
@@ -89,11 +92,11 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
               <Scale className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-violet-700 dark:text-violet-300">
-            {currentWeight ? `${currentWeight} kg` : '(Sem dados)'}
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+            {currentWeight ? `${currentWeight} kg` : <span className="text-slate-400 dark:text-slate-500">—</span>}
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
-            {profile.bmi ? `IMC: ${profile.bmi} kg/m²` : 'Sem IMC calculado'}
+            {profile.bmi ? `IMC: ${profile.bmi} kg/m²` : currentWeight ? 'Sem IMC calculado' : 'Peso não registrado'}
           </span>
         </div>
 
@@ -107,10 +110,10 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
               <Target className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
-          <div className="text-3xl font-extrabold text-amber-600 dark:text-amber-400">
-            {profile.target_weight_kg} <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">kg</span>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+            {profile.target_weight_kg ?? '—'} <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">kg</span>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">Meta Longevidade Protocol</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">Meta pessoal configurada</span>
         </div>
       </div>
 

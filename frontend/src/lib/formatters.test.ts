@@ -5,6 +5,8 @@ import {
   formatDateUserTz,
   formatDateTimeUserTz,
   formatMinutesToHoursAndMinutes,
+  formatIsoDatePtBr,
+  formatIsoDateMediumPtBr,
 } from './formatters';
 
 describe('formatters - Semântica de Valores e Nulos vs Zero (UX_UI_32)', () => {
@@ -118,6 +120,23 @@ describe('formatters - Semântica de Valores e Nulos vs Zero (UX_UI_32)', () => 
       expect(formatDateUserTz(undefined)).toBe('—');
       expect(formatDateUserTz('invalid-date')).toBe('—');
       expect(formatDateTimeUserTz(null)).toBe('—');
+    });
+  });
+
+  describe('formatIsoDatePtBr & formatIsoDateMediumPtBr', () => {
+    it('formata datas ISO YYYY-MM-DD sem deslocamento de fuso UTC', () => {
+      expect(formatIsoDatePtBr('2026-10-02')).toBe('02/10/2026');
+      expect(formatIsoDatePtBr('2025-01-01')).toBe('01/01/2025');
+      expect(formatIsoDatePtBr(null)).toBe('—');
+      expect(formatIsoDatePtBr('')).toBe('—');
+      expect(formatIsoDatePtBr(undefined)).toBe('—');
+    });
+
+    it('formata datas ISO em formato médio legível em português', () => {
+      const medium = formatIsoDateMediumPtBr('2026-10-02');
+      expect(medium).toMatch(/02/);
+      expect(medium).toMatch(/2026/);
+      expect(formatIsoDateMediumPtBr(null)).toBe('—');
     });
   });
 });

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Moon, RefreshCw } from 'lucide-react';
 import { requestJson } from '../lib/api';
+import { Button } from './ui';
 import {
   DailyMetric,
   MonthlySleepSummary,
@@ -238,13 +239,16 @@ export const SleepView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
             onClick={fetchSleepData}
             disabled={loading}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-all inline-flex items-center gap-2"
+            leftIcon={RefreshCw}
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Atualizar dados
-          </button>
+            Atualizar dados
+          </Button>
         </div>
       </div>
 

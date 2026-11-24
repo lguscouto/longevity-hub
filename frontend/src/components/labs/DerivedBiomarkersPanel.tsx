@@ -19,6 +19,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { ApiError, requestJson } from '../../lib/api';
+import { formatIsoDatePtBr } from '../../lib/formatters';
 import { Button, InlineError, Input, Select, StatusBadge } from '../ui';
 import {
   evaluateDerivedMetric,
@@ -409,7 +410,7 @@ export const DerivedBiomarkersPanel: React.FC<{
               >
                 {data.available_dates.map((d) => (
                   <option key={d} value={d}>
-                    {d}
+                    {formatIsoDatePtBr(d)}
                   </option>
                 ))}
               </Select>
@@ -873,9 +874,9 @@ export const DerivedBiomarkersPanel: React.FC<{
                                   {evaluation.optimalText && (
                                     <span
                                       className="text-emerald-700 dark:text-emerald-400 font-semibold truncate ml-1 shrink-0"
-                                      title={`Alvo: ${evaluation.optimalText}`}
+                                      title={`Ótima: ${evaluation.optimalText}`}
                                     >
-                                      Alvo: {evaluation.optimalText}
+                                      Ótima: {evaluation.optimalText}
                                     </span>
                                   )}
                                 </div>
@@ -910,7 +911,7 @@ export const DerivedBiomarkersPanel: React.FC<{
                                     Série histórica ({data.direct_biomarkers_series[metric.metric_id].length} medições)
                                   </span>
                                   <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                                    Última: {data.direct_biomarkers_series[metric.metric_id].slice(-1)[0]?.collected_at}
+                                    Última: {formatIsoDatePtBr(data.direct_biomarkers_series[metric.metric_id].slice(-1)[0]?.collected_at)}
                                   </span>
                                 </div>
                               )}

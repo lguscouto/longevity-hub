@@ -1,6 +1,7 @@
 import React from 'react';
 import { Activity, CheckCircle2, Circle } from 'lucide-react';
 import { EmptyState } from '../ui';
+import { formatIsoDatePtBr } from '../../lib/formatters';
 import { Supplement, CHRONO_PERIODS, getPeriodForTiming } from './types';
 
 export interface RoutineTodayViewProps {
@@ -28,7 +29,7 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Activity className="h-4 w-4 text-emerald-500" />
-              Progresso das doses para {selectedDate}
+              Progresso das doses para {formatIsoDatePtBr(selectedDate)}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Marque os itens que você já tomou hoje.
