@@ -73,18 +73,18 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
 
   if (presentation === 'editorial') {
     return (
-      <section aria-label="Orientação do dia" className="rounded-radius-xl border border-emerald-200 bg-emerald-100/80 p-5 sm:p-7 dark:border-emerald-900/70 dark:bg-emerald-950/35">
+      <section aria-label="Orientação do dia" className="rounded-radius-xl border border-emerald-500/30 bg-emerald-500/5 p-5 sm:p-6 dark:border-emerald-800/60 dark:bg-emerald-950/25">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-bold text-emerald-950 dark:text-emerald-100">Orientação do dia</h3>
-          <span className="rounded-radius-full border border-emerald-800/15 bg-white/50 px-2.5 py-1 text-xs font-semibold text-emerald-900 dark:border-emerald-200/15 dark:bg-slate-950/30 dark:text-emerald-100">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Orientação do dia</h3>
+          <span className="rounded-radius-full border border-emerald-500/30 bg-white/80 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-700/60 dark:bg-slate-900/70 dark:text-emerald-300">
             {guidanceLabel}
           </span>
         </div>
-        <p className="mt-3 max-w-4xl font-serif text-xl leading-relaxed text-emerald-950 sm:text-2xl dark:text-emerald-50">
+        <p className="mt-3 max-w-4xl text-lg font-medium leading-relaxed text-slate-800 sm:text-xl dark:text-slate-100">
           {guidance.primary_action || 'Confira seus registros e observe como você está hoje.'}
         </p>
         {limitationsList.length > 0 && (
-          <p className="mt-3 text-xs leading-relaxed text-emerald-900/80 dark:text-emerald-100/75">
+          <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             Dados limitados: {limitationsList.join('; ')}
           </p>
         )}

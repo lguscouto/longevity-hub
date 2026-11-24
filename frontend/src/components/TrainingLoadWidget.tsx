@@ -130,7 +130,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">
             Carga Hoje
           </span>
-          <span className="text-xl font-black text-slate-900 dark:text-white">
+          <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">
             {dailyLoad != null ? dailyLoad : '—'}
           </span>
         </div>
@@ -139,7 +139,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">
             Carga Acumulada
           </span>
-          <span className="text-xl font-black text-slate-900 dark:text-white">
+          <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">
             {rollingLoad != null ? rollingLoad : '—'}
           </span>
         </div>
@@ -148,7 +148,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">
             Faixa Ótima
           </span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black tabular-nums text-slate-900 dark:text-white">
             {optimalMin != null && optimalMax != null
               ? `${optimalMin} - ${optimalMax}`
               : '—'}
@@ -159,7 +159,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">
             Sessões / Duração
           </span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">
+          <span className="text-sm font-black tabular-nums text-slate-900 dark:text-white">
             {workoutCount != null
               ? `${workoutCount} treinos (${
                   workoutDurationMin != null

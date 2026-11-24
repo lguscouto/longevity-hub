@@ -35,7 +35,7 @@ export const WorkoutSummaryCards: React.FC<WorkoutSummaryCardsProps> = ({ summar
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <div className="text-2xl font-black tabular-nums text-slate-900 dark:text-white tracking-tight">
             {summary.total_workouts ?? 0}
           </div>
           <div className="flex items-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -55,7 +55,7 @@ export const WorkoutSummaryCards: React.FC<WorkoutSummaryCardsProps> = ({ summar
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <div className="text-2xl font-black tabular-nums text-slate-900 dark:text-white tracking-tight">
             {formatVolume(summary.total_volume_kg ?? 0)}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
@@ -75,7 +75,7 @@ export const WorkoutSummaryCards: React.FC<WorkoutSummaryCardsProps> = ({ summar
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <div className="text-2xl font-black tabular-nums text-slate-900 dark:text-white tracking-tight">
             {formatDuration(summary.total_duration_min ?? 0)}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
@@ -97,7 +97,7 @@ export const WorkoutSummaryCards: React.FC<WorkoutSummaryCardsProps> = ({ summar
           </div>
         </div>
         <div className="mt-3">
-          <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <div className="text-2xl font-black tabular-nums text-slate-900 dark:text-white tracking-tight">
             {(summary.total_calories ?? 0).toLocaleString('pt-BR')} kcal
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">

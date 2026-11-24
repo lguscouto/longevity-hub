@@ -91,7 +91,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       </div>
       <div className="flex items-baseline gap-1.5 mb-1">
         <span
-          className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white"
+          className="text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white"
           aria-label={formatted.accessibleText}
         >
           {formatted.displayValue}

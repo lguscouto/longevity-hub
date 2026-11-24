@@ -134,7 +134,7 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
             <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Glicemia média 24h</span>
             <TermHelp termKey="mean_glucose" />
           </div>
-          <div className={`text-2xl font-extrabold mt-1 ${metricTone}`}>
+          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${metricTone}`}>
             {latest ? `${latest.mean_glucose} mg/dL` : '—'}
           </div>
           <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Faixa sugerida: < 90 mg/dL' : 'Sem dados para a data'}</span>
@@ -145,7 +145,7 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
             <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Tempo na faixa (70–140)</span>
             <TermHelp termKey="tir" />
           </div>
-          <div className={`text-2xl font-extrabold mt-1 ${latest ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-300'}`}>
+          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${latest ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-300'}`}>
             {latest ? `${latest.time_in_range_pct}%` : '—'}
           </div>
           <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Meta sugerida: > 95%' : 'Sem dados para a data'}</span>
@@ -153,7 +153,7 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
 
         <div className="surface-card p-4 rounded-radius-lg border border-amber-500/20 bg-slate-50 dark:bg-slate-900/60 shadow-sm">
           <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Variabilidade (CV %)</span>
-          <div className={`text-2xl font-extrabold mt-1 ${latest ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-300'}`}>
+          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${latest ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-300'}`}>
             {latest ? `${latest.cv_pct}%` : '—'}
           </div>
           <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Faixa sugerida: < 15%' : 'Sem dados para a data'}</span>
@@ -161,7 +161,7 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
 
         <div className="surface-card p-4 rounded-radius-lg border border-amber-500/20 bg-slate-50 dark:bg-slate-900/60 shadow-sm">
           <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Total de leituras</span>
-          <div className={`text-2xl font-extrabold mt-1 ${latest ? 'text-slate-900 dark:text-slate-200' : 'text-slate-500 dark:text-slate-300'}`}>
+          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${latest ? 'text-slate-900 dark:text-slate-200' : 'text-slate-500 dark:text-slate-300'}`}>
             {latest ? `${latest.total_readings}` : '—'}
           </div>
           <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Sensor ativo no período' : 'Sem dados para a data'}</span>

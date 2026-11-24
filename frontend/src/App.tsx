@@ -857,15 +857,15 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
         return <DailyGuidanceCard selectedDate={selectedDate} refreshKey={guidanceRevision} presentation="editorial" />
       case 'metrics':
         return (
-          <section aria-label="Indicadores do dia" className="divide-y divide-amber-300/80 dark:divide-emerald-900/70">
+          <section aria-label="Indicadores do dia" className="divide-y divide-slate-200 dark:divide-slate-800">
             {[
               { title: 'Sono', value: customActiveMetric?.sleep_minutes != null ? formatSleepMinutes(customActiveMetric.sleep_minutes) : null },
               { title: 'Passos', value: customActiveMetric?.steps != null ? `${customActiveMetric.steps.toLocaleString('pt-BR')}` : null },
               { title: 'VFC', value: customActiveMetric?.hrv_ms != null ? `${Math.round(customActiveMetric.hrv_ms)} ms` : null },
             ].map(row => (
               <div key={row.title} className="flex min-h-[68px] items-center justify-between gap-4 px-2 py-3 sm:min-h-[78px] sm:px-4">
-                <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-50 sm:text-lg">{row.title}</h3>
-                <p className="text-right text-2xl font-semibold tracking-tight text-emerald-950 dark:text-emerald-50 sm:text-3xl">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 sm:text-lg">{row.title}</h3>
+                <p className="text-right text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                   {customMetricsState === 'loading' ? 'Carregando…' : customMetricsState === 'error' ? 'Indisponível' : row.value ?? 'Sem registro'}
                 </p>
               </div>
@@ -874,8 +874,8 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
         )
       case 'checkin':
         return (
-          <section className={`rounded-radius-xl border p-4 ${dashboardPreferences.active === 'modular' ? 'border-violet-200 bg-white dark:border-violet-900/60 dark:bg-slate-900' : 'border-amber-300/70 bg-white/50 dark:border-emerald-900/60 dark:bg-slate-900/50'}`} aria-label="Check-in">
-            <h3 className={`text-xl font-semibold ${dashboardPreferences.active === 'day' ? 'font-serif text-emerald-950 dark:text-emerald-50' : 'text-slate-900 dark:text-slate-100'}`}>Check-in</h3>
+          <section className={`rounded-radius-xl border p-4 ${dashboardPreferences.active === 'modular' ? 'border-violet-500/30 bg-surface-card' : 'border-slate-200 bg-surface-card dark:border-slate-800'}`} aria-label="Check-in">
+            <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Check-in</h3>
             <Button
               variant="primary"
               className={`mt-3 min-h-11 w-full justify-center ${dashboardPreferences.active === 'modular' ? 'border-violet-700 bg-violet-700 text-white hover:bg-violet-800' : ''}`}
@@ -885,8 +885,8 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
         )
       case 'routine':
         return (
-          <details className="group border-b border-amber-300/80 py-3 dark:border-emerald-900/70">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-radius-md text-base font-semibold text-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-50">
+          <details className="group border-b border-slate-200 py-3 dark:border-slate-800">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-radius-md text-base font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-100">
               <span>Rotina</span><span className="text-sm font-normal text-slate-600 group-open:hidden dark:text-slate-400">Ver registros ›</span><span className="hidden text-sm font-normal text-slate-600 group-open:inline dark:text-slate-400">Fechar</span>
             </summary>
             <div className="pt-3"><DailyComplianceWidget selectedDate={selectedDate} /></div>
@@ -894,8 +894,8 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
         )
       case 'training':
         return (
-          <details className="group border-b border-amber-300/80 py-3 dark:border-emerald-900/70">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-radius-md text-base font-semibold text-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-50">
+          <details className="group border-b border-slate-200 py-3 dark:border-slate-800">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-radius-md text-base font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-100">
               <span>Treino</span>
               <span className="text-sm font-normal text-slate-600 dark:text-slate-400">
                 {customMetricsState === 'loading' ? 'Carregando…' : customMetricsState === 'error' ? 'Indisponível' : customActiveMetric?.workout_count == null ? 'Sem registro' : customActiveMetric.workout_count > 0 ? 'Realizado' : 'Sem treino registrado'}
@@ -988,7 +988,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 sm:pb-12 font-sans">
+    <div className="min-h-screen bg-surface-canvas text-content-primary pb-24 sm:pb-12 font-sans">
       {createPortal(<DailyCheckinCard selectedDate={selectedDate} onCheckinUpdated={handleCheckinUpdated} />, checkinPortalContainer)}
       {activeTab !== 'personal' && (
         <Header

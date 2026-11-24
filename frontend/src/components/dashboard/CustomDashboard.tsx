@@ -58,10 +58,10 @@ export function CustomDashboard({
       ? 'dashboard-theme-trends'
       : 'dashboard-theme-modular'
   const headingStyle = model === 'day'
-    ? 'font-serif text-3xl font-semibold tracking-tight text-emerald-950 sm:text-5xl dark:text-emerald-50'
+    ? 'text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white'
     : model === 'trends'
       ? 'text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50'
-      : 'text-2xl font-bold tracking-tight text-violet-950 sm:text-4xl dark:text-violet-50'
+      : 'text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white'
 
   return (
     <section
@@ -87,7 +87,7 @@ export function CustomDashboard({
               aria-label="Modelo"
               value={model}
               onChange={event => onModelChange(event.target.value as DashboardModel)}
-              className={`min-h-10 ${model === 'modular' ? 'border-violet-300 bg-violet-50 dark:border-violet-900 dark:bg-violet-950/40' : model === 'trends' ? 'border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900' : 'border-amber-200 bg-white dark:border-emerald-900 dark:bg-slate-900'}`}
+              className={`min-h-10 ${model === 'modular' ? 'border-violet-300 bg-violet-50 dark:border-violet-900 dark:bg-violet-950/40' : model === 'trends' ? 'border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900' : 'border-emerald-300/80 bg-white dark:border-emerald-900 dark:bg-slate-900'}`}
             >
               {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
@@ -134,7 +134,7 @@ export function CustomDashboard({
             <h3 className="sr-only">Principal</h3>
             {renderArea('main')}
           </section>
-          <aside className="min-w-0 space-y-4 border-t border-amber-300/70 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0 dark:border-emerald-900/60" aria-label="Contexto e rotina do dia">
+          <aside className="min-w-0 space-y-4 border-t border-slate-200 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0 dark:border-slate-800" aria-label="Contexto e rotina do dia">
             <h3 className="sr-only">Lateral</h3>
             {renderArea('side')}
           </aside>

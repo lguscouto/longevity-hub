@@ -52,15 +52,15 @@
     --text-muted: #94A3B8;
     --glass-panel-bg: rgba(19, 27, 41, 0.85);
     --glass-panel-border: rgba(255, 255, 255, 0.08);
-    --glass-card-bg: #131b29;
+    --glass-card-bg: #131C2E;
     --glass-card-border: rgba(255, 255, 255, 0.08);
     --focus-ring: #34d399;
 
     /* Canonical Semantic Surfaces (UX_UI_48) */
-    --surface-canvas: #020617;
-    --surface-panel: #0f172a;
-    --surface-card: #131b29;
-    --surface-elevated: #1e293b;
+    --surface-canvas: #0B0F17;
+    --surface-panel: #0F172A;
+    --surface-card: #131C2E;
+    --surface-elevated: #1E293B;
     --surface-overlay: rgba(2, 6, 23, 0.85);
 
     /* Canonical Semantic Borders (UX_UI_48) */
@@ -117,35 +117,35 @@
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
 }
 
-/* Paletas editoriais dos modelos de painel; o tema global continua controlando o contraste. */
+/* Modelos de painel alinhados à sobriedade clínica do Design System */
 .dashboard-theme-day {
-  background-color: #f7f4ec;
-  border-color: #d9c8a8;
+  background-color: var(--surface-panel);
+  border-color: var(--border-default);
 }
 
 .dark .dashboard-theme-day {
-  background-color: #13221b;
-  border-color: #355244;
+  background-color: var(--surface-panel);
+  border-color: #1e3a32;
 }
 
 .dashboard-theme-trends {
-  background-color: #eef3f9;
-  border-color: #cbd7e5;
+  background-color: var(--surface-panel);
+  border-color: var(--border-default);
 }
 
 .dark .dashboard-theme-trends {
-  background-color: #0b1525;
-  border-color: #263a52;
+  background-color: var(--surface-panel);
+  border-color: #1e2f46;
 }
 
 .dashboard-theme-modular {
-  background-color: #f6f2fc;
-  border-color: #ddd0f4;
+  background-color: var(--surface-panel);
+  border-color: var(--border-default);
 }
 
 .dark .dashboard-theme-modular {
-  background-color: #171326;
-  border-color: #49337a;
+  background-color: var(--surface-panel);
+  border-color: #2e2652;
 }
 
 .dashboard-trend-card {
@@ -154,8 +154,13 @@
 }
 
 .dark .dashboard-trend-card {
-  background-color: #13243a;
-  border-color: #293f5a;
+  background-color: var(--surface-card);
+  border-color: var(--border-default);
+}
+
+.tabular-nums,
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Moderação de Glassmorphism e Superfícies (Legado Controlado U22-P2-01) */

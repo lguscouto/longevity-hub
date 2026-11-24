@@ -159,7 +159,7 @@ export const DailyComplianceWidget: React.FC<DailyComplianceWidgetProps> = ({ se
               Sem registro
             </span>
           ) : (
-            <span className="text-2xl font-black text-slate-900 dark:text-white" data-testid="compliance-score">
+            <span className="text-2xl font-black tabular-nums text-slate-900 dark:text-white" data-testid="compliance-score">
               {scorePct}%
             </span>
           )}
