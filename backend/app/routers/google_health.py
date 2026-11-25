@@ -55,6 +55,70 @@ from longevidade.integrations.google_health.webhooks_signature import signature_
 router = APIRouter(prefix="/api/google-health", tags=["GoogleHealth"])
 
 ACTIVE_GOOGLE_HEALTH_SOURCES: Tuple[str, ...] = ("GoogleHealthAPI", "GoogleHealth")
+_LOCAL_OAUTH_HOSTS = {"testserver", "127.0.0.1", "localhost", "[::1]", "::1"}
+
+
+def _resolve_redirect_uri(
+    request: Optional[Request] = None,
+    explicit_redirect_uri: Optional[str] = None,
+) -> str:
+    """Resolve redirect_uri priorizando explícito -> env -> Host encaminhado -> DEFAULT_REDIRECT_URI."""
+    if explicit_redirect_uri and explicit_redirect_uri.strip():
+        return explicit_redirect_uri.strip()
+    env_uri = os.environ.get("GOOGLE_HEALTH_REDIRECT_URI")
+    if env_uri and env_uri.strip():
+        return env_uri.strip()
+    if request is not None:
+        raw_host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+        host_part = raw_host.split(",")[0].strip()
+        hostname = host_part.split(":")[0].lower() if host_part else ""
+        if host_part and hostname not in _LOCAL_OAUTH_HOSTS:
+            proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
+            return f"{proto}://{host_part}/api/google-health/callback"
+    return DEFAULT_REDIRECT_URI
+
+
+def _render_oauth_error_page(
+    *,
+    page_title: str,
+    heading: str,
+    subtitle: str,
+    detail_html: str,
+    post_message_payload: Dict[str, Any],
+    status_code: int = 400,
+) -> HTMLResponse:
+    """Renderiza página HTML segura de erro OAuth com postMessage restrito ao origin."""
+    js_payload = safe_json_for_script(post_message_payload)
+    html_resp = f"""
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8">
+        <title>{html.escape(page_title)}</title>
+        <style>
+            body {{ font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }}
+            .card {{ background: #1e293b; padding: 2rem; border-radius: 1rem; border: 1px solid #ef4444; text-align: center; max-width: 460px; }}
+            h2 {{ color: #ef4444; margin-top: 0; }}
+            a {{ color: #38bdf8; font-weight: 600; }}
+            button {{ background: #ef4444; color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 0.5rem; cursor: pointer; font-weight: bold; margin-top: 1rem; }}
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <h2>{html.escape(heading)}</h2>
+            <p>{html.escape(subtitle)}</p>
+            {detail_html}
+            <button onclick="window.close()">Fechar Janela</button>
+        </div>
+        <script>
+            if (window.opener) {{
+                try {{ window.opener.postMessage({js_payload}, window.location.origin); }} catch (e) {{}}
+            }}
+        </script>
+    </body>
+    </html>
+    """
+    return HTMLResponse(content=html_resp, status_code=status_code)
 
 
 class GoogleHealthSyncRequest(BaseModel):
@@ -69,7 +133,7 @@ class GoogleHealthCredentialsInput(BaseModel):
 
 
 @router.get("/status")
-def get_google_health_status() -> Dict[str, Any]:
+def get_google_health_status(request: Request) -> Dict[str, Any]:
     """Retorna o status detalhado da conexão da Google Health API v4 conforme especificação técnica."""
     token_path = get_default_token_path()
     client = GoogleHealthClient(token_path=token_path)
@@ -130,7 +194,7 @@ def get_google_health_status() -> Dict[str, Any]:
         "token_expiry": expiry_iso,
         "api_version": "v4",
         "service": "Google Health API",
-        "redirect_uri": DEFAULT_REDIRECT_URI,
+        "redirect_uri": _resolve_redirect_uri(request),
         "health_user_id": creds.health_user_id if creds else None,
     }
 
@@ -138,6 +202,7 @@ def get_google_health_status() -> Dict[str, Any]:
 
 @router.get("/auth-url")
 def get_google_health_auth_url(
+    request: Request,
     client_id: Optional[str] = None,
     client_secret: Optional[str] = None,
     redirect_uri: Optional[str] = None,
@@ -166,8 +231,8 @@ def get_google_health_auth_url(
             "auth_url": None,
         }
 
-    r_uri = redirect_uri or DEFAULT_REDIRECT_URI
-    state = oauth_state_manager.generate_state()
+    r_uri = _resolve_redirect_uri(request, redirect_uri)
+    state = oauth_state_manager.generate_state(redirect_uri=r_uri)
     params = {
         "client_id": cid,
         "redirect_uri": r_uri,
@@ -190,79 +255,36 @@ def get_google_health_auth_url(
 
 @router.get("/callback")
 def google_health_oauth_callback(
+    request: Request,
     code: Optional[str] = None,
     error: Optional[str] = None,
     state: Optional[str] = None,
 ):
     """Callback do fluxo OAuth 2.0 chamado pelo Google após o consentimento do usuário."""
     # 1. Validação estrita de state contra ataques CSRF (obrigatório, uso único e expiração)
-    valid_state, state_msg = oauth_state_manager.validate_and_consume(state)
+    valid_state, state_msg, state_redirect_uri = oauth_state_manager.validate_and_consume_with_redirect(state)
     if not valid_state:
         safe_msg = html.escape(state_msg)
-        js_payload = safe_json_for_script({"type": "GOOGLE_AUTH_ERROR", "error": state_msg})
-        html_resp = f"""
-        <!DOCTYPE html>
-        <html lang="pt-BR">
-        <head>
-            <meta charset="UTF-8">
-            <title>Erro de Segurança OAuth</title>
-            <style>
-                body {{ font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }}
-                .card {{ background: #1e293b; padding: 2rem; border-radius: 1rem; border: 1px solid #ef4444; text-align: center; max-width: 420px; }}
-                h2 {{ color: #ef4444; margin-top: 0; }}
-                button {{ background: #ef4444; color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 0.5rem; cursor: pointer; font-weight: bold; margin-top: 1rem; }}
-            </style>
-        </head>
-        <body>
-            <div class="card">
-                <h2>Falha na Autorização</h2>
-                <p>Falha de validação CSRF (state):</p>
-                <p><strong>{safe_msg}</strong></p>
-                <button onclick="window.close()">Fechar Janela</button>
-            </div>
-            <script>
-                if (window.opener) {{
-                    try {{ window.opener.postMessage({js_payload}, window.location.origin); }} catch (e) {{}}
-                }}
-            </script>
-        </body>
-        </html>
-        """
-        return HTMLResponse(content=html_resp, status_code=400)
+        return _render_oauth_error_page(
+            page_title="Erro de Segurança OAuth",
+            heading="Falha na Autorização",
+            subtitle="Falha de validação CSRF (state):",
+            detail_html=f"<p><strong>{safe_msg}</strong></p>",
+            post_message_payload={"type": "GOOGLE_AUTH_ERROR", "error": state_msg},
+            status_code=400,
+        )
 
     # 2. Se o provedor retornou erro
     if error:
         safe_error = html.escape(str(error))
-        js_payload = safe_json_for_script({"type": "GOOGLE_AUTH_ERROR", "error": str(error)})
-        html_resp = f"""
-        <!DOCTYPE html>
-        <html lang="pt-BR">
-        <head>
-            <meta charset="UTF-8">
-            <title>Erro de Autenticação</title>
-            <style>
-                body {{ font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }}
-                .card {{ background: #1e293b; padding: 2rem; border-radius: 1rem; border: 1px solid #ef4444; text-align: center; max-width: 420px; }}
-                h2 {{ color: #ef4444; margin-top: 0; }}
-                button {{ background: #ef4444; color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 0.5rem; cursor: pointer; font-weight: bold; margin-top: 1rem; }}
-            </style>
-        </head>
-        <body>
-            <div class="card">
-                <h2>Falha na Autorização</h2>
-                <p>O Google retornou o seguinte erro:</p>
-                <p><strong>{safe_error}</strong></p>
-                <button onclick="window.close()">Fechar Janela</button>
-            </div>
-            <script>
-                if (window.opener) {{
-                    try {{ window.opener.postMessage({js_payload}, window.location.origin); }} catch (e) {{}}
-                }}
-            </script>
-        </body>
-        </html>
-        """
-        return HTMLResponse(content=html_resp, status_code=400)
+        return _render_oauth_error_page(
+            page_title="Erro de Autenticação",
+            heading="Falha na Autorização",
+            subtitle="O Google retornou o seguinte erro:",
+            detail_html=f"<p><strong>{safe_error}</strong></p>",
+            post_message_payload={"type": "GOOGLE_AUTH_ERROR", "error": str(error)},
+            status_code=400,
+        )
 
     if not code:
         html_resp = """
@@ -292,12 +314,13 @@ def google_health_oauth_callback(
         """
         return HTMLResponse(content=html_resp, status_code=400)
 
+    redirect_uri_used = state_redirect_uri or _resolve_redirect_uri(request)
     token_data = {
         "client_id": cid,
         "client_secret": csecret,
         "code": code,
         "grant_type": "authorization_code",
-        "redirect_uri": DEFAULT_REDIRECT_URI,
+        "redirect_uri": redirect_uri_used,
     }
 
     req = UrlRequest(
@@ -314,21 +337,67 @@ def google_health_oauth_callback(
             refresh_token = data.get("refresh_token") or (creds.refresh_token if creds else None)
             expires_in = data.get("expires_in", 3600)
             token_type = data.get("token_type", "Bearer")
-            raw_scope = data.get("scope")
 
             if not access_token:
                 raise ValueError("access_token ausente na resposta do Google.")
 
-            # Suporte a consentimento parcial: salva os escopos efetivamente autorizados pelo usuário
-            if raw_scope:
-                granted_scopes = [s for s in raw_scope.split() if s]
+            # Suporte a consentimento parcial e bloqueio explícito de Zero Consent (MISSING_PERMISSIONS)
+            if "scope" in data:
+                raw_scope_str = str(data.get("scope") or "").strip()
+                granted_scopes = [s for s in raw_scope_str.split() if s]
+                has_health_scope = any(
+                    s.startswith("https://www.googleapis.com/auth/googlehealth.")
+                    for s in granted_scopes
+                )
+                if not has_health_scope:
+                    missing_msg = (
+                        "Nenhuma permissão do Google Health foi concedida (MISSING_PERMISSIONS). "
+                        "Marque ao menos uma categoria de dados de saúde na tela de consentimento."
+                    )
+                    return _render_oauth_error_page(
+                        page_title="Permissões Não Concedidas",
+                        heading="Permissões Não Concedidas",
+                        subtitle="O consentimento foi concluído sem autorizar dados de saúde:",
+                        detail_html=f"<p><strong>{html.escape(missing_msg)}</strong></p>",
+                        post_message_payload={
+                            "type": "GOOGLE_AUTH_ERROR",
+                            "code": "MISSING_PERMISSIONS",
+                            "error": missing_msg,
+                        },
+                        status_code=400,
+                    )
             else:
                 granted_scopes = creds.scopes if (creds and creds.scopes) else list(GOOGLE_HEALTH_SCOPES)
 
             # P0.1: Obtém o healthUserId oficial via GetIdentity (GET /v4/users/me/identity)
             health_user_id = None
             try:
-                id_data, _ = client.get_identity(access_token)
+                id_data, id_err = client.get_identity(access_token)
+                if id_err and (
+                    "ACCOUNT_NOT_LINKED" in str(id_err)
+                    or "não vinculada ao ecossistema Google Health" in str(id_err)
+                ):
+                    unlinked_msg = (
+                        "Conta Google não vinculada ao Fitbit / Google Health (ACCOUNT_NOT_LINKED). "
+                        "Conclua a vinculação em https://fitbit.google.com/auth/signup antes de conectar."
+                    )
+                    return _render_oauth_error_page(
+                        page_title="Conta Não Vinculada ao Google Health",
+                        heading="Conta Não Vinculada",
+                        subtitle="Esta conta Google ainda não possui vínculo ativo no ecossistema Google Health / Fitbit:",
+                        detail_html=(
+                            f"<p><strong>{html.escape(unlinked_msg)}</strong></p>"
+                            '<p><a href="https://fitbit.google.com/auth/signup" target="_blank" rel="noopener noreferrer">'
+                            "Vincular conta em fitbit.google.com/auth/signup"
+                            "</a></p>"
+                        ),
+                        post_message_payload={
+                            "type": "GOOGLE_AUTH_ERROR",
+                            "code": "ACCOUNT_NOT_LINKED",
+                            "error": unlinked_msg,
+                        },
+                        status_code=400,
+                    )
                 if id_data:
                     health_user_id = id_data.get("healthUserId")
             except Exception as id_err:

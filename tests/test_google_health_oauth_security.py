@@ -100,3 +100,111 @@ def test_post_message_origin_restricted(client: TestClient, tmp_path: Path):
             # Verifica que o postMessage restringe a origem usando window.location.origin
             assert "window.location.origin" in resp.text
             assert "postMessage({ type: 'GOOGLE_AUTH_SUCCESS' }, window.location.origin)" in resp.text
+
+
+def test_oauth_state_preserves_dynamic_redirect_uri_in_callback(client: TestClient, tmp_path: Path):
+    """Callback deve enviar ao /token o mesmo redirect_uri salvo no state (explicit e proxy X-Forwarded-*)."""
+    token_file = tmp_path / "token_dyn.json"
+    GoogleHealthCredentials(client_id="cid_dyn", client_secret="sec_dyn").save_to_file(token_file)
+
+    captured_bodies = []
+
+    def fake_urlopen(req, timeout=20):
+        if getattr(req, "data", None):
+            captured_bodies.append(req.data.decode("utf-8"))
+        resp = MagicMock()
+        resp.read.return_value = json.dumps({
+            "access_token": "ya29.dyn",
+            "expires_in": 3600,
+            "scope": "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+        }).encode("utf-8")
+        resp.__enter__.return_value = resp
+        resp.__exit__.return_value = False
+        return resp
+
+    explicit_uri = "https://whitexp.ddns.net/api/google-health/callback"
+    with patch("backend.app.routers.google_health.get_default_token_path", return_value=token_file):
+        with patch("backend.app.routers.google_health.urlopen", side_effect=fake_urlopen):
+            auth_resp = client.get(f"/api/google-health/auth-url?redirect_uri={explicit_uri}")
+            assert auth_resp.status_code == 200
+            state1 = auth_resp.json()["state"]
+            assert auth_resp.json()["redirect_uri"] == explicit_uri
+
+            cb1 = client.get(f"/api/google-health/callback?code=code_1&state={state1}")
+            assert cb1.status_code == 200
+            assert "redirect_uri=https%3A%2F%2Fwhitexp.ddns.net%2Fapi%2Fgoogle-health%2Fcallback" in captured_bodies[-1]
+
+            # Fluxo via headers encaminhados de proxy reverso (X-Forwarded-Host / X-Forwarded-Proto)
+            fwd_headers = {"X-Forwarded-Host": "whitexp.ddns.net", "X-Forwarded-Proto": "https"}
+            status_resp = client.get("/api/google-health/status", headers=fwd_headers)
+            assert status_resp.json()["redirect_uri"] == explicit_uri
+
+            auth_resp2 = client.get("/api/google-health/auth-url", headers=fwd_headers)
+            state2 = auth_resp2.json()["state"]
+            assert auth_resp2.json()["redirect_uri"] == explicit_uri
+
+            cb2 = client.get(f"/api/google-health/callback?code=code_2&state={state2}")
+            assert cb2.status_code == 200
+            assert "redirect_uri=https%3A%2F%2Fwhitexp.ddns.net%2Fapi%2Fgoogle-health%2Fcallback" in captured_bodies[-1]
+
+
+def test_callback_rejects_zero_consent_missing_permissions(client: TestClient, tmp_path: Path):
+    """Zero consent (scope sem googlehealth.*) deve retornar 400 MISSING_PERMISSIONS sem gravar access_token."""
+    for empty_scope in ("openid email", ""):
+        token_file = tmp_path / f"token_zero_{len(empty_scope)}.json"
+        GoogleHealthCredentials(client_id="cid_z", client_secret="sec_z").save_to_file(token_file)
+
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps({
+            "access_token": "ya29.zero",
+            "expires_in": 3600,
+            "scope": empty_scope,
+        }).encode("utf-8")
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+
+        with patch("backend.app.routers.google_health.get_default_token_path", return_value=token_file):
+            auth_resp = client.get("/api/google-health/auth-url?client_id=cid_z&client_secret=sec_z")
+            state = auth_resp.json()["state"]
+
+            with patch("backend.app.routers.google_health.urlopen", return_value=mock_resp):
+                cb = client.get(f"/api/google-health/callback?code=code_z&state={state}")
+                assert cb.status_code == 400
+                assert "MISSING_PERMISSIONS" in cb.text
+
+                reloaded = GoogleHealthCredentials.from_file(token_file)
+                assert reloaded is not None
+                assert reloaded.access_token is None
+
+
+def test_callback_rejects_account_not_linked(client: TestClient, tmp_path: Path):
+    """get_identity com ACCOUNT_NOT_LINKED deve retornar 400 com link de vínculo Fitbit/Google sem salvar token ativo."""
+    token_file = tmp_path / "token_unlinked.json"
+    GoogleHealthCredentials(client_id="cid_u", client_secret="sec_u").save_to_file(token_file)
+
+    mock_resp = MagicMock()
+    mock_resp.read.return_value = json.dumps({
+        "access_token": "ya29.unlinked",
+        "expires_in": 3600,
+        "scope": "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+    }).encode("utf-8")
+    mock_resp.__enter__.return_value = mock_resp
+    mock_resp.__exit__.return_value = False
+
+    with patch("backend.app.routers.google_health.get_default_token_path", return_value=token_file):
+        auth_resp = client.get("/api/google-health/auth-url?client_id=cid_u&client_secret=sec_u")
+        state = auth_resp.json()["state"]
+
+        with patch("backend.app.routers.google_health.urlopen", return_value=mock_resp):
+            with patch(
+                "longevidade.integrations.google_health.client.GoogleHealthClient.get_identity",
+                return_value=(None, 'HTTP 400: {"error": {"message": "ACCOUNT_NOT_LINKED"}}'),
+            ):
+                cb = client.get(f"/api/google-health/callback?code=code_u&state={state}")
+                assert cb.status_code == 400
+                assert "ACCOUNT_NOT_LINKED" in cb.text
+                assert "https://fitbit.google.com/auth/signup" in cb.text
+
+                reloaded = GoogleHealthCredentials.from_file(token_file)
+                assert reloaded is not None
+                assert reloaded.access_token is None

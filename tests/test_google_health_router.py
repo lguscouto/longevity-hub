@@ -258,3 +258,56 @@ def test_google_health_status_ignores_legacy_google_fit_run(client: TestClient, 
             assert data["last_sync"] is not None
             assert "GoogleFit" not in ACTIVE_GOOGLE_HEALTH_SOURCES
 
+
+def test_profile_google_connected_respects_reauth_and_scopes(client: TestClient, tmp_path: Path):
+    """/api/profile google_connected deve refletir token válido, reauthentication_required e escopos."""
+    from longevidade.ingestion.google_health_registry import SCOPE_ACTIVITY
+
+    token_file = tmp_path / "profile_token.json"
+
+    # 1. Conectado válido com escopo
+    GoogleHealthCredentials(
+        access_token="valid_tok",
+        refresh_token="ref_tok",
+        scopes=[SCOPE_ACTIVITY],
+        reauthentication_required=False,
+    ).save_to_file(token_file)
+    with patch("backend.app.routers.profile.get_default_token_path", return_value=token_file):
+        resp_ok = client.get("/api/profile")
+        assert resp_ok.status_code == 200
+        assert resp_ok.json()["google_connected"] is True
+
+    # 2. Reautenticação requerida -> False
+    GoogleHealthCredentials(
+        access_token="valid_tok",
+        refresh_token="ref_tok",
+        scopes=[SCOPE_ACTIVITY],
+        reauthentication_required=True,
+    ).save_to_file(token_file)
+    with patch("backend.app.routers.profile.get_default_token_path", return_value=token_file):
+        resp_reauth = client.get("/api/profile")
+        assert resp_reauth.status_code == 200
+        assert resp_reauth.json()["google_connected"] is False
+
+    # 3. Sem escopos autorizados -> False
+    tok_empty_scopes = tmp_path / "profile_empty_scopes.json"
+    GoogleHealthCredentials(
+        access_token="valid_tok",
+        refresh_token="ref_tok",
+        scopes=[],
+        reauthentication_required=False,
+    ).save_to_file(tok_empty_scopes)
+    # GoogleHealthCredentials.from_file usa fallback para GOOGLE_HEALTH_SCOPES quando scopes=[];
+    # simula payload explícito com escopo apenas OIDC sem googlehealth.*
+    creds_oidc = GoogleHealthCredentials(
+        access_token="valid_tok",
+        refresh_token="ref_tok",
+        scopes=["openid"],
+        reauthentication_required=False,
+    )
+    creds_oidc.save_to_file(tok_empty_scopes)
+    with patch("backend.app.routers.profile.get_default_token_path", return_value=tok_empty_scopes):
+        resp_no_scope = client.get("/api/profile")
+        assert resp_no_scope.status_code == 200
+        assert resp_no_scope.json()["google_connected"] is False
+

@@ -104,7 +104,12 @@ def get_profile():
 
     from longevidade.integrations.google_health.client import GoogleHealthCredentials
     google_credentials = GoogleHealthCredentials.from_file(get_default_token_path())
-    google_connected = bool(google_credentials and (google_credentials.access_token or google_credentials.refresh_token))
+    google_connected = bool(
+        google_credentials
+        and (google_credentials.access_token or google_credentials.refresh_token)
+        and not google_credentials.reauthentication_required
+        and any(google_credentials.get_scope_status().values())
+    )
 
     # Cálculo da Relação Cintura-Estatura (WHtR)
     waist_cm = golden.get("waist_cm")

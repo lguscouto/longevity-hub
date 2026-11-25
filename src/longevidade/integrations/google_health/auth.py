@@ -18,33 +18,41 @@ class OAuthStateManager:
     def __init__(self, ttl_seconds: int = 600) -> None:
         self.ttl_seconds = ttl_seconds
         self._states: Dict[str, datetime] = {}
+        self._redirect_uris: Dict[str, str] = {}
         self._lock = threading.Lock()
 
-    def generate_state(self) -> str:
+    def generate_state(self, redirect_uri: Optional[str] = None) -> str:
         state = secrets.token_urlsafe(32)
         now = datetime.now(timezone.utc)
         with self._lock:
             self._cleanup_expired(now)
             self._states[state] = now
+            if redirect_uri:
+                self._redirect_uris[state] = redirect_uri
         return state
 
-    def validate_and_consume(self, state: Optional[str]) -> Tuple[bool, str]:
+    def validate_and_consume_with_redirect(self, state: Optional[str]) -> Tuple[bool, str, Optional[str]]:
         if not state:
-            return False, "Parâmetro state ausente na requisição de callback."
+            return False, "Parâmetro state ausente na requisição de callback.", None
         now = datetime.now(timezone.utc)
         with self._lock:
             self._cleanup_expired(now)
             matched_key = None
-            for key, created_at in self._states.items():
+            for key, _created_at in self._states.items():
                 if secrets.compare_digest(key, state):
                     matched_key = key
                     break
 
             if not matched_key:
-                return False, "Parâmetro state inválido, expirado ou já utilizado."
+                return False, "Parâmetro state inválido, expirado ou já utilizado.", None
 
             del self._states[matched_key]
-            return True, "State válido."
+            stored_uri = self._redirect_uris.pop(matched_key, None)
+            return True, "State válido.", stored_uri
+
+    def validate_and_consume(self, state: Optional[str]) -> Tuple[bool, str]:
+        valid, msg, _ = self.validate_and_consume_with_redirect(state)
+        return valid, msg
 
     def _cleanup_expired(self, now: datetime) -> None:
         expired_keys = [
@@ -53,6 +61,7 @@ class OAuthStateManager:
         ]
         for k in expired_keys:
             del self._states[k]
+            self._redirect_uris.pop(k, None)
 
 
 oauth_state_manager = OAuthStateManager()

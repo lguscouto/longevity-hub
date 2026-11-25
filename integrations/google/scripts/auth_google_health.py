@@ -105,8 +105,13 @@ def authenticate_interactive(
                 print("[ERRO] Resposta do Google não continha access_token.")
                 return False
 
-            if raw_scope:
+            if "scope" in data:
+                raw_scope = str(data.get("scope") or "").strip()
                 granted_scopes = [s for s in raw_scope.split() if s]
+                if not any(s.startswith("https://www.googleapis.com/auth/googlehealth.") for s in granted_scopes):
+                    print("[ERRO] Nenhuma permissão do Google Health foi concedida (MISSING_PERMISSIONS).")
+                    print("       Marque ao menos uma categoria de dados de saúde na tela de consentimento.")
+                    return False
             else:
                 granted_scopes = list(GOOGLE_HEALTH_SCOPES)
 
@@ -124,7 +129,14 @@ def authenticate_interactive(
             # P0.1: Obtém o healthUserId via GetIdentity
             from longevidade.ingestion.google_health_client import GoogleHealthClient
             temp_client = GoogleHealthClient(credentials=creds, token_path=output_path)
-            id_data, _ = temp_client.get_identity(access_token)
+            id_data, id_err = temp_client.get_identity(access_token)
+            if id_err and (
+                "ACCOUNT_NOT_LINKED" in str(id_err)
+                or "não vinculada ao ecossistema Google Health" in str(id_err)
+            ):
+                print("[ERRO] Conta Google não vinculada ao Fitbit / Google Health (ACCOUNT_NOT_LINKED).")
+                print("       Conclua a vinculação em https://fitbit.google.com/auth/signup e tente novamente.")
+                return False
             if id_data and id_data.get("healthUserId"):
                 creds.health_user_id = id_data.get("healthUserId")
 
@@ -153,11 +165,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Autenticação OAuth 2.0 Google Health API")
     parser.add_argument("--client-id", type=str, default=None, help="Google OAuth Client ID")
     parser.add_argument("--client-secret", type=str, default=None, help="Google OAuth Client Secret")
+    parser.add_argument("--redirect-uri", type=str, default=None, help="URI de redirecionamento autorizada OAuth")
     parser.add_argument("--output", type=str, default=None, help="Caminho do arquivo de saída")
     args = parser.parse_args()
 
     client_id = args.client_id or os.environ.get("GOOGLE_HEALTH_CLIENT_ID")
     client_secret = args.client_secret or os.environ.get("GOOGLE_HEALTH_CLIENT_SECRET")
+    redirect_uri = args.redirect_uri or os.environ.get("GOOGLE_HEALTH_REDIRECT_URI") or DEFAULT_REDIRECT_URI
 
     output_path = Path(args.output) if args.output else get_default_token_path()
 
@@ -170,7 +184,7 @@ def main() -> int:
         print("[ERRO] Client ID e Client Secret são obrigatórios.")
         return 1
 
-    ok = authenticate_interactive(client_id, client_secret, output_path)
+    ok = authenticate_interactive(client_id, client_secret, output_path, redirect_uri=redirect_uri)
     return 0 if ok else 1
 
 
