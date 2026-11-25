@@ -120,3 +120,59 @@ def test_provider_errors_are_not_persisted_or_returned(repo: LongevityRepository
     with repo._get_connection() as conn:
         dump = "\n".join(conn.iterdump())
     assert "segredo-simulado-do-provedor" not in dump
+
+
+def test_sync_google_health_api_persists_extended_metrics_and_provenance(repo: LongevityRepository, tmp_path: Path):
+    """Persistência completa de métricas estendidas v4 em daily_metrics e proveniência em daily_metric_quality."""
+    creds = GoogleHealthCredentials(access_token="valid_token")
+    client = GoogleHealthClient(credentials=creds, token_path=tmp_path / "token.json")
+
+    mock_records = [
+        {
+            "date_ref": "2026-09-10",
+            "source": "GoogleHealthAPI",
+            "source_device": "FITBIT",
+            "steps": 10250,
+            "calories": 2180,
+            "rhr_bpm": 55.0,
+            "sleep_minutes": 440,
+            "sleep_start": "2026-09-09T23:10:00",
+            "sleep_end": "2026-09-10T06:50:00",
+            "respiratory_rate_rpm": 14.5,
+            "skin_temp_delta_c": 0.14,
+            "vo2_max": 48.2,
+        }
+    ]
+
+    with patch.object(client, "fetch_daily_metrics_summary", return_value=(mock_records, [])) as mock_summary:
+        res = sync_google_health_api(repo, days=7, client=client)
+        assert res["status"] == "SUCESSO"
+        assert res["records_inserted"] == 1
+        mock_summary.assert_called_once_with(
+            days=7,
+            selected_types=None,
+            prefer_rollup=True,
+            include_extended_types=True,
+        )
+
+    row = repo.get_daily_metric_by_date("2026-09-10")
+    assert row is not None
+    assert row["steps"] == 10250
+    assert row["calories"] == 2180
+    assert row["respiratory_rate_rpm"] == 14.5
+    assert row["skin_temp_delta_c"] == 0.14
+    assert row["vo2_max"] == 48.2
+    assert row["sleep_start"] == "2026-09-09T23:10:00"
+    assert row["sleep_end"] == "2026-09-10T06:50:00"
+
+    q_map = repo.get_daily_metric_quality_map(["2026-09-10"])["2026-09-10"]
+    q_full = {item["metric_key"]: item for item in repo.get_daily_metric_quality("2026-09-10")}
+    for key in ("steps", "calories", "respiratory_rate_rpm", "skin_temp_delta_c", "vo2_max"):
+        assert key in q_map
+        assert q_map[key]["source"] == "GoogleHealthAPI"
+        assert q_map[key]["method"] == "google_health_v4"
+        assert q_map[key]["device_id"] == "FITBIT"
+        assert q_full[key]["parser_version"] == "google-health-v4"
+        assert q_full[key]["original_reference"] == "https://health.googleapis.com/v4"
+    assert "sleep_start" not in q_map
+    assert "sleep_end" not in q_map

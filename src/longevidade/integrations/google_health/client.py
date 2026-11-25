@@ -458,118 +458,370 @@ def is_point_in_interval(
     return True
 
 
+def _first_not_none(*values: Any) -> Any:
+    """Retorna o primeiro valor que não seja None (preservando zeros numéricos válidos)."""
+    for val in values:
+        if val is not None:
+            return val
+    return None
+
+
+def _date_str_from_civil_obj(civil: Any) -> Optional[str]:
+    """Extrai YYYY-MM-DD de um dicionário CivilDateTime ou Date."""
+    if not isinstance(civil, dict):
+        return None
+    dt_info = civil.get("date") if isinstance(civil.get("date"), dict) else civil
+    if isinstance(dt_info, dict):
+        y = dt_info.get("year")
+        m = dt_info.get("month")
+        d = dt_info.get("day")
+        if y and m and d:
+            return f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
+    return None
+
+
+def _date_str_from_ts_val(ts_val: Any) -> Optional[str]:
+    """Extrai YYYY-MM-DD de Timestamp RFC 3339, dict {physicalTime} ou CivilDateTime."""
+    if isinstance(ts_val, dict):
+        civil_d = _date_str_from_civil_obj(ts_val)
+        if civil_d:
+            return civil_d
+        phys = ts_val.get("physicalTime")
+        if isinstance(phys, str) and len(phys) >= 10:
+            return phys[:10]
+    elif isinstance(ts_val, str) and len(ts_val) >= 10:
+        return ts_val[:10]
+    return None
+
+
+def _format_civil_or_iso(civil_obj: Any, phys_val: Any) -> Optional[str]:
+    """Formata CivilDateTime para ISO local ou extrai string de physicalTime."""
+    if isinstance(civil_obj, dict):
+        d_info = civil_obj.get("date")
+        if isinstance(d_info, dict) and all(k in d_info for k in ("year", "month", "day")):
+            t_info = civil_obj.get("time") if isinstance(civil_obj.get("time"), dict) else {}
+            return (
+                f"{int(d_info['year']):04d}-{int(d_info['month']):02d}-{int(d_info['day']):02d}"
+                f"T{int(t_info.get('hours', 0)):02d}:{int(t_info.get('minutes', 0)):02d}:{int(t_info.get('seconds', 0)):02d}"
+            )
+    if isinstance(phys_val, dict):
+        phys = phys_val.get("physicalTime")
+        if isinstance(phys, str):
+            return phys
+    if isinstance(phys_val, str):
+        return phys_val
+    return None
+
+
 def _extract_date_ref_from_point(pt: Dict[str, Any], field_key: str) -> Optional[str]:
-    """Extrai string YYYY-MM-DD a partir de civilTime, physicalTime ou startTime do dataPoint."""
-    data_obj = pt.get(field_key) or {}
-
-    # 1. Procura civilTime
-    sample_time = data_obj.get("sampleTime") or pt.get("sampleTime") or {}
-    civil = sample_time.get("civilTime") or data_obj.get("civilTime") or {}
-    dt_info = civil.get("date") if isinstance(civil, dict) else None
-    if isinstance(dt_info, dict):
-        y = dt_info.get("year")
-        m = dt_info.get("month")
-        d = dt_info.get("day")
-        if y and m and d:
-            return f"{y:04d}-{m:02d}-{d:02d}"
-
-    interval = data_obj.get("interval") or pt.get("interval") or {}
-    civil_start = interval.get("civilStartTime") or {}
-    dt_info = civil_start.get("date") if isinstance(civil_start, dict) else None
-    if isinstance(dt_info, dict):
-        y = dt_info.get("year")
-        m = dt_info.get("month")
-        d = dt_info.get("day")
-        if y and m and d:
-            return f"{y:04d}-{m:02d}-{d:02d}"
-
-    # 2. Procura physicalTime / startTime / timestamp em string ISO
-    st_val = interval.get("startTime")
-    st_phys = st_val.get("physicalTime") if isinstance(st_val, dict) else (st_val if isinstance(st_val, str) else None)
-
-    phys = (
-        sample_time.get("physicalTime")
-        or st_phys
-        or pt.get("startTime")
-        or pt.get("endTime")
-        or data_obj.get("startTime")
+    """Extrai data civil YYYY-MM-DD canônica (camelCase/Daily/Sleep end/RollUp)."""
+    data_obj = _extract_data_obj(pt, field_key)
+    interval = (data_obj.get("interval") if isinstance(data_obj.get("interval"), dict) else None) or (
+        pt.get("interval") if isinstance(pt.get("interval"), dict) else {}
     )
-    if phys and isinstance(phys, str) and len(phys) >= 10:
-        return phys[:10]
+    sample_time = (data_obj.get("sampleTime") if isinstance(data_obj.get("sampleTime"), dict) else None) or (
+        pt.get("sampleTime") if isinstance(pt.get("sampleTime"), dict) else {}
+    )
+
+    is_sleep = bool(
+        (field_key and field_key.lower().replace("_", "-") in ("sleep", "sleep-session"))
+        or isinstance(pt.get("sleep"), dict)
+    )
+    if is_sleep:
+        for candidate in (
+            _date_str_from_civil_obj(interval.get("civilEndTime")),
+            _date_str_from_ts_val(interval.get("endTime")),
+            _date_str_from_ts_val(pt.get("endTime")),
+            _date_str_from_ts_val(data_obj.get("endTime")),
+            _date_str_from_civil_obj(interval.get("civilStartTime")),
+            _date_str_from_ts_val(interval.get("startTime")),
+            _date_str_from_ts_val(pt.get("startTime")),
+            _date_str_from_ts_val(data_obj.get("startTime")),
+        ):
+            if candidate:
+                return candidate
+        return None
+
+    # 1. Objeto `date` direto (DailyRestingHeartRate, DailyHeartRateVariability, DailyVO2Max, etc.)
+    for direct_date in (data_obj.get("date"), pt.get("date")):
+        if isinstance(direct_date, dict):
+            parsed = _date_str_from_civil_obj(direct_date)
+            if parsed:
+                return parsed
+        elif isinstance(direct_date, str) and len(direct_date) >= 10:
+            return direct_date[:10]
+
+    # 2. civilTime / localTime de Sample ou civilStartTime de DailyRollupDataPoint / Interval
+    for civil_candidate in (
+        sample_time.get("civilTime"),
+        sample_time.get("localTime"),
+        data_obj.get("civilTime"),
+        pt.get("civilStartTime"),
+        interval.get("civilStartTime"),
+    ):
+        parsed = _date_str_from_civil_obj(civil_candidate)
+        if parsed:
+            return parsed
+
+    # 3. physicalTime / localTime string / startTime / endTime / recordedAt
+    for ts_candidate in (
+        sample_time.get("physicalTime"),
+        sample_time.get("localTime"),
+        interval.get("startTime"),
+        pt.get("startTime"),
+        pt.get("endTime"),
+        data_obj.get("startTime"),
+        pt.get("recordedAt"),
+    ):
+        parsed = _date_str_from_ts_val(ts_candidate)
+        if parsed:
+            return parsed
 
     return None
+
+
+def _parse_sleep_session(pt: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Extrai duração, estágios e horários de uma sessão Sleep v4 (com fallback legado)."""
+    sleep_data = _extract_data_obj(pt, "sleep")
+    if not sleep_data:
+        return None
+
+    metadata = sleep_data.get("metadata") if isinstance(sleep_data.get("metadata"), dict) else {}
+    main_sleep = bool(metadata.get("mainSleep", False))
+    is_nap = bool(metadata.get("nap", False))
+
+    interval = (sleep_data.get("interval") if isinstance(sleep_data.get("interval"), dict) else None) or (
+        pt.get("interval") if isinstance(pt.get("interval"), dict) else {}
+    )
+    sleep_start = _format_civil_or_iso(interval.get("civilStartTime"), interval.get("startTime") or pt.get("startTime"))
+    sleep_end = _format_civil_or_iso(interval.get("civilEndTime"), interval.get("endTime") or pt.get("endTime"))
+
+    summary = sleep_data.get("summary") if isinstance(sleep_data.get("summary"), dict) else {}
+    raw_min = _first_not_none(
+        summary.get("minutesAsleep"),
+        summary.get("minutesInSleepPeriod"),
+        sleep_data.get("durationMinutes"),
+    )
+    sleep_minutes: Optional[int] = None
+    if raw_min is not None:
+        try:
+            sleep_minutes = int(round(float(raw_min)))
+        except (TypeError, ValueError):
+            pass
+
+    sleep_deep_min: Optional[int] = None
+    sleep_rem_min: Optional[int] = None
+    sleep_light_min: Optional[int] = None
+    sleep_awake_min: Optional[int] = None
+
+    stages_summary = summary.get("stagesSummary")
+    stages_raw = sleep_data.get("stages")
+
+    if isinstance(stages_summary, list) and stages_summary:
+        stage_totals: Dict[str, int] = {}
+        for item in stages_summary:
+            if not isinstance(item, dict):
+                continue
+            s_type = str(item.get("type") or "").upper()
+            s_mins = item.get("minutes")
+            if s_type and s_mins is not None:
+                try:
+                    stage_totals[s_type] = stage_totals.get(s_type, 0) + int(round(float(s_mins)))
+                except (TypeError, ValueError):
+                    pass
+        if "DEEP" in stage_totals:
+            sleep_deep_min = stage_totals["DEEP"]
+        if "REM" in stage_totals:
+            sleep_rem_min = stage_totals["REM"]
+        if "LIGHT" in stage_totals:
+            sleep_light_min = stage_totals["LIGHT"]
+        if "AWAKE" in stage_totals:
+            sleep_awake_min = stage_totals["AWAKE"]
+    elif isinstance(stages_raw, list) and stages_raw:
+        stage_secs: Dict[str, float] = {}
+        for seg in stages_raw:
+            if not isinstance(seg, dict):
+                continue
+            s_type = str(seg.get("type") or "").upper()
+            st_raw = seg.get("startTime")
+            et_raw = seg.get("endTime")
+            if not s_type or not isinstance(st_raw, str) or not isinstance(et_raw, str):
+                continue
+            try:
+                st_dt = datetime.fromisoformat(st_raw.replace("Z", "+00:00"))
+                et_dt = datetime.fromisoformat(et_raw.replace("Z", "+00:00"))
+                dur_s = (et_dt - st_dt).total_seconds()
+                if dur_s > 0:
+                    stage_secs[s_type] = stage_secs.get(s_type, 0.0) + dur_s
+            except ValueError:
+                continue
+        if "DEEP" in stage_secs:
+            sleep_deep_min = int(round(stage_secs["DEEP"] / 60.0))
+        if "REM" in stage_secs:
+            sleep_rem_min = int(round(stage_secs["REM"] / 60.0))
+        if "LIGHT" in stage_secs:
+            sleep_light_min = int(round(stage_secs["LIGHT"] / 60.0))
+        if "AWAKE" in stage_secs:
+            sleep_awake_min = int(round(stage_secs["AWAKE"] / 60.0))
+        if sleep_minutes is None:
+            asleep_secs = (
+                stage_secs.get("DEEP", 0.0)
+                + stage_secs.get("REM", 0.0)
+                + stage_secs.get("LIGHT", 0.0)
+                + stage_secs.get("ASLEEP", 0.0)
+            )
+            if asleep_secs > 0:
+                sleep_minutes = int(round(asleep_secs / 60.0))
+    elif isinstance(stages_raw, dict):
+        if "deepMinutes" in stages_raw and stages_raw["deepMinutes"] is not None:
+            sleep_deep_min = int(stages_raw["deepMinutes"])
+        if "remMinutes" in stages_raw and stages_raw["remMinutes"] is not None:
+            sleep_rem_min = int(stages_raw["remMinutes"])
+        if "lightMinutes" in stages_raw and stages_raw["lightMinutes"] is not None:
+            sleep_light_min = int(stages_raw["lightMinutes"])
+        if "awakeMinutes" in stages_raw and stages_raw["awakeMinutes"] is not None:
+            sleep_awake_min = int(stages_raw["awakeMinutes"])
+
+    parsed: Dict[str, Any] = {
+        "_is_main": main_sleep,
+        "_is_nap": is_nap,
+    }
+    if sleep_minutes is not None:
+        parsed["sleep_minutes"] = sleep_minutes
+    if sleep_deep_min is not None:
+        parsed["sleep_deep_min"] = sleep_deep_min
+    if sleep_rem_min is not None:
+        parsed["sleep_rem_min"] = sleep_rem_min
+    if sleep_light_min is not None:
+        parsed["sleep_light_min"] = sleep_light_min
+    if sleep_awake_min is not None:
+        parsed["sleep_awake_min"] = sleep_awake_min
+    if sleep_start:
+        parsed["sleep_start"] = sleep_start
+    if sleep_end:
+        parsed["sleep_end"] = sleep_end
+
+    if len(parsed) <= 2:
+        return None
+    return parsed
+
+
+def _extract_raw_value_and_unit(data_type: str, pt: Dict[str, Any]) -> Tuple[Any, Optional[str]]:
+    """Extrai par (valor_numerico, unidade) de um DataPoint v4 ou DailyRollupDataPoint."""
+    clean_dt = data_type.lower().strip().replace("_", "-")
+    data_obj = _extract_data_obj(pt, clean_dt)
+
+    if clean_dt == "steps":
+        val = _first_not_none(data_obj.get("countSum"), data_obj.get("count"), data_obj.get("stepsCount"), pt.get("value"))
+        return val, "count"
+    if clean_dt == "heart-rate":
+        val = _first_not_none(data_obj.get("beatsPerMinute"), data_obj.get("beatsPerMinuteAvg"), data_obj.get("bpm"), pt.get("value"))
+        return val, "bpm"
+    if clean_dt in ("daily-resting-heart-rate", "resting-heart-rate"):
+        rhr_obj = data_obj or pt.get("dailyRestingHeartRate") or pt.get("daily_resting_heart_rate") or pt.get("restingHeartRate") or {}
+        val = _first_not_none(rhr_obj.get("beatsPerMinute"), rhr_obj.get("bpm"), rhr_obj.get("value"), pt.get("value"))
+        return val, "bpm"
+    if clean_dt == "sleep":
+        parsed_sleep = _parse_sleep_session(pt)
+        val = parsed_sleep.get("sleep_minutes") if parsed_sleep and "sleep_minutes" in parsed_sleep else pt.get("value")
+        return val, "minutes"
+    if clean_dt in ("daily-oxygen-saturation", "oxygen-saturation"):
+        spo2_obj = data_obj or pt.get("dailyOxygenSaturation") or pt.get("oxygenSaturation") or pt.get("oxygen_saturation") or {}
+        val = _first_not_none(spo2_obj.get("averagePercentage"), spo2_obj.get("percentage"), pt.get("value"))
+        return val, "percentage"
+    if clean_dt == "weight":
+        grams = _first_not_none(data_obj.get("weightGrams"), data_obj.get("weightGramsAvg"))
+        if grams is not None:
+            val = float(grams) / 1000.0
+        else:
+            val = _first_not_none(data_obj.get("kilograms"), pt.get("value"))
+        return val, "kg"
+    if clean_dt == "body-fat":
+        val = _first_not_none(data_obj.get("percentage"), data_obj.get("bodyFatPercentageAvg"), data_obj.get("value"), pt.get("value"))
+        return val, "percentage"
+    if clean_dt in ("daily-heart-rate-variability", "heart-rate-variability"):
+        hrv_obj = data_obj or pt.get("dailyHeartRateVariability") or pt.get("heartRateVariability") or pt.get("heart_rate_variability") or {}
+        val = _first_not_none(
+            hrv_obj.get("averageHeartRateVariabilityMilliseconds"),
+            hrv_obj.get("deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds"),
+            hrv_obj.get("rootMeanSquareOfSuccessiveDifferencesMilliseconds"),
+            hrv_obj.get("rmssdMs"),
+            pt.get("value"),
+        )
+        return val, "rmssd_ms"
+    if clean_dt in ("daily-respiratory-rate", "respiratory-rate-sleep-summary", "respiratory-rate"):
+        rr_obj = data_obj or pt.get("dailyRespiratoryRate") or pt.get("respiratoryRateSleepSummary") or pt.get("respiratoryRate") or {}
+        full_stats = rr_obj.get("fullSleepStats") if isinstance(rr_obj.get("fullSleepStats"), dict) else {}
+        val = _first_not_none(rr_obj.get("breathsPerMinute"), full_stats.get("breathsPerMinute"), pt.get("value"))
+        return val, "rpm"
+    if clean_dt == "daily-sleep-temperature-derivations":
+        nightly = data_obj.get("nightlyTemperatureCelsius")
+        baseline = data_obj.get("baselineTemperatureCelsius")
+        if nightly is not None and baseline is not None:
+            val = float(nightly) - float(baseline)
+        else:
+            val = _first_not_none(data_obj.get("temperatureDeltaCelsius"), data_obj.get("deltaCelsius"), nightly, pt.get("value"))
+        return val, "celsius"
+    if clean_dt in ("daily-vo2-max", "vo2-max", "run-vo2-max"):
+        vo2_obj = data_obj or pt.get("dailyVo2Max") or pt.get("vo2Max") or pt.get("runVo2Max") or {}
+        val = _first_not_none(vo2_obj.get("vo2Max"), vo2_obj.get("runVo2Max"), pt.get("value"))
+        return val, "ml/kg/min"
+    if clean_dt in ("active-energy-burned", "total-calories", "basal-energy-burned"):
+        val = _first_not_none(data_obj.get("kcalSum"), data_obj.get("kcal"), data_obj.get("caloriesKcal"), pt.get("value"))
+        return val, "kilocalories"
+    if clean_dt == "active-zone-minutes":
+        val = _first_not_none(data_obj.get("minutes"), pt.get("value"))
+        return val, "minutes"
+    return pt.get("value"), None
 
 
 def _build_raw_point(data_type: str, pt: Dict[str, Any], provider: str = "google_health") -> Dict[str, Any]:
     """
     Extrai e normaliza campos mínimos para persistência na camada raw health_data_points.
-    Utiliza hash SHA-256 determinístico quando id/dataPointId não forem fornecidos (P1.5 Idempotência).
+    Suporta DataPoint.name / ReconciledDataPoint.dataPointName e hash SHA-256 determinístico (P1.5).
     """
-    source_val = pt.get("dataSource", {}).get("platform") or pt.get("source") or "GoogleHealthAPI"
+    primary_ds = (pt.get("primaryDataPoint") or {}).get("dataSource") if isinstance(pt.get("primaryDataPoint"), dict) else None
+    ds = (pt.get("dataSource") if isinstance(pt.get("dataSource"), dict) else None) or (primary_ds if isinstance(primary_ds, dict) else {})
+    ds_app = ds.get("application") if isinstance(ds.get("application"), dict) else {}
+    ds_dev = ds.get("device") if isinstance(ds.get("device"), dict) else {}
+    source_val = (
+        ds.get("platform")
+        or ds_app.get("packageName")
+        or ds_dev.get("displayName")
+        or ds_dev.get("manufacturer")
+        or pt.get("source")
+        or "GoogleHealthAPI"
+    )
+
+    data_obj = _extract_data_obj(pt, data_type)
+    interval = (data_obj.get("interval") if isinstance(data_obj.get("interval"), dict) else None) or (
+        pt.get("interval") if isinstance(pt.get("interval"), dict) else {}
+    )
 
     # Extração de tempos
     parsed_dt = parse_point_timestamp_utc(pt, field_key=data_type)
     parsed_iso = parsed_dt.isoformat() if parsed_dt else None
+    date_ref = _extract_date_ref_from_point(pt, data_type)
 
+    raw_start = interval.get("startTime")
+    raw_end = interval.get("endTime")
     st_val = (
         pt.get("startTime")
-        or (
-            pt.get("interval", {}).get("startTime", {}).get("physicalTime")
-            if isinstance(pt.get("interval"), dict)
-            else None
-        )
+        or (raw_start.get("physicalTime") if isinstance(raw_start, dict) else raw_start if isinstance(raw_start, str) else None)
+        or _format_civil_or_iso(interval.get("civilStartTime") or pt.get("civilStartTime"), None)
         or parsed_iso
+        or date_ref
     )
     et_val = (
         pt.get("endTime")
-        or (
-            pt.get("interval", {}).get("endTime", {}).get("physicalTime")
-            if isinstance(pt.get("interval"), dict)
-            else None
-        )
+        or (raw_end.get("physicalTime") if isinstance(raw_end, dict) else raw_end if isinstance(raw_end, str) else None)
+        or _format_civil_or_iso(interval.get("civilEndTime") or pt.get("civilEndTime"), None)
         or parsed_iso
+        or date_ref
     )
-    rec_at = pt.get("recordedAt") or parsed_iso or st_val or datetime.now(timezone.utc).isoformat()
+    rec_at = pt.get("recordedAt") or parsed_iso or st_val or date_ref or datetime.now(timezone.utc).isoformat()
 
-    val = None
-    unit = None
-    if data_type == "steps":
-        val = pt.get("steps", {}).get("count") or pt.get("steps", {}).get("stepsCount") or pt.get("value")
-        unit = "count"
-    elif data_type == "heart-rate":
-        val = pt.get("heartRate", {}).get("bpm") or pt.get("heart_rate", {}).get("bpm") or pt.get("value")
-        unit = "bpm"
-    elif data_type in ("daily-resting-heart-rate", "resting-heart-rate"):
-        rhr_obj = pt.get("dailyRestingHeartRate") or pt.get("daily_resting_heart_rate") or pt.get("restingHeartRate") or {}
-        val = rhr_obj.get("bpm") or rhr_obj.get("value") or pt.get("value")
-        unit = "bpm"
-    elif data_type == "sleep":
-        val = pt.get("sleep", {}).get("durationMinutes") or pt.get("value")
-        unit = "minutes"
-    elif data_type in ("daily-oxygen-saturation", "oxygen-saturation"):
-        val = pt.get("oxygenSaturation", {}).get("percentage") or pt.get("oxygen_saturation", {}).get("percentage") or pt.get("value")
-        unit = "percentage"
-    elif data_type == "weight":
-        w_obj = pt.get("weight", {})
-        if "weightGrams" in w_obj:
-            val = float(w_obj["weightGrams"]) / 1000.0
-        elif "kilograms" in w_obj:
-            val = float(w_obj["kilograms"])
-        else:
-            val = pt.get("value")
-        unit = "kg"
-    elif data_type in ("daily-heart-rate-variability", "heart-rate-variability"):
-        val = pt.get("heartRateVariability", {}).get("rmssdMs") or pt.get("heart_rate_variability", {}).get("rmssdMs") or pt.get("value")
-        unit = "rmssd_ms"
-    elif data_type == "respiratory-rate":
-        val = pt.get("respiratoryRate", {}).get("breathsPerMinute") or pt.get("value")
-        unit = "rpm"
-    elif data_type == "active-zone-minutes":
-        val = pt.get("activeZoneMinutes", {}).get("minutes") or pt.get("value")
-        unit = "minutes"
-    else:
-        val = pt.get("value")
-
+    val, unit = _extract_raw_value_and_unit(data_type, pt)
     val_float = None
     if val is not None:
         try:
@@ -577,8 +829,8 @@ def _build_raw_point(data_type: str, pt: Dict[str, Any], provider: str = "google
         except Exception:
             pass
 
-    # Geração determinística de ID estável caso a API não forneça identificador explícito
-    pt_id = pt.get("id") or pt.get("dataPointId")
+    # ID estável oficial v4 (DataPoint.name / ReconciledDataPoint.dataPointName) ou hash SHA-256
+    pt_id = pt.get("id") or pt.get("dataPointId") or pt.get("name") or pt.get("dataPointName")
     if not pt_id:
         pt_content = json.dumps(pt, sort_keys=True, default=str)
         seed = f"{provider}:{data_type}:{source_val}:{st_val}:{et_val}:{pt_content}"
@@ -1604,30 +1856,107 @@ class GoogleHealthClient:
 
         return all_aggs, None
 
+    def _fetch_first_available_type(
+        self,
+        candidates: List[Tuple[str, datetime]],
+        start_time: datetime,
+        types_to_fetch: set[str],
+    ) -> Tuple[List[Dict[str, Any]], Optional[str], Optional[str], Optional[str]]:
+        """Consulta em ordem os data types autorizados até obter pontos ou registrar falha."""
+        filtered = [(dt_name, dt_end) for dt_name, dt_end in candidates if dt_name in types_to_fetch]
+        if not filtered:
+            return [], None, None, None
+
+        any_succeeded = False
+        last_err: Optional[str] = None
+        last_err_dt: Optional[str] = None
+        for dt_name, dt_end in filtered:
+            pts, err = self.fetch_data_points(dt_name, start_time=start_time, end_time=dt_end)
+            if err:
+                last_err = err
+                last_err_dt = dt_name
+                continue
+            any_succeeded = True
+            if pts:
+                return pts, dt_name, None, None
+
+        if not any_succeeded and last_err:
+            return [], None, last_err_dt, last_err
+        return [], None, None, None
+
     def fetch_daily_metrics_summary(
         self,
         days: int = 30,
         selected_types: Optional[List[str]] = None,
+        prefer_rollup: bool = False,
+        include_extended_types: bool = False,
     ) -> Tuple[List[Dict[str, Any]], List[str]]:
-        """Coleta e agrega métricas diárias com suporte a consentimento parcial e persistência na camada raw."""
+        """Coleta e agrega métricas diárias com parsers v4, deduplicação por dailyRollUp e camada raw."""
         now = datetime.now(timezone.utc)
         start_time = now - timedelta(days=days)
+        daily_end_time = datetime.combine(now.date() + timedelta(days=1), time.min, tzinfo=timezone.utc)
         errors: List[str] = []
 
         daily_map: Dict[str, Dict[str, Any]] = {}
 
-        for i in range(days + 1):
-            d_str = (now - timedelta(days=i)).strftime("%Y-%m-%d")
-            daily_map[d_str] = {
-                "date_ref": d_str,
-                "source": "GoogleHealthAPI",
-                "source_platform": "GoogleHealth_v4",
-                "provider": "google_health",
-            }
+        def ensure_day(d_str: str) -> Dict[str, Any]:
+            if d_str not in daily_map:
+                daily_map[d_str] = {
+                    "date_ref": d_str,
+                    "source": "GoogleHealthAPI",
+                    "source_platform": "GoogleHealth_v4",
+                    "provider": "google_health",
+                }
+            return daily_map[d_str]
 
-        candidate_types = set(selected_types) if selected_types else {
-            "steps", "heart-rate", "daily-resting-heart-rate", "sleep", "weight", "body-fat", "oxygen-saturation", "heart-rate-variability"
-        }
+        def attach_device(day_rec: Dict[str, Any], pt: Dict[str, Any]) -> None:
+            if "source_device" in day_rec:
+                return
+            primary_ds = (
+                (pt.get("primaryDataPoint") or {}).get("dataSource")
+                if isinstance(pt.get("primaryDataPoint"), dict)
+                else None
+            )
+            ds = (pt.get("dataSource") if isinstance(pt.get("dataSource"), dict) else None) or (
+                primary_ds if isinstance(primary_ds, dict) else {}
+            )
+            dev_val = (
+                ds.get("platform")
+                or (ds.get("device") if isinstance(ds.get("device"), dict) else {}).get("displayName")
+                or (ds.get("application") if isinstance(ds.get("application"), dict) else {}).get("packageName")
+            )
+            if dev_val:
+                day_rec["source_device"] = dev_val
+
+        for i in range(days + 1):
+            ensure_day((now - timedelta(days=i)).strftime("%Y-%m-%d"))
+
+        if selected_types:
+            candidate_types = set(selected_types)
+        else:
+            candidate_types = {
+                "steps",
+                "heart-rate",
+                "daily-resting-heart-rate",
+                "sleep",
+                "weight",
+                "body-fat",
+                "daily-oxygen-saturation",
+                "oxygen-saturation",
+                "daily-heart-rate-variability",
+                "heart-rate-variability",
+                "daily-respiratory-rate",
+                "respiratory-rate-sleep-summary",
+                "daily-sleep-temperature-derivations",
+            }
+            if include_extended_types:
+                candidate_types.update({
+                    "active-energy-burned",
+                    "total-calories",
+                    "daily-vo2-max",
+                    "vo2-max",
+                    "run-vo2-max",
+                })
 
         # Filtrar tipos autorizados pelo usuário (Consentimento Parcial)
         authorized_scopes = set(self.credentials.scopes or []) if self.credentials else set()
@@ -1638,102 +1967,239 @@ class GoogleHealthClient:
 
         raw_points_collected: List[Dict[str, Any]] = []
 
-        # 1. Passos (steps)
+        # 1. Passos (steps) — prioriza dailyRollUp quando prefer_rollup=True para deduplicar múltiplas fontes
         if "steps" in types_to_fetch:
-            steps_points, err = self.fetch_data_points("steps", start_time=start_time, end_time=now)
-            if err:
-                errors.append(f"steps: {err}")
-            else:
-                for pt in steps_points:
-                    raw_points_collected.append(_build_raw_point("steps", pt))
-                    st = _extract_date_ref_from_point(pt, "steps")
-                    val = pt.get("steps", {}).get("count") or pt.get("steps", {}).get("stepsCount") or pt.get("value")
-                    if st and st in daily_map and val is not None:
-                        daily_map[st]["steps"] = daily_map[st].get("steps", 0) + int(val)
-                        if "dataSource" in pt and "source_device" not in daily_map[st]:
-                            daily_map[st]["source_device"] = pt.get("dataSource", {}).get("platform")
+            steps_from_rollup = False
+            if prefer_rollup:
+                rollup_steps, r_err = self.daily_roll_up(
+                    "steps",
+                    start_time=start_time,
+                    end_time=now,
+                    align_to_civil_days=True,
+                )
+                if not r_err and rollup_steps:
+                    for pt in rollup_steps:
+                        raw_points_collected.append(_build_raw_point("steps", pt))
+                        st = _extract_date_ref_from_point(pt, "steps")
+                        s_obj = _extract_data_obj(pt, "steps")
+                        val = _first_not_none(s_obj.get("countSum"), s_obj.get("count"), s_obj.get("stepsCount"), pt.get("value"))
+                        if st and val is not None:
+                            day_rec = ensure_day(st)
+                            day_rec["steps"] = int(round(float(val)))
+                            attach_device(day_rec, pt)
+                            steps_from_rollup = True
 
-        # 2. Frequência Cardíaca (heart-rate)
+            if not steps_from_rollup:
+                steps_points, err = self.fetch_data_points("steps", start_time=start_time, end_time=now)
+                if err:
+                    errors.append(f"steps: {err}")
+                else:
+                    for pt in steps_points:
+                        raw_points_collected.append(_build_raw_point("steps", pt))
+                        st = _extract_date_ref_from_point(pt, "steps")
+                        s_obj = _extract_data_obj(pt, "steps")
+                        val = _first_not_none(s_obj.get("count"), s_obj.get("countSum"), s_obj.get("stepsCount"), pt.get("value"))
+                        if st and st in daily_map and val is not None:
+                            daily_map[st]["steps"] = daily_map[st].get("steps", 0) + int(round(float(val)))
+                            attach_device(daily_map[st], pt)
+
+        # 1b. Calorias (total-calories / active-energy-burned)
+        if "total-calories" in types_to_fetch or "active-energy-burned" in types_to_fetch:
+            cal_populated = False
+            tc_err: Optional[str] = None
+            if "total-calories" in types_to_fetch:
+                tc_pts, tc_err = self.daily_roll_up(
+                    "total-calories",
+                    start_time=start_time,
+                    end_time=now,
+                    align_to_civil_days=True,
+                )
+                if not tc_err and tc_pts:
+                    for pt in tc_pts:
+                        raw_points_collected.append(_build_raw_point("total-calories", pt))
+                        st = _extract_date_ref_from_point(pt, "total-calories")
+                        tc_obj = _extract_data_obj(pt, "total-calories")
+                        kcal = _first_not_none(tc_obj.get("kcalSum"), tc_obj.get("kcal"), pt.get("value"))
+                        if st and kcal is not None:
+                            ensure_day(st)["calories"] = int(round(float(kcal)))
+                            cal_populated = True
+
+            if not cal_populated and "active-energy-burned" in types_to_fetch:
+                ae_from_rollup = False
+                if prefer_rollup:
+                    ae_pts, ae_r_err = self.daily_roll_up(
+                        "active-energy-burned",
+                        start_time=start_time,
+                        end_time=now,
+                        align_to_civil_days=True,
+                    )
+                    if not ae_r_err and ae_pts:
+                        for pt in ae_pts:
+                            raw_points_collected.append(_build_raw_point("active-energy-burned", pt))
+                            st = _extract_date_ref_from_point(pt, "active-energy-burned")
+                            ae_obj = _extract_data_obj(pt, "active-energy-burned")
+                            kcal = _first_not_none(ae_obj.get("kcalSum"), ae_obj.get("kcal"), ae_obj.get("caloriesKcal"), pt.get("value"))
+                            if st and kcal is not None:
+                                day_rec = ensure_day(st)
+                                day_rec["calories"] = int(round(float(kcal)))
+                                attach_device(day_rec, pt)
+                                ae_from_rollup = True
+                                cal_populated = True
+
+                if not ae_from_rollup:
+                    ae_points, ae_err = self.fetch_data_points("active-energy-burned", start_time=start_time, end_time=now)
+                    if ae_err:
+                        errors.append(f"active-energy-burned: {ae_err}")
+                    else:
+                        ae_totals: Dict[str, float] = {}
+                        for pt in ae_points:
+                            raw_points_collected.append(_build_raw_point("active-energy-burned", pt))
+                            st = _extract_date_ref_from_point(pt, "active-energy-burned")
+                            ae_obj = _extract_data_obj(pt, "active-energy-burned")
+                            kcal = _first_not_none(ae_obj.get("kcal"), ae_obj.get("caloriesKcal"), pt.get("value"))
+                            if st and kcal is not None:
+                                ae_totals[st] = ae_totals.get(st, 0.0) + float(kcal)
+                                attach_device(ensure_day(st), pt)
+                        for d_str, total_kcal in ae_totals.items():
+                            ensure_day(d_str)["calories"] = int(round(total_kcal))
+                            cal_populated = True
+            elif not cal_populated and tc_err and "active-energy-burned" not in types_to_fetch:
+                errors.append(f"total-calories: {tc_err}")
+
+        # 2. Frequência Cardíaca (heart-rate) — nunca preenche rhr_bpm (P1.5)
         if "heart-rate" in types_to_fetch:
-            hr_points, err = self.fetch_data_points("heart-rate", start_time=start_time, end_time=now)
-            if err:
-                errors.append(f"heart-rate: {err}")
-            else:
-                for pt in hr_points:
-                    raw_points_collected.append(_build_raw_point("heart-rate", pt))
-                hr_by_date: Dict[str, List[float]] = {}
-                for pt in hr_points:
-                    st = _extract_date_ref_from_point(pt, "heart_rate") or _extract_date_ref_from_point(pt, "heart-rate")
-                    bpm = pt.get("heartRate", {}).get("bpm") or pt.get("heart_rate", {}).get("bpm") or pt.get("value")
-                    if st and st in daily_map and bpm is not None:
-                        hr_by_date.setdefault(st, []).append(float(bpm))
+            hr_from_rollup = False
+            if prefer_rollup:
+                rollup_hr, r_hr_err = self.daily_roll_up(
+                    "heart-rate",
+                    start_time=start_time,
+                    end_time=now,
+                    align_to_civil_days=True,
+                )
+                if not r_hr_err and rollup_hr:
+                    for pt in rollup_hr:
+                        raw_points_collected.append(_build_raw_point("heart-rate", pt))
+                        st = _extract_date_ref_from_point(pt, "heart-rate")
+                        hr_obj = _extract_data_obj(pt, "heart-rate")
+                        avg_bpm = hr_obj.get("beatsPerMinuteAvg")
+                        max_bpm = hr_obj.get("beatsPerMinuteMax")
+                        if st and (avg_bpm is not None or max_bpm is not None):
+                            day_rec = ensure_day(st)
+                            if avg_bpm is not None:
+                                day_rec["avg_hr_bpm"] = round(float(avg_bpm), 1)
+                            if max_bpm is not None:
+                                day_rec["max_hr_bpm"] = round(float(max_bpm), 1)
+                            attach_device(day_rec, pt)
+                            hr_from_rollup = True
 
-                for d_str, bpms in hr_by_date.items():
-                    if bpms:
-                        daily_map[d_str]["avg_hr_bpm"] = round(sum(bpms) / len(bpms), 1)
-                        daily_map[d_str]["max_hr_bpm"] = round(max(bpms), 1)
+            if not hr_from_rollup:
+                hr_points, err = self.fetch_data_points("heart-rate", start_time=start_time, end_time=now)
+                if err:
+                    errors.append(f"heart-rate: {err}")
+                else:
+                    hr_by_date: Dict[str, List[float]] = {}
+                    for pt in hr_points:
+                        raw_points_collected.append(_build_raw_point("heart-rate", pt))
+                        st = _extract_date_ref_from_point(pt, "heart-rate")
+                        hr_obj = _extract_data_obj(pt, "heart-rate")
+                        bpm = _first_not_none(hr_obj.get("beatsPerMinute"), hr_obj.get("bpm"), pt.get("value"))
+                        if st and st in daily_map and bpm is not None:
+                            hr_by_date.setdefault(st, []).append(float(bpm))
+                            attach_device(daily_map[st], pt)
+
+                    for d_str, bpms in hr_by_date.items():
+                        if bpms:
+                            daily_map[d_str]["avg_hr_bpm"] = round(sum(bpms) / len(bpms), 1)
+                            daily_map[d_str]["max_hr_bpm"] = round(max(bpms), 1)
 
         # 2b. Frequência Cardíaca de Repouso Oficial (daily-resting-heart-rate)
         if "daily-resting-heart-rate" in types_to_fetch:
-            rhr_points, err = self.fetch_data_points("daily-resting-heart-rate", start_time=start_time, end_time=now)
+            rhr_points, err = self.fetch_data_points("daily-resting-heart-rate", start_time=start_time, end_time=daily_end_time)
             if err:
                 errors.append(f"daily-resting-heart-rate: {err}")
             else:
                 for pt in rhr_points:
                     raw_points_collected.append(_build_raw_point("daily-resting-heart-rate", pt))
-                    st = _extract_date_ref_from_point(pt, "daily_resting_heart_rate") or _extract_date_ref_from_point(pt, "daily-resting-heart-rate")
-                    rhr_obj = pt.get("dailyRestingHeartRate") or pt.get("daily_resting_heart_rate") or pt.get("restingHeartRate") or {}
-                    val = rhr_obj.get("bpm") or rhr_obj.get("value") or pt.get("value")
-                    if st and st in daily_map and val is not None:
-                        daily_map[st]["rhr_bpm"] = round(float(val), 1)
+                    st = _extract_date_ref_from_point(pt, "daily-resting-heart-rate")
+                    rhr_obj = _extract_data_obj(pt, "daily-resting-heart-rate") or pt.get("restingHeartRate") or {}
+                    val = _first_not_none(rhr_obj.get("beatsPerMinute"), rhr_obj.get("bpm"), rhr_obj.get("value"), pt.get("value"))
+                    if st and val is not None:
+                        day_rec = ensure_day(st)
+                        day_rec["rhr_bpm"] = round(float(val), 1)
+                        attach_device(day_rec, pt)
 
-        # 3. Sono (sleep) com estágios
+        # 3. Sono (sleep) — indexado pelo despertar (civilEndTime), priorizando mainSleep sobre naps
         if "sleep" in types_to_fetch:
             sleep_points, err = self.fetch_data_points("sleep", start_time=start_time, end_time=now)
             if err:
                 errors.append(f"sleep: {err}")
             else:
+                sleep_by_date: Dict[str, List[Dict[str, Any]]] = {}
                 for pt in sleep_points:
                     raw_points_collected.append(_build_raw_point("sleep", pt))
                     st = _extract_date_ref_from_point(pt, "sleep")
                     if not st or st not in daily_map:
                         continue
+                    parsed_sleep = _parse_sleep_session(pt)
+                    if parsed_sleep:
+                        sleep_by_date.setdefault(st, []).append(parsed_sleep)
+                        attach_device(daily_map[st], pt)
 
-                    sleep_data = pt.get("sleep", {})
-                    duration_min = sleep_data.get("durationMinutes")
-                    if duration_min is not None:
-                        daily_map[st]["sleep_minutes"] = int(duration_min)
+                for d_str, sessions in sleep_by_date.items():
+                    best = max(
+                        sessions,
+                        key=lambda s: (
+                            1 if s.get("_is_main") else 0,
+                            0 if s.get("_is_nap") else 1,
+                            s.get("sleep_minutes") or 0,
+                        ),
+                    )
+                    for key, val in best.items():
+                        if not key.startswith("_"):
+                            daily_map[d_str][key] = val
 
-                    stages = sleep_data.get("stages", {})
-                    if "deepMinutes" in stages:
-                        daily_map[st]["sleep_deep_min"] = int(stages["deepMinutes"])
-                    if "remMinutes" in stages:
-                        daily_map[st]["sleep_rem_min"] = int(stages["remMinutes"])
-                    if "lightMinutes" in stages:
-                        daily_map[st]["sleep_light_min"] = int(stages["lightMinutes"])
-                    if "awakeMinutes" in stages:
-                        daily_map[st]["sleep_awake_min"] = int(stages["awakeMinutes"])
+        # 4. SpO2 (daily-oxygen-saturation com fallback oxygen-saturation)
+        spo2_points, spo2_used, spo2_err_dt, spo2_err = self._fetch_first_available_type(
+            [("daily-oxygen-saturation", daily_end_time), ("oxygen-saturation", now)],
+            start_time=start_time,
+            types_to_fetch=types_to_fetch,
+        )
+        if spo2_err:
+            errors.append(f"{spo2_err_dt}: {spo2_err}")
+        elif spo2_points and spo2_used:
+            spo2_avg_by_date: Dict[str, List[float]] = {}
+            spo2_min_by_date: Dict[str, List[float]] = {}
+            spo2_max_by_date: Dict[str, List[float]] = {}
+            for pt in spo2_points:
+                raw_points_collected.append(_build_raw_point(spo2_used, pt))
+                st = _extract_date_ref_from_point(pt, spo2_used)
+                sp_obj = _extract_data_obj(pt, spo2_used)
+                if spo2_used == "daily-oxygen-saturation":
+                    avg_v = _first_not_none(sp_obj.get("averagePercentage"), sp_obj.get("percentage"), pt.get("value"))
+                    min_v = sp_obj.get("lowerBoundPercentage")
+                    max_v = sp_obj.get("upperBoundPercentage")
+                else:
+                    avg_v = _first_not_none(sp_obj.get("percentage"), sp_obj.get("averagePercentage"), pt.get("value"))
+                    min_v = avg_v
+                    max_v = sp_obj.get("upperBoundPercentage")
+                if st and st in daily_map:
+                    if avg_v is not None:
+                        spo2_avg_by_date.setdefault(st, []).append(float(avg_v))
+                    if min_v is not None:
+                        spo2_min_by_date.setdefault(st, []).append(float(min_v))
+                    if max_v is not None:
+                        spo2_max_by_date.setdefault(st, []).append(float(max_v))
+                    attach_device(daily_map[st], pt)
 
-        # 4. SpO2 (oxygen-saturation ou daily-oxygen-saturation)
-        if "oxygen-saturation" in types_to_fetch or "daily-oxygen-saturation" in types_to_fetch:
-            target_sp = "daily-oxygen-saturation" if "daily-oxygen-saturation" in types_to_fetch else "oxygen-saturation"
-            spo2_points, err = self.fetch_data_points(target_sp, start_time=start_time, end_time=now)
-            if err:
-                errors.append(f"oxygen-saturation: {err}")
-            else:
-                for pt in spo2_points:
-                    raw_points_collected.append(_build_raw_point("oxygen-saturation", pt))
-                spo2_by_date: Dict[str, List[float]] = {}
-                for pt in spo2_points:
-                    st = _extract_date_ref_from_point(pt, "oxygen_saturation") or _extract_date_ref_from_point(pt, "oxygen-saturation")
-                    pct = pt.get("oxygenSaturation", {}).get("percentage") or pt.get("oxygen_saturation", {}).get("percentage") or pt.get("value")
-                    if st and st in daily_map and pct is not None:
-                        spo2_by_date.setdefault(st, []).append(float(pct))
-
-                for d_str, vals in spo2_by_date.items():
-                    if vals:
-                        daily_map[d_str]["spo2_avg_pct"] = round(sum(vals) / len(vals), 1)
-                        daily_map[d_str]["spo2_min_pct"] = round(min(vals), 1)
+            for d_str, vals in spo2_avg_by_date.items():
+                if vals:
+                    daily_map[d_str]["spo2_avg_pct"] = round(sum(vals) / len(vals), 1)
+            for d_str, vals in spo2_min_by_date.items():
+                if vals:
+                    daily_map[d_str]["spo2_min_pct"] = round(min(vals), 1)
+            for d_str, vals in spo2_max_by_date.items():
+                if vals:
+                    daily_map[d_str]["spo2_max_pct"] = round(max(vals), 1)
 
         # 5. Peso Corporal (weight em gramas ou kg)
         if "weight" in types_to_fetch:
@@ -1744,7 +2210,7 @@ class GoogleHealthClient:
                 for pt in weight_points:
                     raw_points_collected.append(_build_raw_point("weight", pt))
                     st = _extract_date_ref_from_point(pt, "weight")
-                    w_obj = pt.get("weight", {})
+                    w_obj = _extract_data_obj(pt, "weight")
                     kg = None
                     if "weightGrams" in w_obj:
                         kg = float(w_obj["weightGrams"]) / 1000.0
@@ -1754,16 +2220,9 @@ class GoogleHealthClient:
                         kg = float(pt["value"])
 
                     if st and kg is not None:
-                        if st not in daily_map:
-                            daily_map[st] = {
-                                "date_ref": st,
-                                "source": "GoogleHealthAPI",
-                                "source_platform": "GoogleHealth_v4",
-                                "provider": "google_health",
-                            }
-                        daily_map[st]["weight_kg"] = round(kg, 2)
-                        if "dataSource" in pt and "source_device" not in daily_map[st]:
-                            daily_map[st]["source_device"] = pt.get("dataSource", {}).get("platform")
+                        day_rec = ensure_day(st)
+                        day_rec["weight_kg"] = round(kg, 2)
+                        attach_device(day_rec, pt)
 
         # 5b. Percentual de Gordura Corporal (body-fat)
         if "body-fat" in types_to_fetch or "body_fat" in types_to_fetch:
@@ -1774,44 +2233,132 @@ class GoogleHealthClient:
             else:
                 for pt in fat_points:
                     raw_points_collected.append(_build_raw_point("body-fat", pt))
-                    st = _extract_date_ref_from_point(pt, "bodyFat") or _extract_date_ref_from_point(pt, "body-fat") or _extract_date_ref_from_point(pt, "body_fat")
-                    bf_obj = pt.get("bodyFat") or pt.get("body_fat") or pt.get("body-fat") or {}
-                    pct = bf_obj.get("percentage") or bf_obj.get("value") or pt.get("value")
+                    st = _extract_date_ref_from_point(pt, "body-fat")
+                    bf_obj = _extract_data_obj(pt, "body-fat")
+                    pct = _first_not_none(bf_obj.get("percentage"), bf_obj.get("value"), pt.get("value"))
                     if st and pct is not None:
-                        if st not in daily_map:
-                            daily_map[st] = {
-                                "date_ref": st,
-                                "source": "GoogleHealthAPI",
-                                "source_platform": "GoogleHealth_v4",
-                                "provider": "google_health",
-                            }
-                        daily_map[st]["body_fat_pct"] = round(float(pct), 2)
-                        if "dataSource" in pt and "source_device" not in daily_map[st]:
-                            daily_map[st]["source_device"] = pt.get("dataSource", {}).get("platform")
+                        day_rec = ensure_day(st)
+                        day_rec["body_fat_pct"] = round(float(pct), 2)
+                        attach_device(day_rec, pt)
 
-        # 6. Variabilidade de Frequência Cardíaca (heart-rate-variability)
-        if "heart-rate-variability" in types_to_fetch or "daily-heart-rate-variability" in types_to_fetch:
-            target_hrv = "daily-heart-rate-variability" if "daily-heart-rate-variability" in types_to_fetch else "heart-rate-variability"
-            hrv_points, err = self.fetch_data_points(target_hrv, start_time=start_time, end_time=now)
-            if not err:
-                for pt in hrv_points:
-                    raw_points_collected.append(_build_raw_point("heart-rate-variability", pt))
-                hrv_by_date: Dict[str, List[float]] = {}
-                for pt in hrv_points:
-                    st = _extract_date_ref_from_point(pt, "heart_rate_variability") or _extract_date_ref_from_point(pt, "heart-rate-variability")
-                    ms = pt.get("heartRateVariability", {}).get("rmssdMs") or pt.get("heart_rate_variability", {}).get("rmssdMs") or pt.get("value")
-                    if st and st in daily_map and ms is not None:
-                        hrv_by_date.setdefault(st, []).append(float(ms))
+        # 6. Variabilidade de Frequência Cardíaca (daily-heart-rate-variability / heart-rate-variability)
+        hrv_points, hrv_used, hrv_err_dt, hrv_err = self._fetch_first_available_type(
+            [("daily-heart-rate-variability", daily_end_time), ("heart-rate-variability", now)],
+            start_time=start_time,
+            types_to_fetch=types_to_fetch,
+        )
+        if hrv_err:
+            errors.append(f"{hrv_err_dt}: {hrv_err}")
+        elif hrv_points and hrv_used:
+            hrv_by_date: Dict[str, List[float]] = {}
+            for pt in hrv_points:
+                raw_points_collected.append(_build_raw_point(hrv_used, pt))
+                st = _extract_date_ref_from_point(pt, hrv_used)
+                hrv_obj = _extract_data_obj(pt, hrv_used)
+                ms = _first_not_none(
+                    hrv_obj.get("averageHeartRateVariabilityMilliseconds"),
+                    hrv_obj.get("deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds"),
+                    hrv_obj.get("rootMeanSquareOfSuccessiveDifferencesMilliseconds"),
+                    hrv_obj.get("rmssdMs"),
+                    pt.get("value"),
+                )
+                if st and st in daily_map and ms is not None:
+                    hrv_by_date.setdefault(st, []).append(float(ms))
+                    attach_device(daily_map[st], pt)
 
-                for d_str, vals in hrv_by_date.items():
-                    if vals:
-                        daily_map[d_str]["hrv_ms"] = round(sum(vals) / len(vals), 1)
+            for d_str, vals in hrv_by_date.items():
+                if vals:
+                    daily_map[d_str]["hrv_ms"] = round(sum(vals) / len(vals), 1)
+                    daily_map[d_str]["hrv_method"] = "RMSSD"
+                    daily_map[d_str]["hrv_source"] = "GoogleHealthAPI"
+
+        # 7. Frequência Respiratória (daily-respiratory-rate / respiratory-rate-sleep-summary)
+        rr_points, rr_used, rr_err_dt, rr_err = self._fetch_first_available_type(
+            [("daily-respiratory-rate", daily_end_time), ("respiratory-rate-sleep-summary", now)],
+            start_time=start_time,
+            types_to_fetch=types_to_fetch,
+        )
+        if rr_err:
+            errors.append(f"{rr_err_dt}: {rr_err}")
+        elif rr_points and rr_used:
+            rr_by_date: Dict[str, List[float]] = {}
+            for pt in rr_points:
+                raw_points_collected.append(_build_raw_point(rr_used, pt))
+                st = _extract_date_ref_from_point(pt, rr_used)
+                rr_obj = _extract_data_obj(pt, rr_used)
+                full_stats = rr_obj.get("fullSleepStats") if isinstance(rr_obj.get("fullSleepStats"), dict) else {}
+                brpm = _first_not_none(rr_obj.get("breathsPerMinute"), full_stats.get("breathsPerMinute"), pt.get("value"))
+                if st and st in daily_map and brpm is not None:
+                    rr_by_date.setdefault(st, []).append(float(brpm))
+                    attach_device(daily_map[st], pt)
+
+            for d_str, vals in rr_by_date.items():
+                if vals:
+                    daily_map[d_str]["respiratory_rate_rpm"] = round(sum(vals) / len(vals), 1)
+
+        # 8. Temperatura Cutânea Noturna (daily-sleep-temperature-derivations -> skin_temp_delta_c)
+        if "daily-sleep-temperature-derivations" in types_to_fetch:
+            temp_points, temp_err = self.fetch_data_points(
+                "daily-sleep-temperature-derivations",
+                start_time=start_time,
+                end_time=daily_end_time,
+            )
+            if temp_err:
+                errors.append(f"daily-sleep-temperature-derivations: {temp_err}")
+            else:
+                for pt in temp_points:
+                    raw_points_collected.append(_build_raw_point("daily-sleep-temperature-derivations", pt))
+                    st = _extract_date_ref_from_point(pt, "daily-sleep-temperature-derivations")
+                    t_obj = _extract_data_obj(pt, "daily-sleep-temperature-derivations")
+                    nightly = t_obj.get("nightlyTemperatureCelsius")
+                    baseline = t_obj.get("baselineTemperatureCelsius")
+                    if nightly is not None and baseline is not None:
+                        delta_c: Optional[float] = float(nightly) - float(baseline)
+                    else:
+                        fallback_delta = _first_not_none(t_obj.get("temperatureDeltaCelsius"), t_obj.get("deltaCelsius"))
+                        delta_c = float(fallback_delta) if fallback_delta is not None else None
+                    if st and delta_c is not None:
+                        day_rec = ensure_day(st)
+                        day_rec["skin_temp_delta_c"] = round(delta_c, 2)
+                        attach_device(day_rec, pt)
+
+        # 9. VO2 Max (daily-vo2-max / vo2-max / run-vo2-max)
+        vo2_points, vo2_used, vo2_err_dt, vo2_err = self._fetch_first_available_type(
+            [("daily-vo2-max", daily_end_time), ("vo2-max", now), ("run-vo2-max", now)],
+            start_time=start_time,
+            types_to_fetch=types_to_fetch,
+        )
+        if vo2_err:
+            errors.append(f"{vo2_err_dt}: {vo2_err}")
+        elif vo2_points and vo2_used:
+            vo2_by_date: Dict[str, List[float]] = {}
+            for pt in vo2_points:
+                raw_points_collected.append(_build_raw_point(vo2_used, pt))
+                st = _extract_date_ref_from_point(pt, vo2_used)
+                v_obj = _extract_data_obj(pt, vo2_used)
+                vo2_val = _first_not_none(v_obj.get("vo2Max"), v_obj.get("runVo2Max"), pt.get("value"))
+                if st and vo2_val is not None:
+                    vo2_by_date.setdefault(st, []).append(float(vo2_val))
+                    attach_device(ensure_day(st), pt)
+
+            for d_str, vals in vo2_by_date.items():
+                if vals:
+                    ensure_day(d_str)["vo2_max"] = round(sum(vals) / len(vals), 2)
 
         self.last_collected_raw_points = raw_points_collected
 
+        non_metric_keys = {
+            "date_ref",
+            "source",
+            "source_platform",
+            "source_device",
+            "provider",
+            "hrv_method",
+            "hrv_source",
+        }
         valid_records = [
             rec for rec in daily_map.values()
-            if any(k not in ("date_ref", "source", "source_platform", "source_device", "provider") and v is not None for k, v in rec.items())
+            if any(k not in non_metric_keys and v is not None for k, v in rec.items())
         ]
         valid_records.sort(key=lambda x: x["date_ref"], reverse=True)
 

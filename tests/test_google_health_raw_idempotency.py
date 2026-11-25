@@ -119,3 +119,61 @@ def test_different_value_creates_new_revision_when_applicable(repo: LongevityRep
         rows = conn.execute("SELECT value FROM health_data_points WHERE id = 'google_point_fixed_123';").fetchall()
     assert len(rows) == 1
     assert rows[0][0] == 65.0
+
+
+def test_raw_point_uses_official_v4_name_and_reconciled_datapoint_name():
+    """_build_raw_point deve priorizar DataPoint.name / dataPointName e extrair campos canônicos v4."""
+    pt_official = {
+        "name": "users/me/dataTypes/steps/dataPoints/dp-official-1",
+        "dataSource": {"application": {"packageName": "com.google.android.apps.fitness"}},
+        "steps": {
+            "interval": {
+                "startTime": "2026-09-01T10:00:00Z",
+                "endTime": "2026-09-01T10:15:00Z",
+            },
+            "count": 3200,
+        },
+    }
+    raw1 = _build_raw_point("steps", pt_official)
+    assert raw1["id"] == "users/me/dataTypes/steps/dataPoints/dp-official-1"
+    assert raw1["source"] == "com.google.android.apps.fitness"
+    assert raw1["value"] == 3200.0
+    assert raw1["unit"] == "count"
+
+    pt_reconciled = {
+        "dataPointName": "users/me/dataTypes/heart-rate/dataPoints/dp-rec-2",
+        "primaryDataPoint": {"dataSource": {"device": {"displayName": "Pixel Watch 3"}}},
+        "heartRate": {
+            "sampleTime": {"physicalTime": "2026-09-01T12:00:00Z"},
+            "beatsPerMinute": "71",
+        },
+    }
+    raw2 = _build_raw_point("heart-rate", pt_reconciled)
+    assert raw2["id"] == "users/me/dataTypes/heart-rate/dataPoints/dp-rec-2"
+    assert raw2["source"] == "Pixel Watch 3"
+    assert raw2["value"] == 71.0
+    assert raw2["unit"] == "bpm"
+
+
+def test_raw_point_extracts_sleep_and_hrv_canonical_v4_fields():
+    """_build_raw_point extrai minutesAsleep de Sleep e averageHeartRateVariabilityMilliseconds de HRV."""
+    pt_sleep = {
+        "sleep": {
+            "interval": {"startTime": "2026-09-01T23:00:00Z", "endTime": "2026-09-02T06:30:00Z"},
+            "summary": {"minutesAsleep": "420"},
+        }
+    }
+    raw_sleep = _build_raw_point("sleep", pt_sleep)
+    assert raw_sleep["value"] == 420.0
+    assert raw_sleep["unit"] == "minutes"
+
+    pt_hrv = {
+        "dailyHeartRateVariability": {
+            "date": {"year": 2026, "month": 9, "day": 2},
+            "averageHeartRateVariabilityMilliseconds": 58.3,
+        }
+    }
+    raw_hrv = _build_raw_point("daily-heart-rate-variability", pt_hrv)
+    assert raw_hrv["value"] == 58.3
+    assert raw_hrv["unit"] == "rmssd_ms"
+    assert raw_hrv["start_time"] == "2026-09-02"

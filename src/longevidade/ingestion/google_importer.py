@@ -89,7 +89,15 @@ def sync_google_health_api(
         repo.log_pipeline_run("GoogleHealthAPI", 0, result["status"], result["summary"])
         return result
 
-    records, errors = gh_client.fetch_daily_metrics_summary(days=days, selected_types=selected_types)
+    try:
+        records, errors = gh_client.fetch_daily_metrics_summary(
+            days=days,
+            selected_types=selected_types,
+            prefer_rollup=True,
+            include_extended_types=(selected_types is None),
+        )
+    except TypeError:
+        records, errors = gh_client.fetch_daily_metrics_summary(days=days, selected_types=selected_types)
 
     # P1.3: Persistência na camada raw health_data_points preservando raw_json
     raw_points = getattr(gh_client, "last_collected_raw_points", [])
@@ -102,13 +110,52 @@ def sync_google_health_api(
 
     inserted = 0
     rejected = 0
+    now_iso = datetime.now(timezone.utc).isoformat()
+    metadata_keys = {
+        "date_ref",
+        "source",
+        "source_platform",
+        "source_device",
+        "provider",
+        "sleep_start",
+        "sleep_end",
+        "vo2_max_measured_at",
+        "hrv_method",
+        "hrv_source",
+    }
+    all_quality_items: list[Dict[str, Any]] = []
 
     for rec in records:
         if len(rec) > 2:
             repo.upsert_daily_metric(rec)
             inserted += 1
+            date_ref = rec.get("date_ref")
+            if date_ref:
+                for metric_key, val in rec.items():
+                    if metric_key in metadata_keys or val is None:
+                        continue
+                    all_quality_items.append({
+                        "date_ref": date_ref,
+                        "metric_key": metric_key,
+                        "source": str(rec.get("source") or "GoogleHealthAPI"),
+                        "observed_at": now_iso,
+                        "sample_count": 1,
+                        "coverage_pct": 100.0,
+                        "quality_status": "high",
+                        "warnings": [],
+                        "method": "google_health_v4",
+                        "device_id": rec.get("source_device"),
+                        "original_reference": "https://health.googleapis.com/v4",
+                        "parser_version": "google-health-v4",
+                    })
         else:
             rejected += 1
+
+    if all_quality_items:
+        try:
+            repo.save_daily_metric_quality(all_quality_items)
+        except Exception:
+            pass
 
     status = "SUCESSO" if not errors else ("AVISO" if inserted > 0 else "ERRO")
     summary = f"Sincronizados {inserted} registros da Google Health API v4 ({len(records)} lidos"
@@ -118,7 +165,6 @@ def sync_google_health_api(
     if errors:
         summary += f" | {len(errors)} erro(s) na consulta ao provedor."
 
-    now_iso = datetime.now(timezone.utc).isoformat()
     try:
         repo.upsert_google_health_sync_state(
             data_type="all",
