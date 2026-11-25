@@ -7,6 +7,7 @@ import {
   formatConfidenceLabel,
   evaluateSyncStale,
   isValidSleepRecord,
+  normalizeProviderLabel,
   resolveDailyMetricPresentation,
   STALE_THRESHOLDS,
   AbsenceKind,
@@ -147,6 +148,39 @@ describe('dataSemantics (UX_UI_43)', () => {
       expect(partialPres.sourceKind).toBe('warning');
       expect(partialPres.sourceLabel).toBe('Leitura parcial');
       expect(partialPres.sourceTooltip).toContain('Poucas amostras');
+    });
+
+    it('normaliza variantes de origem da Google Health API v4 para "Google Health"', () => {
+      expect(normalizeProviderLabel('GoogleHealthAPI')).toBe('Google Health');
+      expect(normalizeProviderLabel('google_health_api')).toBe('Google Health');
+      expect(normalizeProviderLabel('GoogleHealth_v4')).toBe('Google Health');
+      expect(normalizeProviderLabel('google_health')).toBe('Google Health');
+      expect(normalizeProviderLabel('Google Health')).toBe('Google Health');
+
+      const observedGoogle = resolveDailyMetricPresentation({
+        metricKey: 'steps',
+        hasValue: true,
+        hasAnyDayData: true,
+        defaultNature: 'observed',
+        selectedDate: '2026-11-24',
+        rowSource: 'GoogleHealthAPI',
+        provenance: { source: 'GoogleHealthAPI', sample_count: 4 },
+      });
+      expect(observedGoogle.sourceKind).toBe('observed');
+      expect(observedGoogle.sourceLabel).toBe('Google Health');
+      expect(observedGoogle.sourceTooltip).toContain('Medido pelo sensor Google Health');
+      expect(observedGoogle.sourceTooltip).toContain('4 amostras no dia');
+
+      const modelGoogle = resolveDailyMetricPresentation({
+        metricKey: 'vo2_max',
+        hasValue: true,
+        hasAnyDayData: true,
+        defaultNature: 'model',
+        selectedDate: '2026-11-24',
+        rowSource: 'GoogleHealth_v4',
+      });
+      expect(modelGoogle.sourceKind).toBe('model');
+      expect(modelGoogle.sourceLabel).toBe('Estimado • Google Health');
     });
   });
 

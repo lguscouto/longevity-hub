@@ -57,6 +57,7 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
   const [loading, setLoading] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorCode, setErrorCode] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [showConfig, setShowConfig] = useState(false)
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false)
@@ -76,6 +77,7 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
   const fetchStatus = async () => {
     setLoading(true)
     setError(null)
+    setErrorCode(null)
     try {
       const data = await requestJson<GoogleHealthStatus>('/api/google-health/status')
       setStatus(data)
@@ -100,11 +102,17 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
 
   useEffect(() => {
     const handleAuthMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) {
+        return
+      }
       if (event.data?.type === 'GOOGLE_AUTH_SUCCESS') {
+        setError(null)
+        setErrorCode(null)
         setSuccessMsg('Conta Google conectada com sucesso.')
         void fetchStatus()
         if (onSyncSuccess) onSyncSuccess()
       } else if (event.data?.type === 'GOOGLE_AUTH_ERROR') {
+        setErrorCode(typeof event.data.code === 'string' ? event.data.code : null)
         setError(`Não foi possível concluir a autorização. ${event.data.error || 'O acesso foi cancelado.'}`)
       }
     }
@@ -117,6 +125,7 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
 
   const handleSaveCredentialsAndConnect = async () => {
     setError(null)
+    setErrorCode(null)
     setSuccessMsg(null)
 
     if (clientId.trim()) {
@@ -158,6 +167,7 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
   const handleTriggerSync = async () => {
     setSyncing(true)
     setError(null)
+    setErrorCode(null)
     setSuccessMsg(null)
     try {
       const res = await requestJson<{ status: string; summary: string; records_inserted: number }>('/api/google-health/sync', {
@@ -193,6 +203,14 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
     }
   }
 
+  const activeError = error || (!status?.connected ? status?.last_error ?? null : null)
+  const combinedErrorText = `${error || ''} ${status?.last_error || ''}`
+  const isAccountNotLinked =
+    errorCode === 'ACCOUNT_NOT_LINKED' || /ACCOUNT_NOT_LINKED/i.test(combinedErrorText)
+  const isMissingPermissions =
+    errorCode === 'MISSING_PERMISSIONS' ||
+    /MISSING_PERMISSIONS|nenhum escopo de leitura|selecione ao menos uma permissão/i.test(combinedErrorText)
+
   return (
     <>
       <Modal
@@ -211,12 +229,33 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
     >
 
         {/* Feedback Alerts */}
-        {error && (
-          <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300 space-y-2">
+        {activeError && (
+          <div className="mb-4 rounded-radius-md border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300 space-y-2">
             <div className="flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span>{activeError}</span>
             </div>
+            {isAccountNotLinked && (
+              <div className="pt-1 pl-6 space-y-2">
+                <p className="text-xs text-rose-700 dark:text-rose-200">
+                  Esta conta Google ainda não possui vínculo ativo no perfil Google Health / Fitbit. Conclua a ativação da conta antes de tentar conectar novamente.
+                </p>
+                <a
+                  href="https://fitbit.google.com/auth/signup"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-radius-sm bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs transition"
+                >
+                  <span>Vincular conta no Fitbit / Google Health</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              </div>
+            )}
+            {isMissingPermissions && (
+              <p className="pt-1 pl-6 text-xs text-rose-700 dark:text-rose-200">
+                Na tela de consentimento do Google, marque ao menos uma caixa de seleção de dados de saúde (Atividade Física, Métricas Vitais ou Sono) para concluir a conexão.
+              </p>
+            )}
           </div>
         )}
 
@@ -299,6 +338,11 @@ export const GoogleHealthAuthModal: React.FC<GoogleHealthAuthModalProps> = ({
                   >
                     Sono: {status.scopes.sleep ? 'Autorizado' : 'Não concedido'}
                   </span>
+                  {status.scopes.nutrition && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-radius-sm text-xs font-medium border bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/20">
+                      Nutrição & Hidratação: Autorizado
+                    </span>
+                  )}
                 </div>
                 {status.connected && (!status.scopes.activity || !status.scopes.health_metrics || !status.scopes.sleep) && (
                   <p className="text-xs text-amber-600 dark:text-amber-400">

@@ -171,4 +171,155 @@ describe('GoogleHealthAuthModal', () => {
     expect(screen.getByText('Sono: Autorizado')).toBeInTheDocument()
     expect(screen.getByText(/Consentimento parcial: métricas de módulos não concedidos serão ignoradas\./i)).toBeInTheDocument()
   })
+
+  it('ignores postMessage events from untrusted origins and accepts same-origin success messages', async () => {
+    const baseStatus = {
+      connected: false,
+      authenticated: false,
+      reauthentication_required: false,
+      last_sync: null,
+      authorized_scopes: [],
+      last_error: null,
+      has_client_id: true,
+      client_id: '721724668570.apps.googleusercontent.com',
+      has_client_secret: true,
+      masked_client_id: '72172466...rcontent.com',
+      token_path: 'token.json',
+      has_token_file: false,
+      token_expiry: null,
+      api_version: 'v4',
+      service: 'Google Health API',
+      redirect_uri: 'http://127.0.0.1:8887/api/google-health/callback',
+    }
+
+    requestJsonMock
+      .mockResolvedValueOnce(baseStatus)
+      .mockResolvedValueOnce({ ...baseStatus, connected: true, authenticated: true })
+
+    render(<GoogleHealthAuthModal isOpen={true} onClose={() => {}} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Desconectado')).toBeInTheDocument()
+    })
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://evil.example',
+        data: { type: 'GOOGLE_AUTH_SUCCESS' },
+      })
+    )
+
+    expect(screen.queryByText('Conta Google conectada com sucesso.')).not.toBeInTheDocument()
+    expect(requestJsonMock).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: window.location.origin,
+        data: { type: 'GOOGLE_AUTH_SUCCESS' },
+      })
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Conta Google conectada com sucesso.')).toBeInTheDocument()
+    })
+    expect(requestJsonMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows actionable Fitbit signup link on ACCOUNT_NOT_LINKED and consent guidance on MISSING_PERMISSIONS', async () => {
+    requestJsonMock.mockResolvedValueOnce({
+      connected: false,
+      authenticated: false,
+      reauthentication_required: false,
+      last_sync: null,
+      authorized_scopes: [],
+      last_error: null,
+      has_client_id: true,
+      client_id: '721724668570.apps.googleusercontent.com',
+      has_client_secret: true,
+      masked_client_id: '72172466...rcontent.com',
+      token_path: 'token.json',
+      has_token_file: false,
+      token_expiry: null,
+      api_version: 'v4',
+      service: 'Google Health API',
+      redirect_uri: 'http://127.0.0.1:8887/api/google-health/callback',
+    })
+
+    render(<GoogleHealthAuthModal isOpen={true} onClose={() => {}} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Desconectado')).toBeInTheDocument()
+    })
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: window.location.origin,
+        data: {
+          type: 'GOOGLE_AUTH_ERROR',
+          code: 'ACCOUNT_NOT_LINKED',
+          error: 'Conta Google sem vínculo ativo no Google Health.',
+        },
+      })
+    )
+
+    const link = await screen.findByRole('link', { name: /Vincular conta no Fitbit \/ Google Health/i })
+    expect(link).toHaveAttribute('href', 'https://fitbit.google.com/auth/signup')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: window.location.origin,
+        data: {
+          type: 'GOOGLE_AUTH_ERROR',
+          code: 'MISSING_PERMISSIONS',
+          error: 'Nenhum escopo de saúde foi selecionado.',
+        },
+      })
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText(/marque ao menos uma caixa de seleção/i)).toBeInTheDocument()
+    })
+    expect(screen.queryByRole('link', { name: /Vincular conta no Fitbit \/ Google Health/i })).not.toBeInTheDocument()
+  })
+
+  it('renders optional nutrition scope badge when authorized', async () => {
+    requestJsonMock.mockResolvedValueOnce({
+      connected: true,
+      authenticated: true,
+      token_valid: true,
+      reauthentication_required: false,
+      last_sync: '2026-09-24T10:00:00Z',
+      authorized_scopes: [
+        'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',
+        'https://www.googleapis.com/auth/googlehealth.health_metrics.readonly',
+        'https://www.googleapis.com/auth/googlehealth.sleep.readonly',
+        'https://www.googleapis.com/auth/googlehealth.nutrition_and_hydration.readonly',
+      ],
+      scopes: {
+        activity: true,
+        health_metrics: true,
+        sleep: true,
+        nutrition: true,
+      },
+      last_error: null,
+      has_client_id: true,
+      client_id: '721724668570.apps.googleusercontent.com',
+      has_client_secret: true,
+      masked_client_id: '72172466...rcontent.com',
+      token_path: 'token.json',
+      has_token_file: true,
+      token_expiry: '2026-09-24T12:00:00Z',
+      api_version: 'v4',
+      service: 'Google Health API',
+      redirect_uri: 'http://127.0.0.1:8887/api/google-health/callback',
+    })
+
+    render(<GoogleHealthAuthModal isOpen={true} onClose={() => {}} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Nutrição & Hidratação: Autorizado')).toBeInTheDocument()
+    })
+  })
 })

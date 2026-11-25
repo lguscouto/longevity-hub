@@ -190,16 +190,21 @@ export interface DailyMetricPresentation {
 
 const NOCTURNAL_METRIC_KEYS = new Set<DailyCardMetricKey>(['sleep_minutes', 'rhr_bpm', 'hrv_ms']);
 
-function normalizeProviderLabel(raw?: string | null): string | null {
+export function normalizeProviderLabel(raw?: string | null): string | null {
   if (!raw || typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const lowered = trimmed.toLowerCase();
-  if (lowered === 'zepp') return 'Zepp';
-  if (lowered === 'googlehealth' || lowered === 'google_health' || lowered === 'google health') {
+  const compact = lowered.replace(/[\s_-]+/g, '');
+  if (compact === 'zepp') return 'Zepp';
+  if (
+    compact === 'googlehealth' ||
+    compact === 'googlehealthapi' ||
+    compact === 'googlehealthv4'
+  ) {
     return 'Google Health';
   }
-  if (lowered === 'manual') return 'Manual';
+  if (compact === 'manual') return 'Manual';
   return trimmed;
 }
 

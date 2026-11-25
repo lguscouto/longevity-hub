@@ -199,3 +199,26 @@ Executado: `npm run test` em `frontend/`
 Todas as pendências P0 e P1 do documento `Longevidade_Hub_1.1.0_Pendencias_P0_P1_Codex.md` foram completamente mitigadas e aprovadas com 100% de assertividade nos testes automatizados, respeitando rigorosamente as diretrizes de isolamento de testes e ausência de dependências externas.
 
 O sistema está apto para o commit final e publicação da release **v1.1.1** (ou incremento compatível) no GitHub.
+
+---
+
+## 7. Ciclo de Adequação Oficial Google Health Developer MCP (Fases 1 a 5 — Novembro/2026)
+
+Após auditoria técnica guiada pela documentação oficial da [Google Health API](https://developers.google.com/health) ([REST Reference v4](https://developers.google.com/health/reference/rest), [OAuth 2.0 Guide](https://developers.google.com/health/guides/oauth) e [Webhooks Guide](https://developers.google.com/health/guides/webhooks)), os seguintes ajustes estruturais foram implementados em cinco fases incrementais sobre a branch `main`:
+
+1. **Fase 1 (`9bd3d12`) — Registry Oficial v4, Filtros AIP-160 e Chunking de Rollups:**
+   - Correção do `GoogleHealthDataTypeRegistry` (`src/longevidade/integrations/google_health/registry.py`): substituição do slug legado `respiratory-rate` citado historicamente no §3.4 pelos identificadores oficiais v4 `daily-respiratory-rate` e `respiratory-rate-sleep-summary`.
+   - Adequação de `build_server_filter`, paginação com `nextPageToken` e janelamento automático em blocos de até 90 dias em `daily_roll_up()` (`src/longevidade/integrations/google_health/client.py`).
+2. **Fase 2 (`549bd41`) — Parsers Canônicos de `DataPoint` v4, Deduplicação e Proveniência:**
+   - Refatoração dos extratores de `DataPoint` em `client.py` (`_extract_data_obj`, `_parse_sleep_session`, `_extract_raw_value_and_unit`, `fetch_daily_metrics_summary`) para suportar os payloads aninhados oficiais da API v4 e priorizar agregações multi-fonte de `dailyRollUp` sobre somatórios ingênuos de múltiplos dispositivos.
+   - Persistência idempotente na camada bruta (`health_data_points`) via `_build_raw_point` e registro de proveniência por métrica (`daily_metric_quality`) em `src/longevidade/ingestion/google_importer.py` (`sync_google_health_api`).
+3. **Fase 3 (`c7b41bf`) — Segurança OAuth 2.0, *Zero Consent*, `ACCOUNT_NOT_LINKED` e Status no Perfil:**
+   - Preservação de `redirect_uri` dinâmico compatível com proxy reverso em `OAuthStateManager` (`auth.py`) e `_resolve_redirect_uri` (`backend/app/routers/google_health.py`), além de escape seguro via `safe_json_for_script`.
+   - Detecção explícita de *Zero Consent* (`MISSING_PERMISSIONS`) e verificação de vínculo de perfil via `get_identity()` (`users.getIdentity` -> `ACCOUNT_NOT_LINKED`) no callback OAuth (`google_health_oauth_callback`), além de consistência no roteador `backend/app/routers/profile.py` e no script `integrations/google/scripts/auth_google_health.py`.
+4. **Fase 4 (`08b2082`) — Webhooks em Lote, Intervalos Civis, `Authorization` Simétrico e IAM de Subscribers:**
+   - Suporte a lotes coalescidos de 1 a 99 notificações (`normalize_webhook_payloads`, `extract_notification_events`) e intervalos em tempo civil/físico (`_format_civil_datetime_dict`, `iter_interval_dates`) em `src/longevidade/integrations/google_health/webhooks.py`.
+   - Reconciliação em janela mínima para operações `DELETE` (`_process_webhook_sync`) e comparação simétrica em tempo constante em `_verify_webhook_authorization` (`GOOGLE_HEALTH_ENDPOINT_AUTH`) em `backend/app/routers/google_health.py`.
+   - Separação de credenciais IAM `https://www.googleapis.com/auth/cloud-platform` (`_resolve_cloud_platform_token`, `_cloud_auth_kwargs`) para operações em `projects/*/subscribers/*` em `client.py`.
+5. **Fase 5 — Semântica de Proveniência no Frontend, UX de Erros OAuth e Documentação:**
+   - Normalização de variantes de fonte da API (`GoogleHealthAPI`, `google_health_api`, `GoogleHealth_v4`) para `"Google Health"` via `normalizeProviderLabel` (`frontend/src/lib/dataSemantics.ts`).
+   - Validação de `event.origin === window.location.origin` no receptor `postMessage`, orientação acionável para `ACCOUNT_NOT_LINKED` (link direto para `https://fitbit.google.com/auth/signup`) e `MISSING_PERMISSIONS`, além de exibição do escopo opcional de Nutrição & Hidratação em `frontend/src/components/GoogleHealthAuthModal.tsx`.

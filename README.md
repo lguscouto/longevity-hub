@@ -27,11 +27,11 @@ Para entrada manual, leitura local de PDF ou imagem, instalação do OCR, resumo
 ## 🌟 Funcionalidades Principais
 
 - **Google Health API v4 & Google OAuth 2.0:**
-  - Migração completa para a Google Health API oficial (`health.googleapis.com/v4`).
-  - Suporte nativo a **Consentimento Parcial (*Partial Consent*)**: a aplicação opera normalmente mesmo que o usuário autorize apenas subconjuntos de permissões (ex.: Atividade e Sono, sem Métricas Vitais).
-  - Registry centralizado de Data Types com operações (`list`, `rollup`, `dailyRollup`, `reconcile`) e isolamento de recursos de *roadmap*.
-  - Renovação resiliente de credenciais com *exponential backoff* e *jitter* contra erros transitórios (HTTP 429 e 5xx).
-  - Persistência auditável de estado incremental (`google_health_sync_state`) e camada de dados brutos (`health_data_points`).
+  - Integração canônica com a [Google Health API v4](https://developers.google.com/health/reference/rest) em `health.googleapis.com/v4`, utilizando filtros AIP-160 e janelamento automático em até 90 dias para `dailyRollUp`.
+  - Deduplicação multi-fonte via `dailyRollUp` / `rollUp` / `reconcile`, além de suporte completo às estruturas aninhadas de `DataPoint` v4 para atividade, sono, vitais e composição corporal.
+  - Suporte nativo a **Consentimento Parcial (*Partial Consent*)**, proteção contra *Zero Consent* (`MISSING_PERMISSIONS`), checagem de vínculo via `users.getIdentity` (`ACCOUNT_NOT_LINKED`) e `redirect_uri` dinâmico compatível com proxies ([Guia OAuth 2.0](https://developers.google.com/health/guides/oauth)).
+  - Infraestrutura de [Webhooks Google Health](https://developers.google.com/health/guides/webhooks) para lotes de 1 a 99 notificações coalescidas, reconciliação de eventos `DELETE` em janela mínima, assinatura ECDSA P-256 (Tink), verificação simétrica `GOOGLE_HEALTH_ENDPOINT_AUTH` e separação de credenciais IAM `cloud-platform` para `projects/*/subscribers/*`.
+  - Registry centralizado de Data Types (`daily-respiratory-rate`, `respiratory-rate-sleep-summary`, vitais e *roadmap* isolado), renovação resiliente com *exponential backoff* + *jitter* (HTTP 429 e 5xx), estado incremental (`google_health_sync_state`), camada raw idempotente (`health_data_points`) e proveniência por métrica (`daily_metric_quality`).
 - **Dashboard de Métricas Diárias & Readiness:** Sincronização automatizada de Passos, Sono (Fases Profundo, Leve, REM), HRV, FC de Repouso (RHR), SpO2, Frequência Respiratória, VO2 Max, Peso e Pressão Arterial.
 - **Orientação Diária & Bateria Corporal (Energy Bank):** Motores determinísticos com travas de segurança *fail-closed* contra falta de dados ou cobertura parcial de recuperação/atividade.
 - **Idade Biológica Fenotípica (PhenoAge & KDM):** Calculadoras auditáveis baseadas em painéis clínicos sanguíneos (Morgan Levine PhenoAge e Klemera-Doubal KDM Age) com validação e histórico evolutivo.
