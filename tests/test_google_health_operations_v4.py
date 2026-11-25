@@ -7,7 +7,7 @@ Cobre:
 - dailyRollUp (POST JSON, range civilTime, windowSizeDays, dataSourceFamily e parsing)
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 import pytest
 
@@ -225,3 +225,121 @@ def test_daily_rollup_response(client_instance: GoogleHealthClient):
         assert err is None
         assert len(aggs) == 1
         assert aggs[0]["steps"]["count"] == 8200
+
+
+def test_list_and_reconcile_clamp_max_page_size_for_sleep_and_exercise(client_instance: GoogleHealthClient):
+    """Sleep e exercise devem limitar pageSize para no máximo 25 conforme especificação v4."""
+    with patch.object(client_instance, "_get_json", return_value=({"dataPoints": []}, None)) as mock_get:
+        points, err = client_instance.fetch_data_points("sleep", page_size=1000)
+        assert err is None
+        assert points == []
+        _, params_sleep = mock_get.call_args[0]
+        assert params_sleep["pageSize"] == 25
+
+    with patch.object(client_instance, "_get_json", return_value=({"reconciledDataPoints": []}, None)) as mock_reconcile:
+        points, err = client_instance.reconcile("exercise", page_size=500)
+        assert err is None
+        assert points == []
+        _, params_ex = mock_reconcile.call_args[0]
+        assert params_ex["pageSize"] == 25
+
+
+def test_rollup_fractional_duration_and_pagination(client_instance: GoogleHealthClient):
+    """rollUp deve aceitar durações fracionárias >= 1s (ex: 3.5s), rejeitar < 1s e paginar nextPageToken."""
+    aggs_bad, err_bad = client_instance.roll_up("steps", window_size="0.5s")
+    assert aggs_bad == []
+    assert "pelo menos 1s" in err_bad
+
+    p1 = {"rollupDataPoints": [{"steps": {"countSum": "100"}}], "nextPageToken": "tok_r2"}
+    p2 = {"rollupDataPoints": [{"steps": {"countSum": "200"}}]}
+
+    with patch.object(client_instance, "_post_json", side_effect=[(p1, None), (p2, None)]) as mock_post:
+        aggs, err = client_instance.roll_up("steps", window_size="3.5s", page_size=500)
+        assert err is None
+        assert len(aggs) == 2
+        assert mock_post.call_count == 2
+        assert mock_post.call_args_list[0][0][1]["windowSize"] == "3.5s"
+        assert mock_post.call_args_list[0][0][1]["pageSize"] == 500
+        assert "pageToken" not in mock_post.call_args_list[0][0][1]
+        assert mock_post.call_args_list[1][0][1]["pageToken"] == "tok_r2"
+
+
+def test_rollup_and_daily_rollup_chunking_14d_and_90d(client_instance: GoogleHealthClient):
+    """rollUp e dailyRollUp devem fatiar janelas > 14d (HR/total-calories) e > 90d (steps) e paginar."""
+    st = datetime(2026, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+    et_30d = st + timedelta(days=30)
+
+    # 30 dias em heart-rate -> 3 janelas (14d + 14d + 2d)
+    with patch.object(
+        client_instance,
+        "_post_json",
+        side_effect=[
+            ({"rollupDataPoints": [{"id": "c1"}]}, None),
+            ({"rollupDataPoints": [{"id": "c2"}]}, None),
+            ({"rollupDataPoints": [{"id": "c3"}]}, None),
+        ],
+    ) as mock_post_hr:
+        aggs, err = client_instance.roll_up("heart-rate", start_time=st, end_time=et_30d, window_size="3600s")
+        assert err is None
+        assert [a["id"] for a in aggs] == ["c1", "c2", "c3"]
+        assert mock_post_hr.call_count == 3
+        assert mock_post_hr.call_args_list[0][0][1]["range"] == {
+            "startTime": "2026-01-01T00:00:00Z",
+            "endTime": "2026-01-15T00:00:00Z",
+        }
+        assert mock_post_hr.call_args_list[2][0][1]["range"] == {
+            "startTime": "2026-01-29T00:00:00Z",
+            "endTime": "2026-01-31T00:00:00Z",
+        }
+
+    # 200 dias em steps dailyRollUp -> 3 janelas (90d + 90d + 20d) com pageToken em uma delas
+    et_200d = st + timedelta(days=200)
+    with patch.object(
+        client_instance,
+        "_post_json",
+        side_effect=[
+            ({"rollupDataPoints": [{"d": 1}], "nextPageToken": "p2"}, None),
+            ({"rollupDataPoints": [{"d": 2}]}, None),
+            ({"rollupDataPoints": [{"d": 3}]}, None),
+            ({"rollupDataPoints": [{"d": 4}]}, None),
+        ],
+    ) as mock_post_steps:
+        aggs, err = client_instance.daily_roll_up(
+            "steps",
+            start_time=st,
+            end_time=et_200d,
+            page_size=200,
+        )
+        assert err is None
+        assert [a["d"] for a in aggs] == [1, 2, 3, 4]
+        assert mock_post_steps.call_count == 4
+        # pageSize clampado para máximo 90 em steps
+        assert mock_post_steps.call_args_list[0][0][1]["pageSize"] == 90
+        assert mock_post_steps.call_args_list[1][0][1]["pageToken"] == "p2"
+
+
+def test_daily_rollup_civil_alignment_and_14d_page_size_clamp(client_instance: GoogleHealthClient):
+    """align_to_civil_days alinha range à meia-noite civil e limita pageSize para tipos 14d."""
+    st = datetime(2026, 9, 1, 14, 25, 10, tzinfo=timezone.utc)
+    et = datetime(2026, 9, 1, 20, 15, 0, tzinfo=timezone.utc)
+
+    with patch.object(client_instance, "_post_json", return_value=({"rollupDataPoints": []}, None)) as mock_post:
+        aggs, err = client_instance.daily_roll_up(
+            "total-calories",
+            start_time=st,
+            end_time=et,
+            page_size=50,
+            align_to_civil_days=True,
+        )
+        assert err is None
+        assert aggs == []
+        _, body = mock_post.call_args[0]
+        assert body["pageSize"] == 14
+        assert body["range"]["start"] == {
+            "date": {"year": 2026, "month": 9, "day": 1},
+            "time": {"hours": 0, "minutes": 0, "seconds": 0, "nanos": 0},
+        }
+        assert body["range"]["end"] == {
+            "date": {"year": 2026, "month": 9, "day": 2},
+            "time": {"hours": 0, "minutes": 0, "seconds": 0, "nanos": 0},
+        }

@@ -36,6 +36,12 @@ SYSTEM_EVENTS: Set[str] = {
     "user-revoked-access",
 }
 
+ROLLUP_14D_DATA_TYPES: Set[str] = {
+    "calories-in-heart-rate-zone",
+    "heart-rate",
+    "active-minutes",
+    "total-calories",
+}
 
 
 @dataclass(frozen=True)
@@ -57,6 +63,10 @@ class DataTypeConfig:
     normalizer: Optional[str] = None
     enabled: Optional[bool] = None
     status: str = "stable"
+    time_model: str = "interval"
+    max_page_size: int = 1000
+    max_rollup_days: Optional[int] = None
+    max_daily_rollup_page_size: Optional[int] = None
 
     def __post_init__(self):
         if self.official_name is None:
@@ -72,6 +82,22 @@ class DataTypeConfig:
         if self.provider == "health_connect" and self.status == "stable":
             object.__setattr__(self, "status", "health_connect_only")
 
+        ops = self.supported_operations if self.supported_operations is not None else self.operations
+        has_rollup = any(op in ("rollUp", "dailyRollUp") for op in ops)
+        has_daily_rollup = "dailyRollUp" in ops
+        if self.max_rollup_days is None and has_rollup:
+            object.__setattr__(
+                self,
+                "max_rollup_days",
+                14 if self.data_type in ROLLUP_14D_DATA_TYPES else 90,
+            )
+        if self.max_daily_rollup_page_size is None and has_daily_rollup:
+            object.__setattr__(
+                self,
+                "max_daily_rollup_page_size",
+                14 if self.data_type in ROLLUP_14D_DATA_TYPES else 90,
+            )
+
 
 # Registry com mapeamento completo e verificado de data types
 DATA_TYPES: Dict[str, DataTypeConfig] = {
@@ -86,6 +112,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="count",
         metric_fields=["steps"],
         description="Passos diários e intradiários.",
+        time_model="interval",
     ),
     "active-energy-burned": DataTypeConfig(
         data_type="active-energy-burned",
@@ -97,6 +124,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="kilocalories",
         metric_fields=["calories"],
         description="Calorias ativas gastas.",
+        time_model="interval",
     ),
     "distance": DataTypeConfig(
         data_type="distance",
@@ -108,6 +136,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="meters",
         metric_fields=[],
         description="Distância percorrida.",
+        time_model="interval",
     ),
     "vo2-max": DataTypeConfig(
         data_type="vo2-max",
@@ -119,6 +148,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="ml/kg/min",
         metric_fields=["vo2_max"],
         description="Capacidade cardiorrespiratória máxima.",
+        time_model="sample",
     ),
     "active-zone-minutes": DataTypeConfig(
         data_type="active-zone-minutes",
@@ -130,6 +160,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="minutes",
         metric_fields=["active_zone_minutes"],
         description="Minutos em zonas ativas de frequência cardíaca.",
+        time_model="interval",
     ),
     "calories-in-heart-rate-zone": DataTypeConfig(
         data_type="calories-in-heart-rate-zone",
@@ -141,6 +172,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="kilocalories",
         metric_fields=[],
         description="Calorias gastas por zona de intensidade cardíaca.",
+        time_model="rollup_only",
     ),
     "daily-vo2-max": DataTypeConfig(
         data_type="daily-vo2-max",
@@ -152,6 +184,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="ml/kg/min",
         metric_fields=["vo2_max"],
         description="VO2 máximo diário estimado.",
+        time_model="daily",
     ),
     "run-vo2-max": DataTypeConfig(
         data_type="run-vo2-max",
@@ -163,6 +196,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="ml/kg/min",
         metric_fields=["run_vo2_max"],
         description="VO2 máximo aferido em sessões de corrida.",
+        time_model="sample",
     ),
     "exercise": DataTypeConfig(
         data_type="exercise",
@@ -174,17 +208,20 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="session",
         metric_fields=["activity_name", "duration_minutes", "calories"],
         description="Sessões registradas de treino e exercícios.",
+        time_model="session_civil",
+        max_page_size=25,
     ),
     "sedentary-period": DataTypeConfig(
         data_type="sedentary-period",
         filter_name="sedentary_period",
         scope=SCOPE_ACTIVITY,
-        operations=["list"],
+        operations=["list", "reconcile", "rollUp", "dailyRollUp"],
         webhook_supported=True,
         is_active=True,
         unit="minutes",
         metric_fields=["sedentary_minutes"],
         description="Períodos contínuos de sedentarismo e inatividade.",
+        time_model="interval",
     ),
     "time-in-heart-rate-zone": DataTypeConfig(
         data_type="time-in-heart-rate-zone",
@@ -196,6 +233,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="minutes",
         metric_fields=["zone_name", "minutes"],
         description="Tempo acumulado em faixas específicas de frequência cardíaca.",
+        time_model="interval",
     ),
     "active-minutes": DataTypeConfig(
         data_type="active-minutes",
@@ -207,6 +245,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="minutes",
         metric_fields=["active_minutes"],
         description="Minutos ativos em atividades físicas moderadas a vigorosas.",
+        time_model="interval",
     ),
     "total-calories": DataTypeConfig(
         data_type="total-calories",
@@ -218,6 +257,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="kilocalories",
         metric_fields=["total_calories"],
         description="Gasto calórico total diário (basal + ativo).",
+        time_model="rollup_only",
     ),
     "swim-lengths-data": DataTypeConfig(
         data_type="swim-lengths-data",
@@ -229,39 +269,52 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="count",
         metric_fields=["lengths_count", "strokes_count"],
         description="Métricas de natação (voltas e braçadas).",
+        time_model="interval",
     ),
     "ground-contact-time": DataTypeConfig(
         data_type="ground-contact-time",
         filter_name="ground_contact_time",
         scope=SCOPE_ACTIVITY,
-        operations=["list"],
+        operations=[],
+        supported_operations=[],
         webhook_supported=False,
-        is_active=True,
+        is_active=False,
+        enabled=False,
+        status="embedded_in_exercise",
         unit="milliseconds",
         metric_fields=["ground_contact_time_ms"],
-        description="Tempo de contato com o solo durante corrida.",
+        description="Tempo de contato com o solo (subcampo de exercise.metricsSummary.mobilityMetrics, não é endpoint standalone).",
+        time_model="none",
     ),
     "step-cadence": DataTypeConfig(
         data_type="step-cadence",
         filter_name="step_cadence",
         scope=SCOPE_ACTIVITY,
-        operations=["list"],
+        operations=[],
+        supported_operations=[],
         webhook_supported=False,
-        is_active=True,
+        is_active=False,
+        enabled=False,
+        status="embedded_in_exercise",
         unit="steps_per_minute",
         metric_fields=["cadence_spm"],
-        description="Cadência de passos por minuto.",
+        description="Cadência de passos por minuto (subcampo de exercise.metricsSummary.mobilityMetrics, não é endpoint standalone).",
+        time_model="none",
     ),
     "stride-length": DataTypeConfig(
         data_type="stride-length",
         filter_name="stride_length",
         scope=SCOPE_ACTIVITY,
-        operations=["list"],
+        operations=[],
+        supported_operations=[],
         webhook_supported=False,
-        is_active=True,
+        is_active=False,
+        enabled=False,
+        status="embedded_in_exercise",
         unit="meters",
         metric_fields=["stride_length_m"],
-        description="Comprimento médio da passada.",
+        description="Comprimento médio da passada (subcampo de exercise.metricsSummary.mobilityMetrics, não é endpoint standalone).",
+        time_model="none",
     ),
     "activity-level": DataTypeConfig(
         data_type="activity-level",
@@ -273,6 +326,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="level",
         metric_fields=["activity_level"],
         description="Nível de intensidade de atividade (sedentary, lightly_active, moderately_active, very_active).",
+        time_model="interval",
     ),
     "altitude": DataTypeConfig(
         data_type="altitude",
@@ -284,17 +338,19 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="meters",
         metric_fields=["altitude_gain_m"],
         description="Elevação e altitude acumulada em atividades (resolução de 1 minuto).",
+        time_model="interval",
     ),
     "floors": DataTypeConfig(
         data_type="floors",
         filter_name="floors",
         scope=SCOPE_ACTIVITY,
-        operations=["reconcile", "rollUp", "dailyRollUp"],
+        operations=["list", "reconcile", "rollUp", "dailyRollUp"],
         webhook_supported=True,
         is_active=True,
         unit="count",
         metric_fields=["floors"],
         description="Andares e lances de escada subidos.",
+        time_model="interval",
     ),
 
     # ── Métricas Vitais & Fisiológicas ──────────────────────────────────
@@ -308,6 +364,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="bpm",
         metric_fields=["avg_hr_bpm", "max_hr_bpm"],
         description="Frequência cardíaca contínua e intradiária.",
+        time_model="sample",
     ),
     "daily-resting-heart-rate": DataTypeConfig(
         data_type="daily-resting-heart-rate",
@@ -319,6 +376,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="bpm",
         metric_fields=["rhr_bpm"],
         description="Frequência cardíaca de repouso diária oficial.",
+        time_model="daily",
     ),
     "daily-heart-rate-variability": DataTypeConfig(
         data_type="daily-heart-rate-variability",
@@ -330,6 +388,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="rmssd_ms",
         metric_fields=["hrv_ms"],
         description="Variabilidade da frequência cardíaca diária (RMSSD).",
+        time_model="daily",
     ),
     "heart-rate-variability": DataTypeConfig(
         data_type="heart-rate-variability",
@@ -340,7 +399,8 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         is_active=True,
         unit="rmssd_ms",
         metric_fields=["hrv_ms"],
-        description="Variabilidade da frequência cardíaca (alias compatível com endpoint).",
+        description="Variabilidade da frequência cardíaca (amostras).",
+        time_model="sample",
     ),
     "daily-oxygen-saturation": DataTypeConfig(
         data_type="daily-oxygen-saturation",
@@ -352,6 +412,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="percentage",
         metric_fields=["spo2_avg_pct", "spo2_min_pct"],
         description="Saturação diária de oxigênio periférico (SpO2 resumo de sono).",
+        time_model="daily",
     ),
     "oxygen-saturation": DataTypeConfig(
         data_type="oxygen-saturation",
@@ -363,17 +424,22 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="percentage",
         metric_fields=["spo2_avg_pct", "spo2_min_pct"],
         description="Amostras intradiárias de saturação de oxigênio (SpO2).",
+        time_model="sample",
     ),
     "respiratory-rate": DataTypeConfig(
         data_type="respiratory-rate",
         filter_name="respiratory_rate",
         scope=SCOPE_HEALTH_METRICS,
-        operations=["list", "reconcile"],
+        operations=[],
+        supported_operations=[],
         webhook_supported=False,
-        is_active=True,
+        is_active=False,
+        enabled=False,
+        status="unsupported_v4",
         unit="rpm",
         metric_fields=["respiratory_rate_rpm"],
-        description="Frequência respiratória diária e intradiária.",
+        description="Identificador legado inexistente como endpoint standalone na Google Health API v4 (usar daily-respiratory-rate ou respiratory-rate-sleep-summary).",
+        time_model="none",
     ),
     "daily-respiratory-rate": DataTypeConfig(
         data_type="daily-respiratory-rate",
@@ -385,6 +451,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="rpm",
         metric_fields=["respiratory_rate_rpm"],
         description="Taxa respiratória média diária durante o sono.",
+        time_model="daily",
     ),
     "daily-heart-rate-zones": DataTypeConfig(
         data_type="daily-heart-rate-zones",
@@ -396,6 +463,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="minutes",
         metric_fields=["out_of_range_min", "fat_burn_min", "cardio_min", "peak_min"],
         description="Tempo diário em cada zona de frequência cardíaca.",
+        time_model="daily",
     ),
     "daily-sleep-temperature-derivations": DataTypeConfig(
         data_type="daily-sleep-temperature-derivations",
@@ -407,6 +475,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="celsius",
         metric_fields=["temperature_delta_c"],
         description="Derivações de temperatura durante o sono em relação à média basal.",
+        time_model="daily",
     ),
     "core-body-temperature": DataTypeConfig(
         data_type="core-body-temperature",
@@ -418,6 +487,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="celsius",
         metric_fields=["temperature_c"],
         description="Temperatura corporal central aferida.",
+        time_model="sample",
     ),
     "respiratory-rate-sleep-summary": DataTypeConfig(
         data_type="respiratory-rate-sleep-summary",
@@ -429,6 +499,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="rpm",
         metric_fields=["respiratory_rate_rpm"],
         description="Resumo de frequência respiratória durante períodos de sono.",
+        time_model="sample",
     ),
 
     # ── Sono ────────────────────────────────────────────────────────────
@@ -442,6 +513,8 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="minutes",
         metric_fields=["sleep_minutes", "sleep_deep_min", "sleep_light_min", "sleep_rem_min", "sleep_awake_min"],
         description="Sessões e estágios de sono (profundo, REM, leve, acordado).",
+        time_model="sleep_session",
+        max_page_size=25,
     ),
 
     # ── Medições Corporais ──────────────────────────────────────────────
@@ -455,6 +528,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="grams_or_kg",
         metric_fields=["weight_kg", "bmi"],
         description="Peso corporal.",
+        time_model="sample",
     ),
     "body-fat": DataTypeConfig(
         data_type="body-fat",
@@ -466,6 +540,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="percentage",
         metric_fields=["body_fat_pct"],
         description="Percentual de gordura corporal.",
+        time_model="sample",
     ),
     "height": DataTypeConfig(
         data_type="height",
@@ -477,6 +552,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="centimeters_or_meters",
         metric_fields=["height_cm"],
         description="Estatura corporal oficial aferida.",
+        time_model="sample",
     ),
     "blood-glucose": DataTypeConfig(
         data_type="blood-glucose",
@@ -488,6 +564,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="mg/dL_or_mmol/L",
         metric_fields=["glucose_level"],
         description="Glicemia e medições de glicose no sangue.",
+        time_model="sample",
     ),
 
     # ── Nutrição & Hidratação ──────────────────────────────────────────
@@ -499,6 +576,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         webhook_supported=False,
         is_active=True,
         description="Itens alimentares de referência.",
+        time_model="reference",
     ),
     "food-measurement-unit": DataTypeConfig(
         data_type="food-measurement-unit",
@@ -508,6 +586,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         webhook_supported=False,
         is_active=True,
         description="Unidades de medida para alimentos e porções.",
+        time_model="reference",
     ),
     "hydration-log": DataTypeConfig(
         data_type="hydration-log",
@@ -519,6 +598,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="milliliters",
         metric_fields=["volume_ml"],
         description="Registros de consumo de líquidos e hidratação.",
+        time_model="session_civil",
     ),
     "nutrition-log": DataTypeConfig(
         data_type="nutrition-log",
@@ -530,9 +610,10 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="kilocalories",
         metric_fields=["calories", "protein_g", "carbs_g", "fat_g"],
         description="Registros de ingestão nutricional e refeições diárias.",
+        time_model="session_civil",
     ),
 
-    # ── Recursos Opcionais / Opt-In (ECG & IRN) ─────────────────────────
+    # ── Recursos Opcionais / Opt-In (ECG, IRN & Sensores v4beta) ────────
     "electrocardiogram": DataTypeConfig(
         data_type="electrocardiogram",
         filter_name="electrocardiogram",
@@ -546,6 +627,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="microvolts",
         metric_fields=["ecg_voltage", "classification"],
         description="Eletrocardiograma de derivação única (ECG) - Opt-in.",
+        time_model="ecg_session",
     ),
     "irregular-rhythm-notification": DataTypeConfig(
         data_type="irregular-rhythm-notification",
@@ -560,6 +642,22 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="event",
         metric_fields=["event_type", "device_info"],
         description="Notificações passivas de ritmo cardíaco irregular (IRN/AFib) - Opt-in.",
+        time_model="session_civil",
+    ),
+    "skin-temperature-sensors": DataTypeConfig(
+        data_type="skin-temperature-sensors",
+        filter_name="skin_temperature_sensors",
+        scope=SCOPE_HEALTH_METRICS,
+        operations=["list", "reconcile"],
+        webhook_supported=False,
+        is_active=False,
+        is_roadmap=False,
+        status="opt_in",
+        enabled=False,
+        unit="celsius",
+        metric_fields=["skin_temp_sensor_c"],
+        description="Telemetria bruta de sensores de temperatura cutânea (v4beta / Opt-in).",
+        time_model="sample",
     ),
 
     # ── Itens de Roadmap (Não ativados em produção até confirmação oficial) ──
@@ -575,6 +673,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         enabled=False,
         unit="kcal/day",
         description="Taxa metabólica basal (Roadmap Google Health Q4 2026).",
+        time_model="none",
     ),
     "skin-temperature": DataTypeConfig(
         data_type="skin-temperature",
@@ -589,6 +688,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="celsius",
         metric_fields=["skin_temp_c"],
         description="Temperatura da pele granular/variação (Roadmap Google Health Q4 2026).",
+        time_model="none",
     ),
 
     # ── Health Connect (Independente da API REST direta) ────────────────
@@ -605,6 +705,22 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         unit="mmHg",
         metric_fields=["systolic_bp", "diastolic_bp"],
         description="Pressão Arterial suportada via Health Connect (BloodPressureRecord).",
+        time_model="none",
+    ),
+    "basal-energy-burned": DataTypeConfig(
+        data_type="basal-energy-burned",
+        filter_name="basal_energy_burned",
+        scope="android.permission.health.READ_BASAL_METABOLIC_RATE",
+        operations=["read"],
+        webhook_supported=False,
+        is_active=True,
+        is_roadmap=False,
+        provider="health_connect",
+        status="health_connect_only",
+        unit="kilocalories",
+        metric_fields=["basal_calories"],
+        description="Energia basal suportada via Health Connect (BasalMetabolicRateRecord).",
+        time_model="none",
     ),
 }
 
@@ -656,6 +772,34 @@ class GoogleHealthDataTypeRegistry:
         ops = [o.lower() for o in cfg.operations]
         supp_ops = [o.lower() for o in (cfg.supported_operations or [])]
         return op_norm in ops or op_norm in supp_ops
+
+    @staticmethod
+    def get_max_page_size(data_type: str, default: int = 10000) -> int:
+        """Retorna o pageSize máximo suportado pela API v4 para list/reconcile do data type."""
+        cfg = DATA_TYPES.get(data_type)
+        if cfg and cfg.max_page_size:
+            return cfg.max_page_size
+        return default
+
+    @staticmethod
+    def get_max_rollup_days(data_type: str, default: int = 90) -> int:
+        """Retorna o intervalo máximo (em dias) suportado pela API v4 para rollUp/dailyRollUp."""
+        cfg = DATA_TYPES.get(data_type)
+        if cfg and cfg.max_rollup_days is not None:
+            return cfg.max_rollup_days
+        if data_type in ROLLUP_14D_DATA_TYPES:
+            return 14
+        return default
+
+    @staticmethod
+    def get_max_daily_rollup_page_size(data_type: str, default: int = 90) -> int:
+        """Retorna o pageSize máximo suportado pela API v4 para dailyRollUp."""
+        cfg = DATA_TYPES.get(data_type)
+        if cfg and cfg.max_daily_rollup_page_size is not None:
+            return cfg.max_daily_rollup_page_size
+        if data_type in ROLLUP_14D_DATA_TYPES:
+            return 14
+        return default
 
     @staticmethod
     def get_by_status(status: str) -> List[DataTypeConfig]:

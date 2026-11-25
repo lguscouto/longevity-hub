@@ -197,3 +197,48 @@ def test_fetch_data_points_invalid_filter_auto_fallback(tmp_path):
         # Segunda chamada teve o parâmetro filter removido
         assert "filter" not in mock_get.call_args_list[1][0][1]
 
+
+def test_server_filter_session_sample_ecg_and_daily_validation():
+    """Valida filtros AIP-160 de Session (civil_start_time), Sample, ECG (>= only) e is_point_in_interval Daily*."""
+    tz_br = timezone(timedelta(hours=-3))
+    st_br = datetime(2026, 9, 1, 7, 30, 0, tzinfo=tz_br)
+    et_br = datetime(2026, 9, 2, 21, 0, 0, tzinfo=tz_br)
+
+    # Session civil_start_time não deve incluir sufixo Z nem offset e preserva hora civil
+    for session_dt in ("exercise", "hydration-log", "nutrition-log", "irregular-rhythm-notification"):
+        fname = session_dt.replace("-", "_")
+        assert build_server_filter(st_br, et_br, data_type=session_dt) == (
+            f'{fname}.interval.civil_start_time >= "2026-09-01T07:30:00" '
+            f'AND {fname}.interval.civil_start_time < "2026-09-02T21:00:00"'
+        )
+
+    # Sample physical_time para blood-glucose, height e skin-temperature-sensors
+    st_utc = datetime(2026, 9, 1, 10, 0, 0, tzinfo=timezone.utc)
+    et_utc = datetime(2026, 9, 2, 10, 0, 0, tzinfo=timezone.utc)
+    for sample_dt in ("blood-glucose", "height", "skin-temperature-sensors"):
+        fname = sample_dt.replace("-", "_")
+        assert build_server_filter(st_utc, et_utc, data_type=sample_dt) == (
+            f'{fname}.sample_time.physical_time >= "2026-09-01T10:00:00Z" '
+            f'AND {fname}.sample_time.physical_time < "2026-09-02T10:00:00Z"'
+        )
+
+    # Electrocardiogram aceita apenas start_time >= (sem < end_time)
+    assert build_server_filter(st_utc, et_utc, data_type="electrocardiogram") == (
+        'electrocardiogram.interval.start_time >= "2026-09-01T10:00:00Z"'
+    )
+    assert build_server_filter(end_time=et_utc, data_type="electrocardiogram") is None
+    assert is_point_in_interval(
+        {"electrocardiogram": {"interval": {"startTime": "2026-09-02T11:00:00Z"}}},
+        st_utc,
+        et_utc,
+        field_key="electrocardiogram",
+    ) is False
+
+    # Daily* points com date {year, month, day} em camelCase
+    d_st = datetime(2026, 9, 1, 0, 0, 0, tzinfo=timezone.utc)
+    d_et = datetime(2026, 9, 3, 0, 0, 0, tzinfo=timezone.utc)
+    pt_in = {"dailyRestingHeartRate": {"date": {"year": 2026, "month": 9, "day": 1}, "beatsPerMinute": "58"}}
+    pt_out = {"dailyRestingHeartRate": {"date": {"year": 2026, "month": 9, "day": 3}, "beatsPerMinute": "60"}}
+    assert is_point_in_interval(pt_in, d_st, d_et, field_key="daily-resting-heart-rate") is True
+    assert is_point_in_interval(pt_out, d_st, d_et, field_key="daily-resting-heart-rate") is False
+

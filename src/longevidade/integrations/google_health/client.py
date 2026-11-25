@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import random
+import re
 import time as pytime
 import keyring
 from dataclasses import dataclass, field
@@ -157,6 +158,13 @@ def format_rfc3339_utc(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def format_civil_iso8601(dt: datetime) -> str:
+    """Formata datetime civil ISO 8601 sem sufixo Z nem offset (YYYY-MM-DDTHH:MM:SS)."""
+    if dt.microsecond > 0:
+        return dt.strftime("%Y-%m-%dT%H:%M:%S.%f")
+    return dt.strftime("%Y-%m-%dT%H:%M:%S")
+
+
 DAILY_DATA_TYPES = {
     "daily-resting-heart-rate",
     "daily_resting_heart_rate",
@@ -194,11 +202,56 @@ SAMPLE_DATA_TYPES = {
     "vo2_max",
     "run-vo2-max",
     "run_vo2_max",
+    "blood-glucose",
+    "blood_glucose",
+    "height",
+    "skin-temperature-sensors",
+    "skin_temperature_sensors",
 }
 
 SLEEP_DATA_TYPES = {
     "sleep",
 }
+
+SESSION_CIVIL_DATA_TYPES = {
+    "exercise",
+    "hydration-log",
+    "hydration_log",
+    "nutrition-log",
+    "nutrition_log",
+    "irregular-rhythm-notification",
+    "irregular_rhythm_notification",
+}
+
+ECG_DATA_TYPES = {
+    "electrocardiogram",
+}
+
+
+def _data_type_to_camel_key(field_key: str) -> str:
+    """Converte identificador kebab/snake_case (ex.: daily-resting-heart-rate) para camelCase JSON v4."""
+    if "-" not in field_key and "_" not in field_key:
+        return field_key
+    parts = [p for p in re.split(r"[-_]+", field_key) if p]
+    if not parts:
+        return field_key
+    return parts[0].lower() + "".join(p[:1].upper() + p[1:].lower() for p in parts[1:])
+
+
+def _extract_data_obj(pt: Dict[str, Any], field_key: Optional[str] = None) -> Dict[str, Any]:
+    """Localiza o subobjeto tipado de um DataPoint aceitando chaves kebab, snake e camelCase."""
+    if not field_key or not isinstance(pt, dict):
+        return {}
+    candidates = (
+        field_key,
+        field_key.replace("-", "_"),
+        _data_type_to_camel_key(field_key),
+    )
+    for key in candidates:
+        val = pt.get(key)
+        if isinstance(val, dict):
+            return val
+    return {}
 
 
 def build_server_filter(
@@ -213,11 +266,15 @@ def build_server_filter(
     - Sessões de Sono (sleep):
       filtra exclusivamente por physical end_time UTC: sleep.interval.end_time >= "..." AND sleep.interval.end_time < "..."
       (A API rejeita sleep.interval.start_time com INVALID_DATA_POINT_FILTER)
+    - Eletrocardiograma (electrocardiogram):
+      suporta apenas comparação >= em electrocardiogram.interval.start_time (limite superior aplicado client-side)
+    - Sessões com início civil (exercise, hydration-log, nutrition-log, irregular-rhythm-notification):
+      filtra por civil_start_time ISO 8601 local sem sufixo Z: {dataType}.interval.civil_start_time
     - Tipos Daily (ex: daily-resting-heart-rate, daily-heart-rate-variability, daily-oxygen-saturation):
       filtra por data civil YYYY-MM-DD: {dataType}.date >= "YYYY-MM-DD" AND {dataType}.date < "YYYY-MM-DD"
-    - Tipos Sample / Instantâneo (ex: heart-rate, heart-rate-variability, weight, body-fat, oxygen-saturation):
+    - Tipos Sample / Instantâneo (ex: heart-rate, weight, body-fat, blood-glucose, height, skin-temperature-sensors):
       filtra por physical_time UTC: {dataType}.sample_time.physical_time >= "..." AND {dataType}.sample_time.physical_time < "..."
-    - Tipos Interval / Sessão (ex: steps, active-energy-burned, distance, exercise):
+    - Tipos Interval (ex: steps, active-energy-burned, distance):
       filtra por start_time UTC: {dataType}.interval.start_time >= "..." AND {dataType}.interval.start_time < "..."
     - Compatibilidade: se data_type for None, utiliza a expressão genérica start_time / end_time.
     """
@@ -235,6 +292,10 @@ def build_server_filter(
             field_path = "sleep.interval.end_time"
             st_val = format_rfc3339_utc(start_time) if start_time else None
             et_val = format_rfc3339_utc(end_time) if end_time else None
+        elif clean_type in ECG_DATA_TYPES or clean_type.replace("_", "-") in ECG_DATA_TYPES:
+            if start_time is not None:
+                return f'electrocardiogram.interval.start_time >= "{format_rfc3339_utc(start_time)}"'
+            return None
         elif (
             clean_type in DAILY_DATA_TYPES
             or clean_type.replace("_", "-") in DAILY_DATA_TYPES
@@ -248,6 +309,10 @@ def build_server_filter(
             field_path = f"{filter_name}.sample_time.physical_time"
             st_val = format_rfc3339_utc(start_time) if start_time else None
             et_val = format_rfc3339_utc(end_time) if end_time else None
+        elif clean_type in SESSION_CIVIL_DATA_TYPES or clean_type.replace("_", "-") in SESSION_CIVIL_DATA_TYPES:
+            field_path = f"{filter_name}.interval.civil_start_time"
+            st_val = format_civil_iso8601(start_time) if start_time else None
+            et_val = format_civil_iso8601(end_time) if end_time else None
         else:
             field_path = f"{filter_name}.interval.start_time"
             st_val = format_rfc3339_utc(start_time) if start_time else None
@@ -276,11 +341,7 @@ def parse_point_timestamp_utc(pt: Dict[str, Any], field_key: Optional[str] = Non
     Preserva nanos/microssegundos e suporta physicalTime, startTime, endTime, recordedAt e civilTime.
     Para registros de sono (sleep), prioriza endTime como referência temporal canônica.
     """
-    data_obj = {}
-    if field_key:
-        val = pt.get(field_key) or pt.get(field_key.replace("-", "_"))
-        if isinstance(val, dict):
-            data_obj = val
+    data_obj = _extract_data_obj(pt, field_key)
 
     sample_time = data_obj.get("sampleTime") or pt.get("sampleTime") or {}
     interval = data_obj.get("interval") or pt.get("interval") or {}
@@ -348,14 +409,40 @@ def is_point_in_interval(
     field_key: Optional[str] = None,
 ) -> bool:
     """
-    Validação defensiva client-side usando precisão total (UTC).
-    start_time <= timestamp < end_time (ou < end_time conforme especificação).
+    Validação defensiva client-side usando precisão total (UTC) ou data civil para tipos Daily*.
+    start_time <= timestamp < end_time.
     """
     if start_time is None and end_time is None:
         return True
 
     pt_dt = parse_point_timestamp_utc(pt, field_key=field_key)
     if pt_dt is None:
+        data_obj = _extract_data_obj(pt, field_key)
+        date_obj = data_obj.get("date") if isinstance(data_obj.get("date"), dict) else pt.get("date")
+        if isinstance(date_obj, dict) and all(k in date_obj for k in ("year", "month", "day")):
+            try:
+                pt_date = date(int(date_obj["year"]), int(date_obj["month"]), int(date_obj["day"]))
+            except (TypeError, ValueError):
+                return True
+            st_utc = (
+                (start_time if start_time.tzinfo else start_time.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+                if start_time is not None
+                else None
+            )
+            et_utc = (
+                (end_time if end_time.tzinfo else end_time.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+                if end_time is not None
+                else None
+            )
+            if st_utc is not None and pt_date < st_utc.date():
+                return False
+            if et_utc is not None:
+                if st_utc is not None and st_utc.date() == et_utc.date():
+                    if pt_date > st_utc.date():
+                        return False
+                elif pt_date >= et_utc.date():
+                    return False
+            return True
         return True  # Não rejeita se timestamp não puder ser determinado
 
     if start_time is not None:
@@ -1186,6 +1273,48 @@ class GoogleHealthClient:
 
     build_server_filter = staticmethod(build_server_filter)
 
+    @staticmethod
+    def _civil_datetime_dict(dt: datetime) -> Dict[str, Any]:
+        """Serializa datetime para o objeto CivilDateTime esperado por dailyRollUp."""
+        return {
+            "date": {"year": dt.year, "month": dt.month, "day": dt.day},
+            "time": {
+                "hours": dt.hour,
+                "minutes": dt.minute,
+                "seconds": dt.second,
+                "nanos": dt.microsecond * 1000,
+            },
+        }
+
+    def _post_rollup_paginated(
+        self,
+        url: str,
+        base_body: Dict[str, Any],
+    ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+        """Executa POST paginado via nextPageToken para endpoints :rollUp e :dailyRollUp."""
+        collected: List[Dict[str, Any]] = []
+        next_page_token: Optional[str] = None
+
+        while True:
+            req_body = dict(base_body)
+            if next_page_token:
+                req_body["pageToken"] = next_page_token
+
+            data, err = self._post_json(url, req_body)
+            if err:
+                return collected, err
+            if not data:
+                break
+
+            aggs = data.get("rollupDataPoints", []) or data.get("aggregates", []) or data.get("dataPoints", [])
+            collected.extend(aggs)
+
+            next_page_token = data.get("nextPageToken")
+            if not next_page_token:
+                break
+
+        return collected, None
+
     def fetch_data_points(
         self,
         data_type: str,
@@ -1196,7 +1325,9 @@ class GoogleHealthClient:
     ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
         """Busca dataPoints com paginação transparente, filtro server-side e validação defensiva."""
         url = f"{GOOGLE_HEALTH_BASE_URL}/users/me/dataTypes/{data_type}/dataPoints"
-        params: Dict[str, Any] = {"pageSize": page_size}
+        max_page_size = GoogleHealthDataTypeRegistry.get_max_page_size(data_type, default=10000)
+        effective_page_size = max(1, min(int(page_size), max_page_size))
+        params: Dict[str, Any] = {"pageSize": effective_page_size}
 
         try:
             server_filter = build_server_filter(start_time, end_time, data_type=data_type)
@@ -1266,7 +1397,9 @@ class GoogleHealthClient:
         Suporta filtro temporal server-side e dataSourceFamily opcional.
         """
         url = f"{GOOGLE_HEALTH_BASE_URL}/users/me/dataTypes/{data_type}/dataPoints:reconcile"
-        params: Dict[str, Any] = {"pageSize": page_size}
+        max_page_size = GoogleHealthDataTypeRegistry.get_max_page_size(data_type, default=10000)
+        effective_page_size = max(1, min(int(page_size), max_page_size))
+        params: Dict[str, Any] = {"pageSize": effective_page_size}
 
         try:
             server_filter = build_server_filter(start_time, end_time, data_type=data_type)
@@ -1323,52 +1456,64 @@ class GoogleHealthClient:
         end_time: Optional[datetime] = None,
         window_size: str = "3600s",
         data_source_family: Optional[str] = None,
+        page_size: Optional[int] = None,
     ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
         """
         Busca agregados/roll-up de dados da Google Health API via POST JSON (P1.2).
-        
-        Corpo JSON oficial:
-        {
-          "range": {"startTime": "...", "endTime": "..."},
-          "windowSize": "3600s",
-          "dataSourceFamily": "..." (opcional)
-        }
+        Suporta duração Protobuf fracionária (ex: '3.5s'), paginação nextPageToken e chunking 14d/90d.
         """
         url = f"{GOOGLE_HEALTH_BASE_URL}/users/me/dataTypes/{data_type}/dataPoints:rollUp"
 
-        if not window_size or not window_size.endswith("s") or not window_size[:-1].isdigit():
+        if not window_size or not re.fullmatch(r"\d+(?:\.\d{1,9})?s", str(window_size)):
             return [], f"windowSize inválido: {window_size}. Deve ser formato em segundos (ex: '3600s')"
-        if int(window_size[:-1]) < 1:
+        if float(str(window_size)[:-1]) < 1.0:
             return [], "windowSize deve ser de pelo menos 1s"
 
-        body: Dict[str, Any] = {
-            "windowSize": window_size,
-        }
+        windows: List[Tuple[Optional[datetime], Optional[datetime]]]
+        if start_time is not None and end_time is not None:
+            st_utc = (start_time if start_time.tzinfo else start_time.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+            et_utc = (end_time if end_time.tzinfo else end_time.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+            if st_utc >= et_utc:
+                return [], "start_time deve ser estritamente anterior a end_time"
+            max_days = GoogleHealthDataTypeRegistry.get_max_rollup_days(data_type, default=90)
+            max_span = timedelta(days=max_days)
+            if (et_utc - st_utc) > max_span:
+                windows = []
+                cur = st_utc
+                while cur < et_utc:
+                    nxt = min(cur + max_span, et_utc)
+                    windows.append((cur, nxt))
+                    cur = nxt
+            else:
+                windows = [(start_time, end_time)]
+        else:
+            windows = [(start_time, end_time)]
 
-        if start_time is not None or end_time is not None:
-            if start_time is not None and end_time is not None:
-                st_utc = start_time if start_time.tzinfo else start_time.replace(tzinfo=timezone.utc)
-                et_utc = end_time if end_time.tzinfo else end_time.replace(tzinfo=timezone.utc)
-                if st_utc >= et_utc:
-                    return [], "start_time deve ser estritamente anterior a end_time"
-            range_dict: Dict[str, Any] = {}
-            if start_time is not None:
-                range_dict["startTime"] = format_rfc3339_utc(start_time)
-            if end_time is not None:
-                range_dict["endTime"] = format_rfc3339_utc(end_time)
-            body["range"] = range_dict
+        effective_page_size = max(1, min(int(page_size), 10000)) if page_size is not None else None
+        all_aggs: List[Dict[str, Any]] = []
 
-        if data_source_family:
-            body["dataSourceFamily"] = data_source_family
+        for win_st, win_et in windows:
+            body: Dict[str, Any] = {
+                "windowSize": window_size,
+            }
+            if win_st is not None or win_et is not None:
+                range_dict: Dict[str, Any] = {}
+                if win_st is not None:
+                    range_dict["startTime"] = format_rfc3339_utc(win_st)
+                if win_et is not None:
+                    range_dict["endTime"] = format_rfc3339_utc(win_et)
+                body["range"] = range_dict
+            if effective_page_size is not None:
+                body["pageSize"] = effective_page_size
+            if data_source_family:
+                body["dataSourceFamily"] = data_source_family
 
-        data, err = self._post_json(url, body)
-        if err:
-            return [], err
-        if not data:
-            return [], None
+            chunk_aggs, err = self._post_rollup_paginated(url, body)
+            all_aggs.extend(chunk_aggs)
+            if err:
+                return all_aggs, err
 
-        aggs = data.get("rollupDataPoints", []) or data.get("aggregates", []) or data.get("dataPoints", [])
-        return aggs, None
+        return all_aggs, None
 
     def daily_roll_up(
         self,
@@ -1377,68 +1522,87 @@ class GoogleHealthClient:
         end_time: Optional[datetime] = None,
         window_size_days: int = 1,
         data_source_family: Optional[str] = None,
+        page_size: Optional[int] = None,
+        align_to_civil_days: bool = False,
     ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
         """
         Busca roll-up diário para métricas agregadas da Google Health API via POST JSON (P1.3).
-        Preserva a semântica de tempo civil (civilTime).
-        
-        Corpo JSON oficial:
-        {
-          "range": {
-            "start": {"date": {"year": Y, "month": M, "day": D}, "time": {...}},
-            "end": {"date": {"year": Y, "month": M, "day": D}, "time": {...}}
-          },
-          "windowSizeDays": 1,
-          "dataSourceFamily": "..." (opcional)
-        }
+        Preserva a semântica de tempo civil (civilTime), paginação nextPageToken e chunking 14d/90d.
         """
         url = f"{GOOGLE_HEALTH_BASE_URL}/users/me/dataTypes/{data_type}/dataPoints:dailyRollUp"
 
-        body: Dict[str, Any] = {
-            "windowSizeDays": window_size_days,
-        }
+        if window_size_days < 1:
+            return [], "windowSizeDays deve ser de pelo menos 1 dia"
 
-        if start_time is not None or end_time is not None:
-            if start_time is not None and end_time is not None:
-                st_utc = start_time if start_time.tzinfo else start_time.replace(tzinfo=timezone.utc)
-                et_utc = end_time if end_time.tzinfo else end_time.replace(tzinfo=timezone.utc)
-                if st_utc >= et_utc:
-                    return [], "start_time deve ser estritamente anterior a end_time"
+        if start_time is not None and end_time is not None:
+            st_utc = (start_time if start_time.tzinfo else start_time.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+            et_utc = (end_time if end_time.tzinfo else end_time.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+            if st_utc >= et_utc:
+                return [], "start_time deve ser estritamente anterior a end_time"
 
-            range_dict: Dict[str, Any] = {}
-            if start_time is not None:
-                range_dict["start"] = {
-                    "date": {"year": start_time.year, "month": start_time.month, "day": start_time.day},
-                    "time": {
-                        "hours": start_time.hour,
-                        "minutes": start_time.minute,
-                        "seconds": start_time.second,
-                        "nanos": start_time.microsecond * 1000,
-                    },
-                }
-            if end_time is not None:
-                range_dict["end"] = {
-                    "date": {"year": end_time.year, "month": end_time.month, "day": end_time.day},
-                    "time": {
-                        "hours": end_time.hour,
-                        "minutes": end_time.minute,
-                        "seconds": end_time.second,
-                        "nanos": end_time.microsecond * 1000,
-                    },
-                }
-            body["range"] = range_dict
+        st_eff = start_time
+        et_eff = end_time
+        if align_to_civil_days:
+            if st_eff is not None:
+                st_eff = datetime.combine(st_eff.date(), time.min, tzinfo=st_eff.tzinfo)
+            if et_eff is not None:
+                has_subday = (et_eff.hour, et_eff.minute, et_eff.second, et_eff.microsecond) != (0, 0, 0, 0)
+                if has_subday or (st_eff is not None and et_eff.date() <= st_eff.date()):
+                    et_eff = datetime.combine(et_eff.date() + timedelta(days=1), time.min, tzinfo=et_eff.tzinfo)
 
-        if data_source_family:
-            body["dataSourceFamily"] = data_source_family
+        windows: List[Tuple[Optional[datetime], Optional[datetime]]]
+        if st_eff is not None and et_eff is not None:
+            st_eff_utc = (st_eff if st_eff.tzinfo else st_eff.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+            et_eff_utc = (et_eff if et_eff.tzinfo else et_eff.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+            max_days = GoogleHealthDataTypeRegistry.get_max_rollup_days(data_type, default=90)
+            if (et_eff_utc - st_eff_utc) > timedelta(days=max_days):
+                step_days = max(window_size_days, (max_days // window_size_days) * window_size_days)
+                step_delta = timedelta(days=step_days)
+                windows = []
+                cur = st_eff
+                while True:
+                    cur_utc = (cur if cur.tzinfo else cur.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+                    if cur_utc >= et_eff_utc:
+                        break
+                    nxt = cur + step_delta
+                    nxt_utc = (nxt if nxt.tzinfo else nxt.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+                    win_end = et_eff if nxt_utc > et_eff_utc else nxt
+                    windows.append((cur, win_end))
+                    cur = win_end
+            else:
+                windows = [(st_eff, et_eff)]
+        else:
+            windows = [(st_eff, et_eff)]
 
-        data, err = self._post_json(url, body)
-        if err:
-            return [], err
-        if not data:
-            return [], None
+        effective_page_size: Optional[int] = None
+        if page_size is not None:
+            max_daily_ps = GoogleHealthDataTypeRegistry.get_max_daily_rollup_page_size(data_type, default=90)
+            effective_page_size = max(1, min(int(page_size), max_daily_ps))
 
-        aggs = data.get("rollupDataPoints", []) or data.get("aggregates", []) or data.get("dataPoints", [])
-        return aggs, None
+        all_aggs: List[Dict[str, Any]] = []
+
+        for win_st, win_et in windows:
+            body: Dict[str, Any] = {
+                "windowSizeDays": window_size_days,
+            }
+            if win_st is not None or win_et is not None:
+                range_dict: Dict[str, Any] = {}
+                if win_st is not None:
+                    range_dict["start"] = self._civil_datetime_dict(win_st)
+                if win_et is not None:
+                    range_dict["end"] = self._civil_datetime_dict(win_et)
+                body["range"] = range_dict
+            if effective_page_size is not None:
+                body["pageSize"] = effective_page_size
+            if data_source_family:
+                body["dataSourceFamily"] = data_source_family
+
+            chunk_aggs, err = self._post_rollup_paginated(url, body)
+            all_aggs.extend(chunk_aggs)
+            if err:
+                return all_aggs, err
+
+        return all_aggs, None
 
     def fetch_daily_metrics_summary(
         self,

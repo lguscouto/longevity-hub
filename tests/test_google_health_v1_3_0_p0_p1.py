@@ -137,9 +137,6 @@ def test_registry_new_data_types_present():
         "active-minutes",
         "total-calories",
         "swim-lengths-data",
-        "ground-contact-time",
-        "step-cadence",
-        "stride-length",
     ]
     for dt in expected_types:
         cfg = GoogleHealthDataTypeRegistry.get(dt)
@@ -147,6 +144,58 @@ def test_registry_new_data_types_present():
         assert cfg.filter_name == dt.replace("-", "_")
         assert cfg.provider == "google_health"
         assert cfg.is_active is True
+
+    # Subcampos de exercise.metricsSummary.mobilityMetrics e identificador legado não-standalone na API v4
+    for embedded_dt in ("ground-contact-time", "step-cadence", "stride-length"):
+        cfg = GoogleHealthDataTypeRegistry.get(embedded_dt)
+        assert cfg is not None, f"Tipo {embedded_dt} ausente no registry"
+        assert cfg.status == "embedded_in_exercise"
+        assert cfg.is_active is False
+        assert cfg.enabled is False
+        assert cfg.supported_operations == []
+
+    rr_legacy = GoogleHealthDataTypeRegistry.get("respiratory-rate")
+    assert rr_legacy is not None
+    assert rr_legacy.status == "unsupported_v4"
+    assert rr_legacy.is_active is False
+    assert rr_legacy.enabled is False
+
+
+def test_registry_v4_limits_and_operations_alignment():
+    """Valida ajustes oficiais de operações, pageSize máximo e limites de janela de rollup v4."""
+    assert GoogleHealthDataTypeRegistry.supports_operation("sedentary-period", "list") is True
+    assert GoogleHealthDataTypeRegistry.supports_operation("sedentary-period", "reconcile") is True
+    assert GoogleHealthDataTypeRegistry.supports_operation("sedentary-period", "rollUp") is True
+    assert GoogleHealthDataTypeRegistry.supports_operation("sedentary-period", "dailyRollUp") is True
+
+    assert GoogleHealthDataTypeRegistry.supports_operation("floors", "list") is True
+    assert GoogleHealthDataTypeRegistry.supports_operation("floors", "reconcile") is True
+    assert GoogleHealthDataTypeRegistry.supports_operation("floors", "rollUp") is True
+    assert GoogleHealthDataTypeRegistry.supports_operation("floors", "dailyRollUp") is True
+
+    skin_sensors = GoogleHealthDataTypeRegistry.get("skin-temperature-sensors")
+    assert skin_sensors is not None
+    assert skin_sensors.status == "opt_in"
+    assert skin_sensors.is_active is False
+    assert skin_sensors.webhook_supported is False
+    assert skin_sensors.time_model == "sample"
+
+    basal_hc = GoogleHealthDataTypeRegistry.get("basal-energy-burned")
+    assert basal_hc is not None
+    assert basal_hc.provider == "health_connect"
+    assert basal_hc.status == "health_connect_only"
+
+    assert GoogleHealthDataTypeRegistry.get_max_page_size("sleep") == 25
+    assert GoogleHealthDataTypeRegistry.get_max_page_size("exercise") == 25
+    assert GoogleHealthDataTypeRegistry.get_max_page_size("steps") == 1000
+
+    for dt_14d in ("heart-rate", "active-minutes", "calories-in-heart-rate-zone", "total-calories"):
+        assert GoogleHealthDataTypeRegistry.get_max_rollup_days(dt_14d) == 14
+        assert GoogleHealthDataTypeRegistry.get_max_daily_rollup_page_size(dt_14d) == 14
+
+    for dt_90d in ("steps", "distance", "sedentary-period", "floors", "active-energy-burned"):
+        assert GoogleHealthDataTypeRegistry.get_max_rollup_days(dt_90d) == 90
+        assert GoogleHealthDataTypeRegistry.get_max_daily_rollup_page_size(dt_90d) == 90
 
 
 def test_registry_ecg_and_irn_opt_in():
