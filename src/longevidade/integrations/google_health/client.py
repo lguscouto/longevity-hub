@@ -1035,15 +1035,57 @@ class GoogleHealthClient:
 
         return None, "Limite de tentativas excedido na Google Health API ao obter identidade."
 
+    def _resolve_cloud_platform_token(self, explicit_token: Optional[str] = None) -> Optional[str]:
+        """Resolve token OAuth com escopo cloud-platform para gerenciar projects/*/subscribers/*."""
+        if explicit_token and str(explicit_token).strip():
+            return str(explicit_token).strip()
+
+        env_token = os.environ.get("GOOGLE_HEALTH_CLOUD_TOKEN")
+        if env_token and env_token.strip():
+            return env_token.strip()
+
+        sa_path = os.environ.get("GOOGLE_HEALTH_SERVICE_ACCOUNT_FILE") or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+        if sa_path and Path(sa_path).is_file():
+            try:
+                from google.oauth2 import service_account  # type: ignore
+                from google.auth.transport.requests import Request as GoogleAuthRequest  # type: ignore
+
+                sa_creds = service_account.Credentials.from_service_account_file(
+                    sa_path,
+                    scopes=["https://www.googleapis.com/auth/cloud-platform"],
+                )
+                sa_creds.refresh(GoogleAuthRequest())
+                if sa_creds.token:
+                    return str(sa_creds.token)
+            except Exception as exc:
+                logger.warning("Falha ao obter token cloud-platform da service account: %s", exc)
+
+        return None
+
+    @staticmethod
+    def _format_403_error(url: str, err_body: str) -> str:
+        """Formata erro 403 diferenciando MISSING_OAUTH_SCOPE e IAM de subscribers."""
+        if "MISSING_OAUTH_SCOPE" in err_body or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in err_body:
+            return f"HTTP 403 MISSING_OAUTH_SCOPE: {err_body}"
+        if "/projects/" in url and "/subscribers" in url:
+            return (
+                "HTTP 403 PERMISSION_DENIED (Operações de subscriber exigem escopo "
+                "https://www.googleapis.com/auth/cloud-platform e permissões IAM health.subscribers.*): "
+                f"{err_body}"
+            )
+        return f"HTTP 403 (Permissão negada / Escopo não autorizado): {err_body}"
+
     def _get_json(
         self,
         url: str,
         params: Optional[Dict[str, Any]] = None,
         max_retries: int = 3,
         base_delay: float = 1.0,
+        auth_token: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Executa requisição GET autenticada com retry exponencial, jitter e renovação de token."""
-        if not self.credentials or not self.credentials.access_token:
+        token = auth_token or (self.credentials.access_token if self.credentials else None)
+        if not token:
             return None, "Não autenticado no Google Health."
 
         full_url = url
@@ -1054,7 +1096,7 @@ class GoogleHealthClient:
             req = Request(
                 full_url,
                 headers={
-                    "Authorization": f"Bearer {self.credentials.access_token}",
+                    "Authorization": f"Bearer {token}",
                     "Accept": "application/json",
                 },
                 method="GET",
@@ -1064,15 +1106,14 @@ class GoogleHealthClient:
                 with _get_urlopen()(req, timeout=20) as resp:
                     return json.loads(resp.read().decode("utf-8")), None
             except HTTPError as err:
-                if err.code == 401 and self.credentials and self.credentials.refresh_token:
+                if err.code == 401 and auth_token is None and self.credentials and self.credentials.refresh_token:
                     ref_ok, _ = self.refresh_access_token()
-                    if ref_ok:
+                    if ref_ok and self.credentials and self.credentials.access_token:
+                        token = self.credentials.access_token
                         continue
                 if err.code == 403:
                     err_body = err.read().decode("utf-8", errors="ignore")
-                    if "MISSING_OAUTH_SCOPE" in err_body or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in err_body:
-                        return None, f"HTTP 403 MISSING_OAUTH_SCOPE: {err_body}"
-                    return None, f"HTTP 403 (Permissão negada / Escopo não autorizado): {err_body}"
+                    return None, self._format_403_error(url, err_body)
                 if err.code in (429, 500, 502, 503, 504) and attempt < max_retries:
                     jitter = random.uniform(0.1, 0.4)
                     sleep_time = (base_delay * (2 ** attempt)) + jitter
@@ -1097,9 +1138,11 @@ class GoogleHealthClient:
         payload: Dict[str, Any],
         max_retries: int = 3,
         base_delay: float = 1.0,
+        auth_token: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Executa requisição POST JSON autenticada com retry exponencial, jitter e renovação de token."""
-        if not self.credentials or not self.credentials.access_token:
+        token = auth_token or (self.credentials.access_token if self.credentials else None)
+        if not token:
             return None, "Não autenticado no Google Health."
 
         post_data = json.dumps(payload).encode("utf-8")
@@ -1109,7 +1152,7 @@ class GoogleHealthClient:
                 url,
                 data=post_data,
                 headers={
-                    "Authorization": f"Bearer {self.credentials.access_token}",
+                    "Authorization": f"Bearer {token}",
                     "Content-Type": "application/json",
                     "Accept": "application/json",
                 },
@@ -1121,15 +1164,14 @@ class GoogleHealthClient:
                     raw = resp.read().decode("utf-8")
                     return json.loads(raw) if raw else {}, None
             except HTTPError as err:
-                if err.code == 401 and self.credentials and self.credentials.refresh_token:
+                if err.code == 401 and auth_token is None and self.credentials and self.credentials.refresh_token:
                     ref_ok, _ = self.refresh_access_token()
-                    if ref_ok:
+                    if ref_ok and self.credentials and self.credentials.access_token:
+                        token = self.credentials.access_token
                         continue
                 if err.code == 403:
                     err_body = err.read().decode("utf-8", errors="ignore")
-                    if "MISSING_OAUTH_SCOPE" in err_body or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in err_body:
-                        return None, f"HTTP 403 MISSING_OAUTH_SCOPE: {err_body}"
-                    return None, f"HTTP 403 (Permissão negada / Escopo não autorizado): {err_body}"
+                    return None, self._format_403_error(url, err_body)
                 if err.code in (429, 500, 502, 503, 504) and attempt < max_retries:
                     jitter = random.uniform(0.1, 0.4)
                     sleep_time = (base_delay * (2 ** attempt)) + jitter
@@ -1155,9 +1197,11 @@ class GoogleHealthClient:
         params: Optional[Dict[str, Any]] = None,
         max_retries: int = 3,
         base_delay: float = 1.0,
+        auth_token: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Executa requisição PATCH JSON autenticada."""
-        if not self.credentials or not self.credentials.access_token:
+        token = auth_token or (self.credentials.access_token if self.credentials else None)
+        if not token:
             return None, "Não autenticado no Google Health."
 
         full_url = url
@@ -1171,7 +1215,7 @@ class GoogleHealthClient:
                 full_url,
                 data=post_data,
                 headers={
-                    "Authorization": f"Bearer {self.credentials.access_token}",
+                    "Authorization": f"Bearer {token}",
                     "Content-Type": "application/json",
                     "Accept": "application/json",
                 },
@@ -1182,15 +1226,14 @@ class GoogleHealthClient:
                     raw = resp.read().decode("utf-8")
                     return json.loads(raw) if raw else {}, None
             except HTTPError as err:
-                if err.code == 401 and self.credentials and self.credentials.refresh_token:
+                if err.code == 401 and auth_token is None and self.credentials and self.credentials.refresh_token:
                     ref_ok, _ = self.refresh_access_token()
-                    if ref_ok:
+                    if ref_ok and self.credentials and self.credentials.access_token:
+                        token = self.credentials.access_token
                         continue
                 if err.code == 403:
                     err_body = err.read().decode("utf-8", errors="ignore")
-                    if "MISSING_OAUTH_SCOPE" in err_body or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in err_body:
-                        return None, f"HTTP 403 MISSING_OAUTH_SCOPE: {err_body}"
-                    return None, f"HTTP 403 (Permissão negada / Escopo não autorizado): {err_body}"
+                    return None, self._format_403_error(url, err_body)
                 if err.code in (429, 500, 502, 503, 504) and attempt < max_retries:
                     jitter = random.uniform(0.1, 0.4)
                     sleep_time = (base_delay * (2 ** attempt)) + jitter
@@ -1212,9 +1255,11 @@ class GoogleHealthClient:
         params: Optional[Dict[str, Any]] = None,
         max_retries: int = 3,
         base_delay: float = 1.0,
+        auth_token: Optional[str] = None,
     ) -> Tuple[bool, Optional[str]]:
         """Executa requisição DELETE autenticada."""
-        if not self.credentials or not self.credentials.access_token:
+        token = auth_token or (self.credentials.access_token if self.credentials else None)
+        if not token:
             return False, "Não autenticado no Google Health."
 
         full_url = url
@@ -1225,7 +1270,7 @@ class GoogleHealthClient:
             req = Request(
                 full_url,
                 headers={
-                    "Authorization": f"Bearer {self.credentials.access_token}",
+                    "Authorization": f"Bearer {token}",
                     "Accept": "application/json",
                 },
                 method="DELETE",
@@ -1234,15 +1279,14 @@ class GoogleHealthClient:
                 with _get_urlopen()(req, timeout=20) as resp:
                     return True, None
             except HTTPError as err:
-                if err.code == 401 and self.credentials and self.credentials.refresh_token:
+                if err.code == 401 and auth_token is None and self.credentials and self.credentials.refresh_token:
                     ref_ok, _ = self.refresh_access_token()
-                    if ref_ok:
+                    if ref_ok and self.credentials and self.credentials.access_token:
+                        token = self.credentials.access_token
                         continue
                 if err.code == 403:
                     err_body = err.read().decode("utf-8", errors="ignore")
-                    if "MISSING_OAUTH_SCOPE" in err_body or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in err_body:
-                        return False, f"HTTP 403 MISSING_OAUTH_SCOPE: {err_body}"
-                    return False, f"HTTP 403 (Permissão negada / Escopo não autorizado): {err_body}"
+                    return False, self._format_403_error(url, err_body)
                 if err.code in (429, 500, 502, 503, 504) and attempt < max_retries:
                     jitter = random.uniform(0.1, 0.4)
                     sleep_time = (base_delay * (2 ** attempt)) + jitter
@@ -1294,6 +1338,11 @@ class GoogleHealthClient:
         proj, _ = self._resolve_project_number(project_id=project_id)
         return proj or "default-project"
 
+    def _cloud_auth_kwargs(self, cloud_token: Optional[str] = None) -> Dict[str, Any]:
+        """Retorna {'auth_token': token} somente quando houver token cloud-platform resolvido."""
+        resolved = self._resolve_cloud_platform_token(cloud_token)
+        return {"auth_token": resolved} if resolved else {}
+
     # ── Subscriber Lifecycle (P1.5) ─────────────────────────────────────
     def create_subscriber(
         self,
@@ -1305,6 +1354,7 @@ class GoogleHealthClient:
         subscription_create_policy: str = "AUTOMATIC",
         data_types: Optional[List[str]] = None,
         subscriber_configs: Optional[List[Dict[str, Any]]] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """
         Cria um recurso subscriber (projects/{project_number}/subscribers/{subscriber}) na Google Health API v4.
@@ -1352,32 +1402,34 @@ class GoogleHealthClient:
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers"
         params = {"subscriberId": subscriber_id}
         full_url = f"{url}?{urlencode(params, quote_via=quote)}"
-        return self._post_json(full_url, payload)
+        return self._post_json(full_url, payload, **self._cloud_auth_kwargs(cloud_token))
 
     def get_subscriber(
         self,
         subscriber_id: str = "longevidade-subscriber",
         project_number: Optional[str] = None,
         project_id: Optional[str] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Recupera metadados de um subscriber existente."""
         proj, err = self._resolve_project_number(project_number, project_id)
         if err:
             return None, err
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers/{subscriber_id}"
-        return self._get_json(url)
+        return self._get_json(url, **self._cloud_auth_kwargs(cloud_token))
 
     def list_subscribers(
         self,
         project_number: Optional[str] = None,
         project_id: Optional[str] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
         """Lista os subscribers do projeto Google Cloud."""
         proj, err = self._resolve_project_number(project_number, project_id)
         if err:
             return None, err
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers"
-        data, err = self._get_json(url)
+        data, err = self._get_json(url, **self._cloud_auth_kwargs(cloud_token))
         if err:
             return None, err
         return data.get("subscribers", []) if isinstance(data, dict) else [], None
@@ -1393,8 +1445,9 @@ class GoogleHealthClient:
         data_types: Optional[List[str]] = None,
         subscriber_configs: Optional[List[Dict[str, Any]]] = None,
         update_mask: Optional[str] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-        """Atualiza a configuração de um subscriber existente (PATCH)."""
+        """Atualiza a configuração de um subscriber existente (PATCH com updateMask automático)."""
         proj, err = self._resolve_project_number(project_number, project_id)
         if err:
             return None, err
@@ -1421,22 +1474,31 @@ class GoogleHealthClient:
             else:
                 payload["endpointAuthorization"] = {"secret": str(endpoint_auth)}
 
+        effective_mask = update_mask
+        if effective_mask is None and payload:
+            mask_fields = [f for f in ("endpointUri", "subscriberConfigs", "endpointAuthorization") if f in payload]
+            if mask_fields:
+                effective_mask = ",".join(mask_fields)
+
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers/{subscriber_id}"
-        params = {"updateMask": update_mask} if update_mask else None
-        return self._patch_json(url, payload, params=params)
+        params = {"updateMask": effective_mask} if effective_mask else None
+        return self._patch_json(url, payload, params=params, **self._cloud_auth_kwargs(cloud_token))
+
+    patch_subscriber = update_subscriber
 
     def delete_subscriber(
         self,
         subscriber_id: str = "longevidade-subscriber",
         project_number: Optional[str] = None,
         project_id: Optional[str] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[bool, Optional[str]]:
         """Remove um subscriber cadastrado."""
         proj, err = self._resolve_project_number(project_number, project_id)
         if err:
             return False, err
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers/{subscriber_id}"
-        return self._delete(url)
+        return self._delete(url, **self._cloud_auth_kwargs(cloud_token))
 
     # ── Subscription Lifecycle (P1.5) ───────────────────────────────────
     def create_subscription(
@@ -1447,6 +1509,7 @@ class GoogleHealthClient:
         subscriber_id: str = "longevidade-subscriber",
         project_number: Optional[str] = None,
         project_id: Optional[str] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """
         Cria manualmente uma subscription para um usuário específico (MANUAL subscriptions).
@@ -1491,20 +1554,21 @@ class GoogleHealthClient:
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers/{subscriber_id}/subscriptions"
         params = {"subscriptionId": subscription_id}
         full_url = f"{url}?{urlencode(params, quote_via=quote)}"
-        return self._post_json(full_url, payload)
+        return self._post_json(full_url, payload, **self._cloud_auth_kwargs(cloud_token))
 
     def list_subscriptions(
         self,
         subscriber_id: str = "longevidade-subscriber",
         project_number: Optional[str] = None,
         project_id: Optional[str] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
         """Lista as subscriptions vinculadas a um subscriber."""
         proj, err = self._resolve_project_number(project_number, project_id)
         if err:
             return None, err
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers/{subscriber_id}/subscriptions"
-        data, err = self._get_json(url)
+        data, err = self._get_json(url, **self._cloud_auth_kwargs(cloud_token))
         if err:
             return None, err
         return data.get("subscriptions", []) if isinstance(data, dict) else [], None
@@ -1515,13 +1579,14 @@ class GoogleHealthClient:
         subscriber_id: str = "longevidade-subscriber",
         project_number: Optional[str] = None,
         project_id: Optional[str] = None,
+        cloud_token: Optional[str] = None,
     ) -> Tuple[bool, Optional[str]]:
         """Remove uma subscription específica."""
         proj, err = self._resolve_project_number(project_number, project_id)
         if err:
             return False, err
         url = f"{GOOGLE_HEALTH_BASE_URL}/projects/{proj}/subscribers/{subscriber_id}/subscriptions/{subscription_id}"
-        return self._delete(url)
+        return self._delete(url, **self._cloud_auth_kwargs(cloud_token))
 
     build_server_filter = staticmethod(build_server_filter)
 

@@ -378,3 +378,200 @@ def test_webhook_system_event_user_revoked_access(client: TestClient, webhook_au
             assert updated_creds is not None
             assert updated_creds.reauthentication_required is True
             assert "user-revoked-access" in (updated_creds.last_error or "")
+
+
+def test_webhook_authorization_symmetric_bearer_and_basic(client: TestClient, monkeypatch):
+    """Valida comparação simétrica quando GOOGLE_HEALTH_ENDPOINT_AUTH inclui Bearer, segredo puro ou Basic."""
+    monkeypatch.delenv("GOOGLE_HEALTH_WEBHOOK_SECRET", raising=False)
+
+    # 1. Configurado com prefixo Bearer e recebido com Bearer
+    monkeypatch.setenv("GOOGLE_HEALTH_ENDPOINT_AUTH", "Bearer tok-123")
+    resp1 = client.post(
+        "/api/google-health/webhook",
+        headers={"Authorization": "Bearer tok-123"},
+        json={"type": "verification"},
+    )
+    assert resp1.status_code == 200
+
+    # 2. Configurado sem prefixo e recebido com Bearer
+    monkeypatch.setenv("GOOGLE_HEALTH_ENDPOINT_AUTH", "tok-123")
+    resp2 = client.post(
+        "/api/google-health/webhook",
+        headers={"Authorization": "Bearer tok-123"},
+        json={"type": "notification", "data": {"dataType": "steps"}},
+    )
+    assert resp2.status_code == 204
+
+    # 3. Basic auth exato
+    monkeypatch.setenv("GOOGLE_HEALTH_ENDPOINT_AUTH", "Basic YWRtaW46c2VjcmV0")
+    resp3 = client.post(
+        "/api/google-health/webhook",
+        headers={"Authorization": "Basic YWRtaW46c2VjcmV0"},
+        json={"type": "notification", "data": {"dataType": "steps"}},
+    )
+    assert resp3.status_code == 204
+
+    # 4. Incorreto -> 401
+    resp_bad = client.post(
+        "/api/google-health/webhook",
+        headers={"Authorization": "Bearer errado"},
+        json={"type": "notification", "data": {"dataType": "steps"}},
+    )
+    assert resp_bad.status_code == 401
+
+
+def test_webhook_parses_official_nested_intervals_civil_and_physical(client: TestClient, webhook_auth, tmp_path: Path):
+    """Intervalos oficiais aninhados (civilIso8601TimeInterval e civilDateTimeInterval sem physicalTimeInterval)."""
+    from datetime import date, timedelta
+
+    token_file = tmp_path / "token_nested.json"
+    GoogleHealthCredentials(access_token="valid_access_token").save_to_file(token_file)
+
+    target_dt = date.today() - timedelta(days=5)
+    next_dt = target_dt + timedelta(days=1)
+
+    payload = [
+        {
+            "data": {
+                "version": "1",
+                "healthUserId": "u-nested",
+                "operation": "UPSERT",
+                "dataType": "steps",
+                "intervals": [
+                    {
+                        "civilDateTimeInterval": {
+                            "startDateTime": {
+                                "date": {"year": target_dt.year, "month": target_dt.month, "day": target_dt.day},
+                                "time": {"hours": 0, "minutes": 0},
+                            },
+                            "endDateTime": {
+                                "date": {"year": next_dt.year, "month": next_dt.month, "day": next_dt.day},
+                                "time": {"hours": 0, "minutes": 0},
+                            },
+                        },
+                    }
+                ],
+            }
+        }
+    ]
+
+    with patch("backend.app.routers.google_health.get_default_token_path", return_value=token_file):
+        with patch("backend.app.routers.google_health.sync_google_health_api", return_value={"status": "SUCESSO"}) as mock_sync:
+            resp = client.post("/api/google-health/webhook", json=payload)
+            assert resp.status_code == 204
+            mock_sync.assert_called_once()
+            assert mock_sync.call_args[1]["selected_types"] == ["steps"]
+            assert mock_sync.call_args[1]["days"] >= 6
+
+
+def test_webhook_coalesces_batch_per_user_single_background_sync(client: TestClient, webhook_auth, tmp_path: Path):
+    """Lote de múltiplas notificações do mesmo healthUserId deve disparar apenas 1 sync com tipos deduplicados."""
+    token_file = tmp_path / "token_coalesce.json"
+    GoogleHealthCredentials(access_token="valid_access_token", health_user_id="user-coalesce-1").save_to_file(token_file)
+
+    batch = [
+        {
+            "data": {
+                "healthUserId": "user-coalesce-1",
+                "operation": "UPSERT",
+                "dataType": "steps",
+                "intervals": [{"civilIso8601TimeInterval": {"startTime": "2026-11-24T00:00:00", "endTime": "2026-11-25T00:00:00"}}],
+            }
+        },
+        {
+            "data": {
+                "healthUserId": "user-coalesce-1",
+                "operation": "UPSERT",
+                "dataType": "sleep",
+                "intervals": [{"physicalTimeInterval": {"startTime": "2026-11-23T23:00:00Z", "endTime": "2026-11-24T07:00:00Z"}}],
+            }
+        },
+        {
+            "data": {
+                "healthUserId": "user-coalesce-1",
+                "operation": "UPSERT",
+                "dataType": "weight",
+            }
+        },
+        {
+            "data": {
+                "healthUserId": "user-coalesce-1",
+                "operation": "UPSERT",
+                "dataType": "heart-rate",
+            }
+        },
+        {
+            "data": {
+                "healthUserId": "user-coalesce-1",
+                "operation": "UPSERT",
+                "dataType": "steps",
+            }
+        },
+    ]
+
+    with patch("backend.app.routers.google_health.get_default_token_path", return_value=token_file):
+        with patch("backend.app.routers.google_health.sync_google_health_api", return_value={"status": "SUCESSO"}) as mock_sync:
+            resp = client.post("/api/google-health/webhook", json=batch)
+            assert resp.status_code == 204
+            assert mock_sync.call_count == 1
+            selected = mock_sync.call_args[1]["selected_types"]
+            assert selected == ["steps", "sleep", "weight", "heart-rate", "daily-resting-heart-rate"]
+
+
+def test_webhook_delete_operation_reconciles_and_removes_raw_record(client: TestClient, webhook_auth, tmp_path: Path):
+    """Operação DELETE deve remover o ponto raw pelo recordId e disparar reconciliação."""
+    from longevidade.db.repository import LongevityRepository
+    from longevidade.db.schema import initialize_db
+
+    token_file = tmp_path / "token_del.json"
+    GoogleHealthCredentials(access_token="valid_access_token", health_user_id="u1").save_to_file(token_file)
+
+    db_path = tmp_path / "webhook_del.sqlite3"
+    initialize_db(db_path)
+    repo = LongevityRepository(db_path)
+    repo.insert_health_data_points([
+        {
+            "id": "users/u1/dataTypes/sleep/dataPoints/9875412",
+            "provider": "google_health",
+            "data_type": "sleep",
+            "source": "GoogleHealthAPI",
+            "start_time": "2026-08-12T22:00:00Z",
+            "end_time": "2026-08-13T06:00:00Z",
+            "recorded_at": "2026-08-13T06:00:00Z",
+            "value": 480.0,
+            "unit": "minutes",
+            "raw_json": "{}",
+        }
+    ])
+
+    payload = [
+        {
+            "data": {
+                "version": "1",
+                "healthUserId": "u1",
+                "operation": "DELETE",
+                "dataType": "sleep",
+                "recordId": "9875412",
+                "intervals": [
+                    {
+                        "physicalTimeInterval": {
+                            "startTime": "2026-08-12T22:00:00Z",
+                            "endTime": "2026-08-13T06:00:00Z",
+                        }
+                    }
+                ],
+            }
+        }
+    ]
+
+    with patch("backend.app.routers.google_health.get_default_token_path", return_value=token_file):
+        with patch("backend.app.routers.google_health.get_db_path", return_value=db_path):
+            with patch("backend.app.routers.google_health.sync_google_health_api", return_value={"status": "SUCESSO"}) as mock_sync:
+                resp = client.post("/api/google-health/webhook", json=payload)
+                assert resp.status_code == 204
+                mock_sync.assert_called_once()
+                assert mock_sync.call_args[1]["selected_types"] == ["sleep"]
+
+    with repo._get_connection() as conn:
+        cnt = conn.execute("SELECT COUNT(*) FROM health_data_points WHERE id LIKE '%9875412';").fetchone()[0]
+    assert cnt == 0

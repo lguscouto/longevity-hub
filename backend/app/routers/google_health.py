@@ -48,6 +48,7 @@ from longevidade.integrations.google_health.auth import (
 from longevidade.integrations.google_health.registry import GoogleHealthDataTypeRegistry
 from longevidade.integrations.google_health.webhooks import (
     extract_notification_events,
+    iter_interval_dates,
     normalize_webhook_payloads,
 )
 from longevidade.integrations.google_health.webhooks_signature import signature_verifier
@@ -581,37 +582,30 @@ def sync_google_health(req: GoogleHealthSyncRequest = GoogleHealthSyncRequest())
     }
 
 
-class WebhookInterval(BaseModel):
-    startTime: Optional[str] = None
-    endTime: Optional[str] = None
-
-
-class WebhookNotificationData(BaseModel):
-    healthUserId: Optional[str] = None
-    operation: Optional[str] = None
-    dataType: Optional[str] = None
-    intervals: Optional[List[WebhookInterval]] = None
-
-
-class GoogleHealthWebhookPayload(BaseModel):
-    type: Optional[str] = "notification"
-    data: Optional[WebhookNotificationData] = None
-
-    # Compatibilidade com payloads diretos / simplificados
-    collectionType: Optional[str] = None
-    dataType: Optional[str] = None
-    date: Optional[str] = None
-    ownerId: Optional[str] = None
-    subscriptionId: Optional[str] = None
-    notificationType: Optional[str] = None
+def _verify_webhook_authorization(authorization_header: Optional[str], expected_secret: str) -> bool:
+    """Valida header Authorization em tempo constante (match exato ou normalizado para Bearer)."""
+    if not authorization_header:
+        return False
+    raw_auth = authorization_header.strip()
+    raw_expected = expected_secret.strip()
+    if not raw_auth or not raw_expected:
+        return False
+    if secrets.compare_digest(raw_auth, raw_expected):
+        return True
+    norm_auth = raw_auth[7:].strip() if raw_auth.lower().startswith("bearer ") else raw_auth
+    norm_expected = raw_expected[7:].strip() if raw_expected.lower().startswith("bearer ") else raw_expected
+    return bool(norm_auth and norm_expected and secrets.compare_digest(norm_auth, norm_expected))
 
 
 def _process_webhook_sync(
     data_type: Optional[str] = None,
     date_str: Optional[str] = None,
     health_user_id: Optional[str] = None,
+    data_types: Optional[List[str]] = None,
+    earliest_date_str: Optional[str] = None,
+    deleted_events: Optional[List[Dict[str, Any]]] = None,
 ) -> None:
-    """Tarefa em background para executar sincronização idempotente após recebimento do webhook."""
+    """Tarefa em background para executar sincronização coalescida e reconciliação de deleções."""
     token_path = get_default_token_path()
     client = GoogleHealthClient(token_path=token_path)
     if not client.is_authenticated():
@@ -646,9 +640,11 @@ def _process_webhook_sync(
         "heart_rate_variability": ["daily-heart-rate-variability", "heart-rate-variability"],
         "heart-rate-variability": ["heart-rate-variability"],
         "daily-heart-rate-variability": ["daily-heart-rate-variability"],
-        "respiratory-rate": ["respiratory-rate"],
+        "respiratory-rate": ["daily-respiratory-rate", "respiratory-rate-sleep-summary"],
         "daily-respiratory-rate": ["daily-respiratory-rate"],
         "daily-heart-rate-zones": ["daily-heart-rate-zones"],
+        "daily-sleep-temperature-derivations": ["daily-sleep-temperature-derivations"],
+        "daily-vo2-max": ["daily-vo2-max"],
         "run-vo2-max": ["run-vo2-max"],
         "active-minutes": ["active-minutes"],
         "active-zone-minutes": ["active-zone-minutes"],
@@ -667,14 +663,28 @@ def _process_webhook_sync(
         "nutrition": ["nutrition-log"],
     }
 
-    types_to_sync: Optional[List[str]] = None
-    if data_type:
-        types_to_sync = COLLECTION_MAP.get(data_type, [data_type])
+    raw_types: List[str] = []
+    if data_types:
+        for dt in data_types:
+            if dt and dt not in raw_types:
+                raw_types.append(dt)
+    elif data_type:
+        raw_types.append(data_type)
 
+    types_to_sync: Optional[List[str]] = None
+    if raw_types:
+        mapped_types: List[str] = []
+        for dt in raw_types:
+            for resolved_dt in COLLECTION_MAP.get(dt, [dt]):
+                if resolved_dt not in mapped_types:
+                    mapped_types.append(resolved_dt)
+        types_to_sync = mapped_types
+
+    target_date_str = earliest_date_str or date_str
     days = 3
-    if date_str:
+    if target_date_str:
         try:
-            target_date = date.fromisoformat(date_str[:10])
+            target_date = date.fromisoformat(target_date_str[:10])
             diff = (date.today() - target_date).days
             days = max(1, min(diff + 2, 30))
         except Exception:
@@ -687,6 +697,24 @@ def _process_webhook_sync(
         with file_sync_lock(lock_path=db_path.parent / 'sync.lock', timeout_seconds=0.1):
             initialize_db(db_path)
             repo = LongevityRepository(db_path)
+            if deleted_events:
+                with repo._get_connection() as conn:
+                    for del_ev in deleted_events:
+                        rec_id = del_ev.get("recordId")
+                        del_dt = del_ev.get("dataType")
+                        st_iso = del_ev.get("startTime")
+                        et_iso = del_ev.get("endTime")
+                        if rec_id:
+                            conn.execute(
+                                "DELETE FROM health_data_points WHERE provider = 'google_health' AND (id = ? OR id LIKE ?);",
+                                (str(rec_id), f"%/{rec_id}"),
+                            )
+                        elif del_dt and st_iso and et_iso:
+                            conn.execute(
+                                "DELETE FROM health_data_points WHERE provider = 'google_health' AND data_type = ? AND start_time >= ? AND start_time < ?;",
+                                (str(del_dt), str(st_iso), str(et_iso)),
+                            )
+                    conn.commit()
             result = sync_google_health_api(repo=repo, days=days, client=client, selected_types=types_to_sync)
             if result.get("status") == "SUCESSO":
                 return
@@ -713,11 +741,9 @@ async def google_health_webhook(
     - Validação de endpointAuthorization (Header Authorization).
     - Handshake de verificação ({"type": "verification"}).
     - Verificação criptográfica de GOOGLE-HEALTH-API-SIGNATURE (ECDSA P-256 / SHA-256).
-    - Suporte a lotes/batches de eventos e normalização resiliente (P1.3).
+    - Suporte a lotes/batches (1..99) com coalescência por healthUserId e intervalos civis/físicos.
     - Tratamento de operações UPSERT, DELETE, user-deleted e user-revoked-access.
-    - Mapeamento e lookup de healthUserId (P1.4).
     - Resposta imediata HTTP 204 No Content para eventos.
-    - Sincronização assíncrona em background com processamento idempotente.
     """
     raw_body = await request.body()
 
@@ -733,8 +759,7 @@ async def google_health_webhook(
     if expected_secret:
         if not authorization:
             raise HTTPException(status_code=401, detail="Header Authorization ausente.")
-        clean_auth = authorization[7:].strip() if authorization.startswith("Bearer ") else authorization.strip()
-        if not secrets.compare_digest(clean_auth, expected_secret):
+        if not _verify_webhook_authorization(authorization, expected_secret):
             raise HTTPException(status_code=401, detail="Credenciais de Authorization inválidas.")
     elif is_verification:
         raise HTTPException(status_code=401, detail="Segredo de verificação do webhook não configurado.")
@@ -757,8 +782,10 @@ async def google_health_webhook(
     payloads = normalize_webhook_payloads(body_json)
     events = extract_notification_events(payloads)
 
-    # 5. Processamento independente de cada evento no lote com tolerância a falhas parciais
+    # 5. Processamento coalescido por healthUserId no lote HTTP
     token_path = get_default_token_path()
+    batched_by_user: Dict[str, Dict[str, Any]] = {}
+
     for ev in events:
         try:
             op = (ev.operation or "UPSERT").lower()
@@ -770,7 +797,11 @@ async def google_health_webhook(
                 or GoogleHealthDataTypeRegistry.is_system_event(dt)
             )
             if is_system:
-                sys_event_name = ev.operation if (op in ("user-deleted", "user-revoked-access", "revoked") or GoogleHealthDataTypeRegistry.is_system_event(op)) else ev.dataType
+                sys_event_name = (
+                    ev.operation
+                    if (op in ("user-deleted", "user-revoked-access", "revoked") or GoogleHealthDataTypeRegistry.is_system_event(op))
+                    else ev.dataType
+                )
                 logger.warning('Google Health webhook: evento de ciclo de vida recebido.')
                 cl = GoogleHealthClient(token_path=token_path)
                 if cl.credentials:
@@ -780,26 +811,48 @@ async def google_health_webhook(
                         cl.credentials.save_to_file(token_path)
                 continue
 
-            if op == "delete":
-                logger.info('Google Health webhook: notificação de remoção recebida.')
-                continue
-
-            # Eventos de UPSERT ou modificação de dados
-            target_type = ev.dataType
-            date_str = None
-            if ev.intervals and len(ev.intervals) > 0:
-                st = ev.intervals[0].startTime
-                if st and isinstance(st, str) and len(st) >= 10:
-                    date_str = st[:10]
-
-            background_tasks.add_task(
-                _process_webhook_sync,
-                data_type=target_type,
-                date_str=date_str,
-                health_user_id=ev.healthUserId,
+            user_key = ev.healthUserId or "__default__"
+            bucket = batched_by_user.setdefault(
+                user_key,
+                {
+                    "health_user_id": ev.healthUserId,
+                    "data_types": [],
+                    "dates": [],
+                    "deleted_events": [],
+                },
             )
+            if ev.dataType and ev.dataType not in bucket["data_types"]:
+                bucket["data_types"].append(ev.dataType)
+
+            for d_str in iter_interval_dates(ev.intervals):
+                if d_str not in bucket["dates"]:
+                    bucket["dates"].append(d_str)
+
+            if op == "delete":
+                logger.info('Google Health webhook: notificação DELETE recebida; agendando reconciliação.')
+                first_iv = ev.intervals[0] if (ev.intervals and len(ev.intervals) > 0) else None
+                bucket["deleted_events"].append({
+                    "dataType": ev.dataType,
+                    "recordId": ev.recordId,
+                    "startTime": first_iv.startTime if first_iv else None,
+                    "endTime": first_iv.endTime if first_iv else None,
+                })
         except Exception:
             logger.error('Erro isolado ao processar evento de webhook.')
+
+    for bucket in batched_by_user.values():
+        unique_types = bucket["data_types"]
+        single_type = unique_types[0] if len(unique_types) == 1 else None
+        earliest_date = min(bucket["dates"]) if bucket["dates"] else None
+        background_tasks.add_task(
+            _process_webhook_sync,
+            data_type=single_type,
+            date_str=earliest_date,
+            health_user_id=bucket["health_user_id"],
+            data_types=unique_types or None,
+            earliest_date_str=earliest_date,
+            deleted_events=bucket["deleted_events"] or None,
+        )
 
     # 6. Resposta imediata 204 No Content
     return Response(status_code=status.HTTP_204_NO_CONTENT)

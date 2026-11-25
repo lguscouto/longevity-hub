@@ -525,3 +525,44 @@ def test_missing_oauth_scope_aborts_retry(tmp_path: Path):
         assert "MISSING_OAUTH_SCOPE" in str(err)
         # Não deve executar 4 tentativas (3 retries). Deve parar imediatamente no 403!
         assert mock_get_urlopen.return_value.call_count == 1
+
+
+def test_subscriber_uses_cloud_platform_token_without_user_oauth(tmp_path: Path):
+    """Gerenciamento de subscribers usa token IAM cloud-platform mesmo sem OAuth do usuário final e gera updateMask."""
+    gh_client = GoogleHealthClient(credentials=None, token_path=tmp_path / "absent.json")
+    captured_auths = []
+    captured_urls = []
+
+    def fake_urlopen(req, timeout=20):
+        captured_auths.append(req.headers.get("Authorization"))
+        captured_urls.append(req.full_url)
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps({"done": True}).encode("utf-8")
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+        return mock_resp
+
+    env_vars = {
+        "GOOGLE_HEALTH_CLOUD_TOKEN": "ya29.iam-cloud-token",
+        "GOOGLE_HEALTH_PROJECT_NUMBER": "123456",
+    }
+    with patch.dict("os.environ", env_vars, clear=False):
+        with patch("longevidade.integrations.google_health.client._get_urlopen", return_value=fake_urlopen):
+            res_create, err_create = gh_client.create_subscriber(
+                endpoint_uri="https://example.com/webhook",
+                subscriber_id="sub-iam",
+                data_types=["steps"],
+            )
+            assert err_create is None
+            assert res_create == {"done": True}
+
+            res_patch, err_patch = gh_client.patch_subscriber(
+                endpoint_uri="https://example.com/v2/webhook",
+                endpoint_auth="Bearer new-sec",
+                subscriber_id="sub-iam",
+            )
+            assert err_patch is None
+            assert res_patch == {"done": True}
+
+    assert captured_auths == ["Bearer ya29.iam-cloud-token", "Bearer ya29.iam-cloud-token"]
+    assert "updateMask=endpointUri%2CendpointAuthorization" in captured_urls[1]

@@ -9,13 +9,84 @@ Conforme especificação oficial:
 
 from __future__ import annotations
 
+from datetime import date as date_cls
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+
+def _format_civil_datetime_dict(dt_obj: Any) -> Optional[str]:
+    """Converte objeto CivilDateTime ({date: {year, month, day}, time: ...}) para ISO local."""
+    if not isinstance(dt_obj, dict):
+        return None
+    d_info = dt_obj.get("date")
+    if isinstance(d_info, dict) and all(k in d_info for k in ("year", "month", "day")):
+        t_info = dt_obj.get("time") if isinstance(dt_obj.get("time"), dict) else {}
+        return (
+            f"{int(d_info['year']):04d}-{int(d_info['month']):02d}-{int(d_info['day']):02d}"
+            f"T{int(t_info.get('hours', 0)):02d}:{int(t_info.get('minutes', 0)):02d}:{int(t_info.get('seconds', 0)):02d}"
+        )
+    return None
 
 
 class WebhookInterval(BaseModel):
     startTime: Optional[str] = None
     endTime: Optional[str] = None
+    physicalTimeInterval: Optional[Dict[str, Any]] = None
+    civilIso8601TimeInterval: Optional[Dict[str, Any]] = None
+    civilDateTimeInterval: Optional[Dict[str, Any]] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _extract_nested_intervals(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        normalized = dict(data)
+        start_val = normalized.get("startTime")
+        end_val = normalized.get("endTime")
+
+        if not start_val or not end_val:
+            civil_iso = normalized.get("civilIso8601TimeInterval")
+            if isinstance(civil_iso, dict):
+                start_val = start_val or civil_iso.get("startTime")
+                end_val = end_val or civil_iso.get("endTime")
+
+            civil_dt = normalized.get("civilDateTimeInterval")
+            if isinstance(civil_dt, dict):
+                start_val = start_val or _format_civil_datetime_dict(
+                    civil_dt.get("startDateTime") or civil_dt.get("start")
+                )
+                end_val = end_val or _format_civil_datetime_dict(
+                    civil_dt.get("endDateTime") or civil_dt.get("end")
+                )
+
+            phys_iv = normalized.get("physicalTimeInterval")
+            if isinstance(phys_iv, dict):
+                start_val = start_val or phys_iv.get("startTime")
+                end_val = end_val or phys_iv.get("endTime")
+
+        if start_val is not None:
+            normalized["startTime"] = start_val
+        if end_val is not None:
+            normalized["endTime"] = end_val
+        return normalized
+
+
+def iter_interval_dates(intervals: Optional[List[WebhookInterval]]) -> List[str]:
+    """Extrai datas YYYY-MM-DD únicas e válidas de uma lista de WebhookInterval."""
+    dates: List[str] = []
+    if not intervals:
+        return dates
+    for iv in intervals:
+        for raw_ts in (iv.startTime, iv.endTime):
+            if isinstance(raw_ts, str) and len(raw_ts) >= 10:
+                d_candidate = raw_ts[:10]
+                try:
+                    date_cls.fromisoformat(d_candidate)
+                except ValueError:
+                    continue
+                if d_candidate not in dates:
+                    dates.append(d_candidate)
+    return dates
 
 
 class WebhookNotificationData(BaseModel):
@@ -24,6 +95,9 @@ class WebhookNotificationData(BaseModel):
     dataType: Optional[str] = None
     intervals: Optional[List[WebhookInterval]] = None
     deviceInfo: Optional[Dict[str, Any]] = None
+    version: Optional[str] = None
+    clientProvidedSubscriptionName: Optional[str] = None
+    recordId: Optional[str] = None
 
 
 class GoogleHealthWebhookPayload(BaseModel):
@@ -95,6 +169,9 @@ def extract_notification_events(payloads: List[GoogleHealthWebhookPayload]) -> L
                     operation=op,
                     intervals=ev.intervals,
                     deviceInfo=ev.deviceInfo,
+                    version=ev.version,
+                    clientProvidedSubscriptionName=ev.clientProvidedSubscriptionName,
+                    recordId=ev.recordId,
                 )
             )
         else:
