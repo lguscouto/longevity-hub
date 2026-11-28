@@ -1,0 +1,461 @@
+{
+  "version": "2.4.6",
+  "platform": "win32",
+  "generated_at": "2026-11-24T12:29:10.051Z",
+  "reduced_motion": true,
+  "canonical_viewports": [
+    {
+      "key": "375x667",
+      "name": "Mobile (375x667)",
+      "width": 375,
+      "height": 667
+    },
+    {
+      "key": "1280x800",
+      "name": "Desktop (1280x800)",
+      "width": 1280,
+      "height": 800
+    }
+  ],
+  "canonical_themes": [
+    "dark",
+    "light"
+  ],
+  "canonical_views": [
+    {
+      "id": "overview",
+      "title": "Hoje"
+    },
+    {
+      "id": "labs",
+      "title": "Saúde"
+    },
+    {
+      "id": "workouts",
+      "title": "Treinos"
+    },
+    {
+      "id": "supplements",
+      "title": "Intervenções"
+    },
+    {
+      "id": "ai",
+      "title": "IA e Copiloto"
+    },
+    {
+      "id": "profile",
+      "title": "Perfil"
+    }
+  ],
+  "total_baselines": 24,
+  "baselines": [
+    {
+      "id": "overview_375x667_dark_normal",
+      "version": "2.4.6",
+      "view": "overview",
+      "view_title": "Hoje",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_overview_375x667_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:31.541Z"
+    },
+    {
+      "id": "labs_375x667_dark_normal",
+      "version": "2.4.6",
+      "view": "labs",
+      "view_title": "Saúde",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_labs_375x667_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:32.852Z"
+    },
+    {
+      "id": "workouts_375x667_dark_normal",
+      "version": "2.4.6",
+      "view": "workouts",
+      "view_title": "Treinos",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_workouts_375x667_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:34.462Z"
+    },
+    {
+      "id": "supplements_375x667_dark_normal",
+      "version": "2.4.6",
+      "view": "supplements",
+      "view_title": "Intervenções",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_supplements_375x667_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:36.042Z"
+    },
+    {
+      "id": "ai_375x667_dark_normal",
+      "version": "2.4.6",
+      "view": "ai",
+      "view_title": "IA e Copiloto",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_ai_375x667_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:37.435Z"
+    },
+    {
+      "id": "profile_375x667_dark_normal",
+      "version": "2.4.6",
+      "view": "profile",
+      "view_title": "Perfil",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_profile_375x667_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:38.754Z"
+    },
+    {
+      "id": "overview_375x667_light_normal",
+      "version": "2.4.6",
+      "view": "overview",
+      "view_title": "Hoje",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_overview_375x667_light_normal.png",
+      "captured_at": "2026-11-24T12:28:40.448Z"
+    },
+    {
+      "id": "labs_375x667_light_normal",
+      "version": "2.4.6",
+      "view": "labs",
+      "view_title": "Saúde",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_labs_375x667_light_normal.png",
+      "captured_at": "2026-11-24T12:28:41.734Z"
+    },
+    {
+      "id": "workouts_375x667_light_normal",
+      "version": "2.4.6",
+      "view": "workouts",
+      "view_title": "Treinos",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_workouts_375x667_light_normal.png",
+      "captured_at": "2026-11-24T12:28:43.100Z"
+    },
+    {
+      "id": "supplements_375x667_light_normal",
+      "version": "2.4.6",
+      "view": "supplements",
+      "view_title": "Intervenções",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_supplements_375x667_light_normal.png",
+      "captured_at": "2026-11-24T12:28:44.727Z"
+    },
+    {
+      "id": "ai_375x667_light_normal",
+      "version": "2.4.6",
+      "view": "ai",
+      "view_title": "IA e Copiloto",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_ai_375x667_light_normal.png",
+      "captured_at": "2026-11-24T12:28:46.369Z"
+    },
+    {
+      "id": "profile_375x667_light_normal",
+      "version": "2.4.6",
+      "view": "profile",
+      "view_title": "Perfil",
+      "viewport": {
+        "key": "375x667",
+        "name": "Mobile (375x667)",
+        "width": 375,
+        "height": 667
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_profile_375x667_light_normal.png",
+      "captured_at": "2026-11-24T12:28:47.744Z"
+    },
+    {
+      "id": "overview_1280x800_dark_normal",
+      "version": "2.4.6",
+      "view": "overview",
+      "view_title": "Hoje",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_overview_1280x800_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:49.642Z"
+    },
+    {
+      "id": "labs_1280x800_dark_normal",
+      "version": "2.4.6",
+      "view": "labs",
+      "view_title": "Saúde",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_labs_1280x800_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:51.491Z"
+    },
+    {
+      "id": "workouts_1280x800_dark_normal",
+      "version": "2.4.6",
+      "view": "workouts",
+      "view_title": "Treinos",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_workouts_1280x800_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:53.395Z"
+    },
+    {
+      "id": "supplements_1280x800_dark_normal",
+      "version": "2.4.6",
+      "view": "supplements",
+      "view_title": "Intervenções",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_supplements_1280x800_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:55.253Z"
+    },
+    {
+      "id": "ai_1280x800_dark_normal",
+      "version": "2.4.6",
+      "view": "ai",
+      "view_title": "IA e Copiloto",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_ai_1280x800_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:57.251Z"
+    },
+    {
+      "id": "profile_1280x800_dark_normal",
+      "version": "2.4.6",
+      "view": "profile",
+      "view_title": "Perfil",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "dark",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_profile_1280x800_dark_normal.png",
+      "captured_at": "2026-11-24T12:28:58.849Z"
+    },
+    {
+      "id": "overview_1280x800_light_normal",
+      "version": "2.4.6",
+      "view": "overview",
+      "view_title": "Hoje",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_overview_1280x800_light_normal.png",
+      "captured_at": "2026-11-24T12:29:00.815Z"
+    },
+    {
+      "id": "labs_1280x800_light_normal",
+      "version": "2.4.6",
+      "view": "labs",
+      "view_title": "Saúde",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_labs_1280x800_light_normal.png",
+      "captured_at": "2026-11-24T12:29:02.728Z"
+    },
+    {
+      "id": "workouts_1280x800_light_normal",
+      "version": "2.4.6",
+      "view": "workouts",
+      "view_title": "Treinos",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_workouts_1280x800_light_normal.png",
+      "captured_at": "2026-11-24T12:29:04.590Z"
+    },
+    {
+      "id": "supplements_1280x800_light_normal",
+      "version": "2.4.6",
+      "view": "supplements",
+      "view_title": "Intervenções",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_supplements_1280x800_light_normal.png",
+      "captured_at": "2026-11-24T12:29:06.443Z"
+    },
+    {
+      "id": "ai_1280x800_light_normal",
+      "version": "2.4.6",
+      "view": "ai",
+      "view_title": "IA e Copiloto",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_ai_1280x800_light_normal.png",
+      "captured_at": "2026-11-24T12:29:08.308Z"
+    },
+    {
+      "id": "profile_1280x800_light_normal",
+      "version": "2.4.6",
+      "view": "profile",
+      "view_title": "Perfil",
+      "viewport": {
+        "key": "1280x800",
+        "name": "Desktop (1280x800)",
+        "width": 1280,
+        "height": 800
+      },
+      "theme": "light",
+      "reduced_motion": true,
+      "state": "normal",
+      "filename": "v2.4.6_profile_1280x800_light_normal.png",
+      "captured_at": "2026-11-24T12:29:09.904Z"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
-  "version": "2.4.6",
+  "version": "2.5.0",
   "platform": "linux",
-  "generated_at": "2026-11-12T12:18:21.636Z",
+  "generated_at": "2026-11-28T22:19:51.860Z",
   "reduced_motion": true,
   "canonical_viewports": [
     {
@@ -51,7 +51,7 @@
   "baselines": [
     {
       "id": "overview_375x667_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "overview",
       "view_title": "Hoje",
       "viewport": {
@@ -63,12 +63,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_overview_375x667_dark_normal.png",
-      "captured_at": "2026-11-12T12:17:44.550Z"
+      "filename": "v2.5.0_overview_375x667_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:02.623Z"
     },
     {
       "id": "labs_375x667_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "labs",
       "view_title": "Saúde",
       "viewport": {
@@ -80,12 +80,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_labs_375x667_dark_normal.png",
-      "captured_at": "2026-11-12T12:17:46.120Z"
+      "filename": "v2.5.0_labs_375x667_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:04.321Z"
     },
     {
       "id": "workouts_375x667_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "workouts",
       "view_title": "Treinos",
       "viewport": {
@@ -97,12 +97,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_workouts_375x667_dark_normal.png",
-      "captured_at": "2026-11-12T12:17:47.810Z"
+      "filename": "v2.5.0_workouts_375x667_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:06.075Z"
     },
     {
       "id": "supplements_375x667_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "supplements",
       "view_title": "Intervenções",
       "viewport": {
@@ -114,12 +114,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_supplements_375x667_dark_normal.png",
-      "captured_at": "2026-11-12T12:17:49.457Z"
+      "filename": "v2.5.0_supplements_375x667_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:07.817Z"
     },
     {
       "id": "ai_375x667_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "ai",
       "view_title": "IA e Copiloto",
       "viewport": {
@@ -131,12 +131,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_ai_375x667_dark_normal.png",
-      "captured_at": "2026-11-12T12:17:51.072Z"
+      "filename": "v2.5.0_ai_375x667_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:09.495Z"
     },
     {
       "id": "profile_375x667_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "profile",
       "view_title": "Perfil",
       "viewport": {
@@ -148,12 +148,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_profile_375x667_dark_normal.png",
-      "captured_at": "2026-11-12T12:17:52.421Z"
+      "filename": "v2.5.0_profile_375x667_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:16.161Z"
     },
     {
       "id": "overview_375x667_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "overview",
       "view_title": "Hoje",
       "viewport": {
@@ -165,12 +165,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_overview_375x667_light_normal.png",
-      "captured_at": "2026-11-12T12:17:54.076Z"
+      "filename": "v2.5.0_overview_375x667_light_normal.png",
+      "captured_at": "2026-11-28T22:19:18.509Z"
     },
     {
       "id": "labs_375x667_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "labs",
       "view_title": "Saúde",
       "viewport": {
@@ -182,12 +182,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_labs_375x667_light_normal.png",
-      "captured_at": "2026-11-12T12:17:55.418Z"
+      "filename": "v2.5.0_labs_375x667_light_normal.png",
+      "captured_at": "2026-11-28T22:19:20.707Z"
     },
     {
       "id": "workouts_375x667_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "workouts",
       "view_title": "Treinos",
       "viewport": {
@@ -199,12 +199,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_workouts_375x667_light_normal.png",
-      "captured_at": "2026-11-12T12:17:57.002Z"
+      "filename": "v2.5.0_workouts_375x667_light_normal.png",
+      "captured_at": "2026-11-28T22:19:22.392Z"
     },
     {
       "id": "supplements_375x667_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "supplements",
       "view_title": "Intervenções",
       "viewport": {
@@ -216,12 +216,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_supplements_375x667_light_normal.png",
-      "captured_at": "2026-11-12T12:17:58.570Z"
+      "filename": "v2.5.0_supplements_375x667_light_normal.png",
+      "captured_at": "2026-11-28T22:19:24.112Z"
     },
     {
       "id": "ai_375x667_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "ai",
       "view_title": "IA e Copiloto",
       "viewport": {
@@ -233,12 +233,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_ai_375x667_light_normal.png",
-      "captured_at": "2026-11-12T12:18:00.175Z"
+      "filename": "v2.5.0_ai_375x667_light_normal.png",
+      "captured_at": "2026-11-28T22:19:25.932Z"
     },
     {
       "id": "profile_375x667_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "profile",
       "view_title": "Perfil",
       "viewport": {
@@ -250,12 +250,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_profile_375x667_light_normal.png",
-      "captured_at": "2026-11-12T12:18:01.531Z"
+      "filename": "v2.5.0_profile_375x667_light_normal.png",
+      "captured_at": "2026-11-28T22:19:27.457Z"
     },
     {
       "id": "overview_1280x800_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "overview",
       "view_title": "Hoje",
       "viewport": {
@@ -267,12 +267,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_overview_1280x800_dark_normal.png",
-      "captured_at": "2026-11-12T12:18:03.321Z"
+      "filename": "v2.5.0_overview_1280x800_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:29.440Z"
     },
     {
       "id": "labs_1280x800_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "labs",
       "view_title": "Saúde",
       "viewport": {
@@ -284,12 +284,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_labs_1280x800_dark_normal.png",
-      "captured_at": "2026-11-12T12:18:04.771Z"
+      "filename": "v2.5.0_labs_1280x800_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:31.353Z"
     },
     {
       "id": "workouts_1280x800_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "workouts",
       "view_title": "Treinos",
       "viewport": {
@@ -301,12 +301,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_workouts_1280x800_dark_normal.png",
-      "captured_at": "2026-11-12T12:18:06.600Z"
+      "filename": "v2.5.0_workouts_1280x800_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:33.250Z"
     },
     {
       "id": "supplements_1280x800_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "supplements",
       "view_title": "Intervenções",
       "viewport": {
@@ -318,12 +318,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_supplements_1280x800_dark_normal.png",
-      "captured_at": "2026-11-12T12:18:08.275Z"
+      "filename": "v2.5.0_supplements_1280x800_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:35.126Z"
     },
     {
       "id": "ai_1280x800_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "ai",
       "view_title": "IA e Copiloto",
       "viewport": {
@@ -335,12 +335,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_ai_1280x800_dark_normal.png",
-      "captured_at": "2026-11-12T12:18:10.048Z"
+      "filename": "v2.5.0_ai_1280x800_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:36.969Z"
     },
     {
       "id": "profile_1280x800_dark_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "profile",
       "view_title": "Perfil",
       "viewport": {
@@ -352,12 +352,12 @@
       "theme": "dark",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_profile_1280x800_dark_normal.png",
-      "captured_at": "2026-11-12T12:18:11.533Z"
+      "filename": "v2.5.0_profile_1280x800_dark_normal.png",
+      "captured_at": "2026-11-28T22:19:38.637Z"
     },
     {
       "id": "overview_1280x800_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "overview",
       "view_title": "Hoje",
       "viewport": {
@@ -369,12 +369,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_overview_1280x800_light_normal.png",
-      "captured_at": "2026-11-12T12:18:13.338Z"
+      "filename": "v2.5.0_overview_1280x800_light_normal.png",
+      "captured_at": "2026-11-28T22:19:42.122Z"
     },
     {
       "id": "labs_1280x800_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "labs",
       "view_title": "Saúde",
       "viewport": {
@@ -386,12 +386,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_labs_1280x800_light_normal.png",
-      "captured_at": "2026-11-12T12:18:14.770Z"
+      "filename": "v2.5.0_labs_1280x800_light_normal.png",
+      "captured_at": "2026-11-28T22:19:43.981Z"
     },
     {
       "id": "workouts_1280x800_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "workouts",
       "view_title": "Treinos",
       "viewport": {
@@ -403,12 +403,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_workouts_1280x800_light_normal.png",
-      "captured_at": "2026-11-12T12:18:16.511Z"
+      "filename": "v2.5.0_workouts_1280x800_light_normal.png",
+      "captured_at": "2026-11-28T22:19:46.053Z"
     },
     {
       "id": "supplements_1280x800_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "supplements",
       "view_title": "Intervenções",
       "viewport": {
@@ -420,12 +420,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_supplements_1280x800_light_normal.png",
-      "captured_at": "2026-11-12T12:18:18.311Z"
+      "filename": "v2.5.0_supplements_1280x800_light_normal.png",
+      "captured_at": "2026-11-28T22:19:48.067Z"
     },
     {
       "id": "ai_1280x800_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "ai",
       "view_title": "IA e Copiloto",
       "viewport": {
@@ -437,12 +437,12 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_ai_1280x800_light_normal.png",
-      "captured_at": "2026-11-12T12:18:20.018Z"
+      "filename": "v2.5.0_ai_1280x800_light_normal.png",
+      "captured_at": "2026-11-28T22:19:50.081Z"
     },
     {
       "id": "profile_1280x800_light_normal",
-      "version": "2.4.6",
+      "version": "2.5.0",
       "view": "profile",
       "view_title": "Perfil",
       "viewport": {
@@ -454,8 +454,8 @@
       "theme": "light",
       "reduced_motion": true,
       "state": "normal",
-      "filename": "v2.4.6_profile_1280x800_light_normal.png",
-      "captured_at": "2026-11-12T12:18:21.493Z"
+      "filename": "v2.5.0_profile_1280x800_light_normal.png",
+      "captured_at": "2026-11-28T22:19:51.734Z"
     }
   ]
 }
