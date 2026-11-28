@@ -29,14 +29,20 @@ DATA_DIR = BASE_DIR / "data"
 ZEPP_CLI = BASE_DIR / "zepp-health-cli" / "zepp_health.py"
 CONFIG_PATH = BASE_DIR / "zepp-health-cli" / "config.json"
 
-os.environ["ZEPP_CONFIG"] = str(CONFIG_PATH)
-os.environ.setdefault("ZEPP_TIMEZONE", "America/Sao_Paulo")
-
-# ── Import fetch logic ─────────────────────────────────────────────
+# ── Import fetch logic (carrega .env antes dos defaults locais) ────
 sys.path.insert(0, str(BASE_DIR / "scripts"))
-from fetch_zepp_data import fetch_all_data, generate_summary, check_config, load_config
+from fetch_zepp_data import (
+    OPTIONAL_COLLECTOR_STREAMS,
+    fetch_all_data,
+    generate_summary,
+    check_config,
+    load_config,
+)
 from health_metrics import build_zepp_daily_record
 from health_workbook import WORKBOOK_PATH, upsert_daily_record
+
+os.environ.setdefault("ZEPP_CONFIG", str(CONFIG_PATH))
+os.environ.setdefault("ZEPP_TIMEZONE", "America/Sao_Paulo")
 
 
 def main():
@@ -60,11 +66,23 @@ def main():
         dest="incremental",
         help="Força coleta completa para o período total de dias configurados.",
     )
+    parser.add_argument(
+        "--enable-stream",
+        action="append",
+        choices=sorted(OPTIONAL_COLLECTOR_STREAMS),
+        help="Ativa um coletor opcional validado (pode repetir; por padrão nenhum é ativado).",
+    )
+    parser.add_argument(
+        "--fetch-only",
+        action="store_true",
+        help="Coleta snapshots e encerra sem atualizar a planilha legada ou montar relatórios.",
+    )
     args = parser.parse_args()
     # Ensure data directory
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     if not check_config():
+        print("ZEPP_SAFE_ERROR:config:MissingConfiguration", file=sys.stderr)
         print("❌ ERRO: Token Zepp não configurado!")
         print("Configure seguindo as instruções em:")
         print(f"  {BASE_DIR / 'INSTRUCOES_TOKEN.md'}")
@@ -82,7 +100,17 @@ def main():
     print(f"🕐 {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}")
     print()
 
-    results = fetch_all_data(days=days, mode=mode)
+    try:
+        results = fetch_all_data(days=days, mode=mode, enabled_streams=args.enable_stream or None)
+    except Exception as exc:
+        # Expose only stage and exception class to the parent process; provider
+        # output and exception messages can contain account data or credentials.
+        print(f"ZEPP_SAFE_ERROR:fetch:{type(exc).__name__}", file=sys.stderr)
+        raise
+
+    if args.fetch_only:
+        print("✅ Coleta concluída; processamento da planilha legado ignorado.")
+        return
 
 
     reference_date = datetime.now().astimezone().date()

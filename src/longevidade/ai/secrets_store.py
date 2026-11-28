@@ -8,6 +8,7 @@ tocar o cofre real do sistema operacional.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Protocol
 
@@ -17,6 +18,11 @@ PROVIDER_SECRET_FIELDS = {
     "openai": "openai_api_key",
     "anthropic": "anthropic_api_key",
     "openrouter": "openrouter_api_key",
+}
+PROVIDER_ENV_VARS = {
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
 }
 PROVIDER_HAS_FIELDS = {
     "openai": "has_openai_key",
@@ -89,6 +95,9 @@ class KeyringSecretsStore:
 
     def get(self, provider: str) -> Optional[str]:
         account = _provider_account(provider)
+        env_key = os.environ.get(PROVIDER_ENV_VARS[account], "").strip()
+        if env_key:
+            return env_key
         return self._keyring_module().get_password(self.service_name, account)
 
     def set(self, provider: str, secret: str) -> None:

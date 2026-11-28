@@ -1,0 +1,98 @@
+# PRD.md — Longevidade Hub (`v2.5.0`)
+
+> Documento de referência do produto: o que o **Longevidade Hub** é hoje, para quem serve, o que entra no próximo nível e o que está explicitamente fora de escopo.
+
+---
+
+## 1. O produto
+
+- **Nome:** Longevidade Hub
+- **Versão atual unificada:** `2.5.0`
+- **Numa frase:** Plataforma web local-first, privada e auditável para consolidar métricas de wearables, exames laboratoriais, idade biológica, treinos, intervenções e contexto clínico em um único painel.
+- **Plataforma:** Web responsiva (Desktop `1280px+` e Mobile-first a partir de `375px`), servida localmente por FastAPI (`127.0.0.1:8887`) com suporte a acesso em rede local/remoto via HTTP ou HTTPS (PIN local de 4 dígitos permanece estritamente limitado a loopback direto).
+
+---
+
+## 2. O problema
+
+Dados de saúde e longevidade ficam fragmentados entre aplicativos de wearables (Zepp/Amazfit, Google Health), planilhas ou apps de treino (Hevy), laudos laboratoriais em PDF/imagem, sensores contínuos de glicemia (CGM) e anotações avulsas de suplementação — sem normalização confiável de unidades, sem trilha de proveniência e sem memória histórica organizada para decisões pessoais ou consultas médicas.
+
+---
+
+## 3. Para quem é
+
+- **Proprietário (paciente/titular):** centraliza seus próprios dados, acompanha prontidão e tendências, importa e confere laudos, conduz experimentos pessoais *N-of-1*, consulta o Copiloto de IA sob controle estrito de privacidade e gera relatórios médicos.
+- **Personal Trainer (acesso restrito e somente leitura):** acompanha exames laboratoriais, medidas antropométricas e fotografias corporais pelo Portal do Personal (`#personal`) sem acesso a perfil, credenciais, IA, treinos completos ou mutações.
+- **Médico (consumidor indireto):** recebe o relatório *Doctor Briefing* (Markdown/PDF) ou pacote portátil de medições exportado pelo proprietário para apoio à consulta clínica.
+
+---
+
+## 4. Capacidades atuais em produção (`v2.5.0`)
+
+As 6 áreas canônicas da aplicação já implementadas:
+
+- **Hoje (`today` / `overview`):** cartões diários (passos, RHR, HRV, sono, VO₂ máximo, pressão arterial), gráficos 7/30/90 dias, `DailyGuidanceCard`, `EnergyCircadianWidget`, `TrainingLoadWidget`, `DailyCheckinCard`, `DailyComplianceWidget` e `ZeppRecoveryPanel`.
+- **Saúde (`health`):**
+  - Exames Laboratoriais (`labs`) com prévia local PDF/imagem + OCR Tesseract, validação de duplicatas/unidades, comparação entre coletas e exportação CSV/ZIP.
+  - Biomarcadores Derivados (`biomarkers`): **67 métricas** em 7 módulos (PhenoAge 2018, Light/GOLD BioAge, KDM Age, HOMA-IR/TyG/METS-IR, índices inflamatórios, esteatose/FIB-4, lipídico/renal CKD-EPI 2021, adiposidade).
+  - Sono (`sleep`), Passos (`steps`), Linha do Tempo clínica + Context Insights (`timeline`) e Avaliações Físicas com fotos corporais por ângulo (`physical-assessments`).
+- **Treinos (`workouts`):** sincronização Zepp + Hevy, séries/repetições, catálogo de 1.300+ exercícios com pareamento semântico e acesso ao Portal do Personal.
+- **Intervenções (`interventions`):** pilha de suplementos/hormônios com catálogo customizável, registro diário, trilha de auditoria e experimentos estatísticos *N-of-1* (Welch *t*, *Cohen's d*, *p-value*, controle de confundidores).
+- **IA e Copiloto (`ai`):** provedores BYOK (`OpenRouter`, `OpenAI`, `Anthropic`), prévia obrigatória com hash (`context-preview` / `review_hash`), modos `minimal` e `full`, histórico e relatórios estruturados.
+- **Perfil (`profile`):** perfil clínico/estilo de vida, conexão Google Health API v4 (OAuth 2.0 + Webhooks), credenciais Zepp/Hevy, histórico de pipelines/diagnóstico e gestão de **Acessos** (`access` — contas do Portal do Personal e link compartilhável `#personal`).
+
+---
+
+## 5. Prioridades do Próximo Nível (vNext)
+
+Itens do ciclo de profissionalização e hardening:
+
+- [x] **Segurança e sessões persistentes:** sessões em memória substituídas por persistência em SQLite (`auth_sessions`, Migration 27) com tokens em hash `SHA-256`, revogação explícita e PBKDF2 `600_000` iterações.
+- [x] **Remoção de hardcodes pessoais e gestão de acessos:** usuário proprietário via `LONGEVIDADE_OWNER_USERNAME`, fim do seed automático `willian:1234`, remoção de domínio/IP pessoais, correção do downgrade `https: -> http:` com `LONGEVIDADE_PUBLIC_URL` e painel administrativo em **Perfil → Acessos**.
+- [x] **Qualidade contínua e automação:** configurados `ruff`, `eslint` e checagens de lint/typecheck no CI (`.github/workflows/ci.yml`).
+- [ ] **Dívidas incrementais contínuas:** reduzir gradualmente o baseline do Design System (`audit-baseline.json`), eliminar colunas textuais legadas de API keys em `ai_settings` e limpar warnings legados de lint.
+
+---
+
+## 6. O que NÃO entra (Anti-Escopo)
+
+A IA **não deve** implementar nenhum item abaixo, mesmo que pareça conveniente:
+
+- **Diagnóstico ou prescrição médica automática:** o sistema é estritamente organizacional e informativo; jamais recomendar doses médicas, suspender tratamentos ou simular parecer clínico vinculante.
+- **Multi-tenant / SaaS comercial ou migração para banco em nuvem agora:** manter arquitetura local-first com SQLite (`data/longevity.sqlite3`).
+- **Aplicativo móvel nativo (iOS/Android):** manter experiência web responsiva a partir de `375px`.
+- **Dados fictícios/simulados em produção:** proibido preencher métricas ausentes com defaults ou mock data na UI ou em cálculos clínicos.
+- **Envio automático a LLMs sem ação explícita:** chamadas externas de IA exigem gatilho manual e revisão prévia do contexto.
+
+---
+
+## 7. Percursos principais
+
+1. **Rotina diária e sincronização:** proprietário autentica (senha ou PIN local em loopback) → dispara sync Zepp/Google/Hevy (ou depende da tarefa agendada `Longevidade_DailySync`) → confere **Hoje**, registra check-in e marca adesão/suplementos.
+2. **Importação auditada de exames:** abre **Saúde → Exames** → envia PDF/imagem local em `POST /api/labs/preview` → revisa/edita na tela → valida duplicatas e unidades em `validate-preview` → confirma (`confirm`), gerando backup atômico antes da gravação.
+3. **Acompanhamento com Personal:** proprietário compartilha link `#personal` → personal autentica em `/api/personal/login` (troca obrigatória da senha inicial) → consulta somente exames e avaliações/fotos.
+4. **Consulta médica:** proprietário gera *Doctor Briefing* (Markdown/PDF local somente leitura) selecionando exames, eventos e perguntas da consulta.
+
+---
+
+## 8. Regras de negócio inegociáveis
+
+1. **Fuso horário:** `America/Sao_Paulo` como padrão (`APP_TIMEZONE` / `user_profile.timezone`), sem interpolação silenciosa de lacunas em séries temporais.
+2. **Transparência epistemológica:** distinguir visual e estruturalmente *Dado Observado* vs *Modelo Matemático* vs *Inferência de IA*.
+3. **Ausência ≠ Zero (`no_data` ≠ `0`):** zero real medido é preservado; falta de registro nunca vira `0` nem fallback numérico estático.
+4. **Integridade de exames:** toda inserção em `lab_results` preserva `raw_value` e `raw_unit` originais ao lado de `value` e `unit` normalizados via `longevidade.metrics.unit_conversion`.
+5. **Motores *fail-closed*:** algoritmos (`Daily Guidance`, `Energy Bank`, `PhenoAge`, `KDM`, `derived_catalog`) recusam imputação silenciosa (`missing_inputs` ou `blocked_reference`).
+6. **Segurança antes de mutações em lote:** backup consistente verificado (`src.longevidade.backup`) antes de confirmações de laudos e reconciliações; concorrência coordenada via `file_sync_lock`.
+7. **Invariante de filtros clínicos:** contadores de resumo (Hero Bar/KPI) devem corresponder exatamente à quantidade de cartões exibidos quando filtrados.
+
+---
+
+## 9. Critérios de pronto e itens "Por decidir"
+
+### Está pronto quando
+- Suítes backend (`pytest`) e frontend (`tsc --noEmit`, `vitest`, `audit:design-system`, `vite build`) passam sem regressão e com isolamento total do banco operacional.
+- Fluxos críticos de UI funcionam em `375px` e `1280px` nos temas `dark` e `light`.
+
+### Por decidir (próximos ciclos)
+- **Por decidir:** política de retenção e expurgo automático para `ai_insights_history`, `ai_reports` e backups antigos.
+- **Por decidir:** adoção opcional de checagem estática de tipos (`mypy`/`pyright`) em `src/` no CI.

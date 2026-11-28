@@ -171,3 +171,57 @@ def test_steps_analytics_zepp_enrichment_and_hourly_stages(client: TestClient, t
     # Verifica distribuição horária (510 // 60 == 8h)
     hour_8 = next(h for h in data["hourly_distribution"] if h["hour"] == 8)
     assert hour_8["avg_steps"] == 3200
+
+
+def test_steps_analytics_uses_v26_daily_distance_and_hourly_steps_json(client: TestClient, tmp_path, monkeypatch):
+    """Garante que daily_distance_m e hourly_steps_json do SQLite v26 alimentem DailyStepsView mesmo sem band_data.json."""
+    db_path = get_db_path()
+    initialize_db(db_path)
+    repo = LongevityRepository(db_path)
+
+    empty_zepp = tmp_path / "empty_zepp"
+    empty_zepp.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr("backend.app.routers.steps.ZEPP_DATA_DIR", empty_zepp)
+
+    hourly = [0] * 24
+    hourly[7] = 1800
+    hourly[19] = 2400
+    repo.upsert_daily_metric({
+        "date_ref": "2026-10-25",
+        "steps": 9000,
+        "daily_distance_m": 7150.0,
+        "hourly_steps_json": json.dumps({
+            "hourly": hourly,
+            "total_steps": 4200,
+            "active_minutes": 62,
+            "sedentary_minutes": 1378,
+        }),
+        "source": "Zepp",
+    })
+    repo.upsert_daily_metric({
+        "date_ref": "2026-10-24",
+        "steps": 5000,
+        "source": "Zepp",
+    })
+
+    resp = client.get("/api/steps/analytics")
+    assert resp.status_code == 200
+    data = resp.json()
+
+    measured = next(r for r in data["daily_records"] if r["date_ref"] == "2026-10-25")
+    estimated = next(r for r in data["daily_records"] if r["date_ref"] == "2026-10-24")
+
+    assert measured["distance_km"] == 7.15
+    assert measured["distance_source"] == "measured"
+    assert measured["active_minutes"] == 62
+    assert measured["sedentary_minutes"] == 1378
+    assert measured["hourly_steps"][7] == 1800
+    assert measured["hourly_steps"][19] == 2400
+
+    assert estimated["distance_source"] == "estimated"
+    assert estimated["hourly_steps"] is None
+
+    assert data["summary"]["avg_sedentary_minutes"] == 1378
+    assert data["summary"]["days_with_hourly_steps"] == 1
+    assert data["zepp_sync_info"]["has_hourly_steps"] is True
+    assert next(h for h in data["hourly_distribution"] if h["hour"] == 19)["avg_steps"] == 2400

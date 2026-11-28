@@ -8,7 +8,9 @@ from __future__ import annotations
 from contextlib import contextmanager
 from collections.abc import Collection
 import json
+import re
 import sqlite3
+import unicodedata
 import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -27,6 +29,13 @@ from longevidade.lab_provenance import (
     normalize_lab_record_origin,
 )
 
+
+def _normalize_compound_name(name: str) -> str:
+    """Normaliza nome de composto removendo acentos, espaços extras e caixa."""
+    cleaned = re.sub(r"\s+", " ", (name or "").strip())
+    decomposed = unicodedata.normalize("NFKD", cleaned)
+    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return stripped.casefold()
 
 
 def normalize_daily_metric_row(row: Dict[str, Any]) -> Dict[str, Any]:
@@ -50,6 +59,10 @@ def normalize_daily_metric_row(row: Dict[str, Any]) -> Dict[str, Any]:
                 out["sleep_light_min"] = None
                 out["sleep_rem_min"] = None
                 out["sleep_awake_min"] = None
+                out["sleep_time_in_bed_min"] = None
+                out["sleep_latency_min"] = None
+                out["sleep_lingering_min"] = None
+                out["sleep_efficiency_pct"] = None
                 if out.get("sleep_score") == 0:
                     out["sleep_score"] = None
                 if out.get("sleep_awakenings") == 0:
@@ -479,7 +492,11 @@ class LongevityRepository:
                 return 0
 
     # --- DAILY METRICS ---
-    def upsert_daily_metric(self, data: Dict[str, Any]) -> None:
+    def upsert_daily_metric(
+        self,
+        data: Dict[str, Any],
+        quality_items: List[Dict[str, Any]] | None = None,
+    ) -> None:
         if "date_ref" not in data:
             raise ValueError("date_ref é obrigatório para daily_metrics")
 
@@ -491,7 +508,15 @@ class LongevityRepository:
             "grip_strength_kg", "spo2_avg_pct", "spo2_min_pct", "respiratory_rate_rpm",
             "pai_score", "training_load_daily", "training_load_rolling",
             "training_load_optimal_min", "training_load_optimal_max",
-            "workout_count", "workout_duration_min", "source"
+            "workout_count", "workout_duration_min", "source",
+            "sleep_score", "sleep_awakenings", "skin_temp_delta_c", "body_battery_start",
+            "body_battery_end", "pai_daily", "pai_zones_json", "pai_total", "vo2_max_measured_at",
+            "hrv_method", "hrv_source", "spo2_max_pct", "spo2_measurement_count", "spo2_odi_index",
+            "spo2_osa_decrease_pct", "all_day_stress_summary_json", "all_day_stress_samples",
+            "readiness_components_json", "sleep_time_in_bed_min", "sleep_latency_min",
+            "sleep_lingering_min", "sleep_efficiency_pct", "nap_minutes", "nap_count",
+            "daily_distance_m", "hourly_steps_json", "vo2_max_modality",
+            "vo2_max_run", "vo2_max_walking",
         ]
 
         columns = [f for f in fields if f in data]
@@ -520,7 +545,66 @@ class LongevityRepository:
                 "DELETE FROM daily_metric_quality WHERE date_ref = ? AND metric_key = ?",
                 [(data["date_ref"], key) for key in written_metrics],
             )
+            if quality_items:
+                self._save_daily_metric_quality(conn, quality_items)
             conn.commit()
+
+    def upsert_daily_metrics_batch(self, items: List[tuple[Dict[str, Any], List[Dict[str, Any]]]]) -> int:
+        """Upsert a bounded batch of daily metrics and quality atomically.
+
+        This keeps the per-date COALESCE behavior while allowing offline
+        historical imports to avoid one SQLite commit for every calendar day.
+        """
+        if not items:
+            return 0
+        fields = [
+            "date_ref", "steps", "calories", "sleep_minutes", "sleep_deep_min", "sleep_light_min",
+            "sleep_rem_min", "sleep_awake_min", "sleep_start", "sleep_end", "rhr_bpm", "avg_hr_bpm", "hrv_ms",
+            "readiness_score", "weight_kg", "bmi", "waist_cm", "body_fat_pct", "vo2_max", "skin_temp_c",
+            "stress_samples", "systolic_bp", "diastolic_bp", "grip_strength_kg", "spo2_avg_pct", "spo2_min_pct",
+            "respiratory_rate_rpm", "pai_score", "training_load_daily", "training_load_rolling",
+            "training_load_optimal_min", "training_load_optimal_max", "workout_count", "workout_duration_min", "source",
+            "sleep_score", "sleep_awakenings", "skin_temp_delta_c", "body_battery_start", "body_battery_end",
+            "pai_daily", "pai_zones_json", "pai_total", "vo2_max_measured_at", "hrv_method", "hrv_source",
+            "spo2_max_pct", "spo2_measurement_count", "spo2_odi_index", "spo2_osa_decrease_pct",
+            "all_day_stress_summary_json", "all_day_stress_samples", "readiness_components_json",
+            "sleep_time_in_bed_min", "sleep_latency_min", "sleep_lingering_min", "sleep_efficiency_pct",
+            "nap_minutes", "nap_count", "daily_distance_m", "hourly_steps_json",
+            "vo2_max_modality", "vo2_max_run", "vo2_max_walking",
+        ]
+        columns = [field for field in fields if any(field in data for data, _ in items)]
+        if "date_ref" not in columns:
+            raise ValueError("date_ref é obrigatório para daily_metrics")
+        placeholders = ", ".join("?" for _ in columns)
+        col_names = ", ".join(columns)
+        update_set = ", ".join(
+            f"{col} = COALESCE(excluded.{col}, daily_metrics.{col})"
+            if col != "source" else "source = COALESCE(excluded.source, daily_metrics.source)"
+            for col in columns if col != "date_ref"
+        )
+        sql = f"""
+        INSERT INTO daily_metrics ({col_names}) VALUES ({placeholders})
+        ON CONFLICT(date_ref) DO UPDATE SET {update_set}, updated_at = CURRENT_TIMESTAMP;
+        """
+        rows = [[data.get(column) for column in columns] for data, _ in items]
+        written_quality_keys = [
+            (data["date_ref"], key)
+            for data, _ in items
+            for key in columns
+            if key not in {"date_ref", "source"} and data.get(key) is not None
+        ]
+        quality_rows = [quality_item for _, day_quality in items for quality_item in day_quality]
+        with self._get_connection() as conn:
+            conn.executemany(sql, rows)
+            if written_quality_keys:
+                conn.executemany(
+                    "DELETE FROM daily_metric_quality WHERE date_ref = ? AND metric_key = ?",
+                    written_quality_keys,
+                )
+            if quality_rows:
+                self._save_daily_metric_quality(conn, quality_rows)
+            conn.commit()
+        return len(rows)
 
     def get_daily_metrics(self, days: int = 30) -> List[Dict[str, Any]]:
         sql = """
@@ -559,20 +643,26 @@ class LongevityRepository:
             return str(row[0]) if row and row[0] is not None else None
 
     # --- DAILY METRIC QUALITY ---
-    def save_daily_metric_quality(self, items: List[Dict[str, Any]]) -> None:
+    @staticmethod
+    def _save_daily_metric_quality(conn: sqlite3.Connection, items: List[Dict[str, Any]]) -> None:
         import json
 
         sql = """
         INSERT INTO daily_metric_quality (
-            date_ref, metric_key, source, observed_at, sample_count, coverage_pct, quality_status, warnings_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            date_ref, metric_key, source, observed_at, sample_count, coverage_pct, quality_status, warnings_json,
+            method, device_id, original_reference, parser_version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(date_ref, metric_key) DO UPDATE SET
             source = excluded.source,
             observed_at = excluded.observed_at,
             sample_count = excluded.sample_count,
             coverage_pct = excluded.coverage_pct,
             quality_status = excluded.quality_status,
-            warnings_json = excluded.warnings_json;
+            warnings_json = excluded.warnings_json,
+            method = excluded.method,
+            device_id = excluded.device_id,
+            original_reference = excluded.original_reference,
+            parser_version = excluded.parser_version;
         """
         rows = [
             (
@@ -584,11 +674,18 @@ class LongevityRepository:
                 item.get("coverage_pct"),
                 item.get("quality_status", "high"),
                 json.dumps(item.get("warnings") or []),
+                item.get("method"),
+                item.get("device_id"),
+                item.get("original_reference"),
+                item.get("parser_version"),
             )
             for item in items
         ]
+        conn.executemany(sql, rows)
+
+    def save_daily_metric_quality(self, items: List[Dict[str, Any]]) -> None:
         with self._get_connection() as conn:
-            conn.executemany(sql, rows)
+            self._save_daily_metric_quality(conn, items)
             conn.commit()
 
     def get_daily_metric_quality(self, date_ref: str) -> List[Dict[str, Any]]:
@@ -608,8 +705,6 @@ class LongevityRepository:
         self, date_refs: List[str]
     ) -> Dict[str, Dict[str, Dict[str, Any]]]:
         """Retorna mapa {date_ref: {metric_key: provenance}} em consulta em lote."""
-        import json
-
         unique_dates = [d for d in dict.fromkeys(str(r) for r in date_refs if r)]
         if not unique_dates:
             return {}
@@ -1264,7 +1359,7 @@ class LongevityRepository:
 
             new_name = data.get("name", old_item["name"])
             new_dosage = data.get("dosage", old_item["dosage"])
-            new_category = data.get("category", old_item.get("category", "Suplemento"))
+            new_category = data.get("category", old_item.get("category", "Suplemento")) or "Suplemento"
             new_frequency = data.get("frequency", old_item["frequency"])
             new_timing = data.get("timing", old_item["timing"])
             new_notes = data.get("notes", old_item.get("notes"))
@@ -1277,18 +1372,173 @@ class LongevityRepository:
             """
             conn.execute(sql_update, (new_name, new_dosage, new_category, new_frequency, new_timing, new_notes, new_is_active, supplement_id))
 
-            # Audit Log para alteração de dose ou horário
+            # Audit Log independente para cada dimensão alterada
             if old_item["dosage"] != new_dosage:
                 conn.execute(
                     "INSERT INTO supplement_audit_logs (supplement_id, compound_name, category, action_type, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?);",
                     (supplement_id, new_name, new_category, "DOSE_ALTERADA", old_item["dosage"], new_dosage)
                 )
-            elif old_item["timing"] != new_timing:
+            if old_item["timing"] != new_timing:
                 conn.execute(
                     "INSERT INTO supplement_audit_logs (supplement_id, compound_name, category, action_type, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?);",
                     (supplement_id, new_name, new_category, "HORARIO_ALTERADO", old_item["timing"], new_timing)
                 )
+            old_frequency = old_item.get("frequency") or ""
+            if old_frequency != (new_frequency or ""):
+                conn.execute(
+                    "INSERT INTO supplement_audit_logs (supplement_id, compound_name, category, action_type, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?);",
+                    (supplement_id, new_name, new_category, "FREQUENCIA_ALTERADA", old_frequency, new_frequency)
+                )
+            old_category = old_item.get("category") or "Suplemento"
+            if old_category != new_category:
+                conn.execute(
+                    "INSERT INTO supplement_audit_logs (supplement_id, compound_name, category, action_type, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?);",
+                    (supplement_id, new_name, new_category, "CATEGORIA_ALTERADA", old_category, new_category)
+                )
             conn.commit()
+
+    def get_custom_supplement_catalog(self) -> List[Dict[str, Any]]:
+        """Retorna itens personalizados salvos no catálogo local."""
+        sql = """
+        SELECT
+            id, name, normalized_name, category, subcategory,
+            default_dosage, common_dosages_json, default_frequency,
+            default_timing, default_notes, is_custom, created_at, updated_at
+        FROM supplement_catalog_items
+        ORDER BY category ASC, name ASC;
+        """
+        try:
+            with self._get_connection() as conn:
+                rows = conn.execute(sql).fetchall()
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc).lower():
+                return []
+            raise
+
+        items: List[Dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            raw_json = item.pop("common_dosages_json", None)
+            try:
+                parsed = json.loads(raw_json) if raw_json else []
+                common_dosages = [str(d).strip() for d in parsed if str(d).strip()] if isinstance(parsed, list) else []
+            except (TypeError, ValueError):
+                common_dosages = []
+            item["common_dosages"] = common_dosages
+            item["is_custom"] = bool(item.get("is_custom", 1))
+            items.append(item)
+        return items
+
+    def upsert_custom_supplement_catalog_item(self, data: Dict[str, Any]) -> int:
+        """Insere ou atualiza um item personalizado no catálogo local, mesclando dosagens."""
+        raw_name = re.sub(r"\s+", " ", str(data.get("name") or "").strip())
+        if not raw_name:
+            raise ValueError("Nome do item não pode ser vazio.")
+
+        normalized_name = _normalize_compound_name(raw_name)
+        category = str(data.get("category") or "Suplemento").strip() or "Suplemento"
+        subcategory = str(data.get("subcategory") or "Personalizado").strip() or "Personalizado"
+        default_dosage = str(data.get("default_dosage") or "").strip() or None
+        default_frequency = str(data.get("default_frequency") or "Diário").strip() or "Diário"
+        default_timing = str(data.get("default_timing") or "Manhã").strip() or "Manhã"
+        raw_notes = data.get("default_notes")
+        default_notes = str(raw_notes).strip() if raw_notes is not None and str(raw_notes).strip() else None
+
+        incoming_dosages: List[str] = []
+        if default_dosage:
+            incoming_dosages.append(default_dosage)
+        extra_dosages = data.get("common_dosages")
+        if isinstance(extra_dosages, list):
+            for entry in extra_dosages:
+                cleaned = str(entry).strip()
+                if cleaned:
+                    incoming_dosages.append(cleaned)
+
+        def _merge_dosages(existing_list: List[str], new_list: List[str]) -> List[str]:
+            merged: List[str] = []
+            seen: set[str] = set()
+            for val in [*existing_list, *new_list]:
+                key = val.strip().casefold()
+                if key and key not in seen:
+                    seen.add(key)
+                    merged.append(val.strip())
+            return merged
+
+        with self._get_connection() as conn:
+            existing = conn.execute(
+                "SELECT id, common_dosages_json FROM supplement_catalog_items WHERE normalized_name = ?;",
+                (normalized_name,),
+            ).fetchone()
+
+            if existing:
+                try:
+                    prev_parsed = json.loads(existing["common_dosages_json"]) if existing["common_dosages_json"] else []
+                    prev_dosages = [str(d).strip() for d in prev_parsed if str(d).strip()] if isinstance(prev_parsed, list) else []
+                except (TypeError, ValueError):
+                    prev_dosages = []
+
+                merged_dosages = _merge_dosages(prev_dosages, incoming_dosages)
+                conn.execute(
+                    """
+                    UPDATE supplement_catalog_items
+                    SET
+                        name = ?,
+                        category = ?,
+                        subcategory = COALESCE(?, subcategory),
+                        default_dosage = COALESCE(?, default_dosage),
+                        common_dosages_json = ?,
+                        default_frequency = ?,
+                        default_timing = ?,
+                        default_notes = COALESCE(?, default_notes),
+                        is_custom = 1,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?;
+                    """,
+                    (
+                        raw_name,
+                        category,
+                        subcategory,
+                        default_dosage,
+                        json.dumps(merged_dosages, ensure_ascii=False),
+                        default_frequency,
+                        default_timing,
+                        default_notes,
+                        existing["id"],
+                    ),
+                )
+                conn.commit()
+                return int(existing["id"])
+
+            merged_dosages = _merge_dosages([], incoming_dosages)
+            cursor = conn.execute(
+                """
+                INSERT INTO supplement_catalog_items (
+                    name, normalized_name, category, subcategory,
+                    default_dosage, common_dosages_json, default_frequency,
+                    default_timing, default_notes, is_custom
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1);
+                """,
+                (
+                    raw_name,
+                    normalized_name,
+                    category,
+                    subcategory,
+                    default_dosage,
+                    json.dumps(merged_dosages, ensure_ascii=False),
+                    default_frequency,
+                    default_timing,
+                    default_notes,
+                ),
+            )
+            conn.commit()
+            return int(cursor.lastrowid)
+
+    def delete_custom_supplement_catalog_item(self, item_id: int) -> bool:
+        """Remove um item personalizado da tabela de catálogo."""
+        with self._get_connection() as conn:
+            cursor = conn.execute("DELETE FROM supplement_catalog_items WHERE id = ?;", (item_id,))
+            conn.commit()
+            return cursor.rowcount > 0
 
     def delete_supplement(self, supplement_id: int) -> None:
         with self._get_connection() as conn:
@@ -2254,12 +2504,13 @@ class LongevityRepository:
             conn.execute(sql, (data_type, last_successful_sync, last_attempt, records_imported, records_updated, last_error, next_retry))
             conn.commit()
 
-    def insert_health_data_points(self, points: List[Dict[str, Any]]) -> int:
+    def insert_health_data_points(self, points: List[Dict[str, Any]], *, ignore_existing: bool = False) -> int:
         """Insere registros na camada de dados brutos (health_data_points)."""
         if not points:
             return 0
-        sql = """
-        INSERT OR REPLACE INTO health_data_points (
+        verb = "INSERT OR IGNORE" if ignore_existing else "INSERT OR REPLACE"
+        sql = f"""
+        {verb} INTO health_data_points (
             id, provider, data_type, source, start_time, end_time, recorded_at, value, unit, raw_json, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP);
         """
@@ -2282,6 +2533,100 @@ class LongevityRepository:
             conn.executemany(sql, rows)
             conn.commit()
         return len(rows)
+
+    def upsert_zepp_events(self, events: List[Dict[str, Any]]) -> int:
+        if not events:
+            return 0
+        sql = """
+        INSERT INTO zepp_events (id,event_type,device_id,start_time,end_time,normalized_json,raw_hash,parser_version,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(id) DO UPDATE SET event_type=excluded.event_type, device_id=excluded.device_id,
+          start_time=excluded.start_time, end_time=excluded.end_time, normalized_json=excluded.normalized_json,
+          raw_hash=excluded.raw_hash, parser_version=excluded.parser_version, updated_at=CURRENT_TIMESTAMP;
+        """
+        rows = [(e["id"], e["event_type"], e.get("device_id"), e.get("start_time"), e.get("end_time"),
+                 e["normalized_json"], e.get("raw_hash"), e.get("parser_version", "1")) for e in events]
+        with self._get_connection() as conn:
+            conn.executemany(sql, rows)
+            conn.commit()
+        return len(rows)
+
+    def get_zepp_sync_state(self) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            return [dict(row) for row in conn.execute("SELECT * FROM zepp_sync_state ORDER BY stream").fetchall()]
+
+    def upsert_zepp_sync_state(self, state: Dict[str, Any]) -> None:
+        with self._get_connection() as conn:
+            conn.execute("""
+                INSERT INTO zepp_sync_state(stream,window_start,window_end,cursor,status,fetched_at,parser_version,
+                    received_count,accepted_count,rejected_count,duplicate_count,error_code,last_success_at,updated_at)
+                VALUES(:stream,:window_start,:window_end,:cursor,:status,:fetched_at,:parser_version,
+                    :received_count,:accepted_count,:rejected_count,:duplicate_count,:error_code,:last_success_at,CURRENT_TIMESTAMP)
+                ON CONFLICT(stream) DO UPDATE SET window_start=COALESCE(excluded.window_start,zepp_sync_state.window_start),
+                    window_end=COALESCE(excluded.window_end,zepp_sync_state.window_end),
+                    cursor=COALESCE(excluded.cursor,zepp_sync_state.cursor),status=excluded.status,fetched_at=excluded.fetched_at,
+                    parser_version=excluded.parser_version,received_count=excluded.received_count,
+                    accepted_count=excluded.accepted_count,rejected_count=excluded.rejected_count,
+                    duplicate_count=excluded.duplicate_count,error_code=excluded.error_code,
+                    last_success_at=COALESCE(excluded.last_success_at,zepp_sync_state.last_success_at),updated_at=CURRENT_TIMESTAMP
+            """, {"stream": state["stream"], "window_start": state.get("window_start"), "window_end": state.get("window_end"),
+                  "cursor": state.get("cursor"), "status": state["status"], "fetched_at": state.get("fetched_at"),
+                  "last_success_at": state.get("last_success_at"),
+                  "parser_version": state.get("parser_version", "1"), "received_count": state.get("received_count", 0),
+                  "accepted_count": state.get("accepted_count", 0), "rejected_count": state.get("rejected_count", 0),
+                  "duplicate_count": state.get("duplicate_count", 0), "error_code": state.get("error_code")})
+            conn.commit()
+
+    def get_zepp_series(
+        self,
+        data_type: str,
+        start_time: str,
+        end_time: str,
+        limit: int = 1000,
+        *,
+        resolution: str = "raw",
+        cursor: tuple[str, str] | str | None = None,
+    ) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            if resolution in {"hour", "day"}:
+                bucket = "substr(start_time,1,13)" if resolution == "hour" else "substr(start_time,1,10)"
+                after = cursor if isinstance(cursor, str) else None
+                rows = conn.execute(f"""
+                    SELECT {bucket} AS start_time, AVG(value) AS value, MIN(value) AS min,
+                           AVG(value) AS mean, MAX(value) AS max, COUNT(*) AS count,
+                           MIN(unit) AS unit, MIN(source) AS source
+                    FROM health_data_points
+                    WHERE provider='zepp' AND data_type=? AND start_time>=? AND start_time<?
+                    GROUP BY {bucket}
+                    HAVING (? IS NULL OR {bucket} > ?)
+                    ORDER BY start_time LIMIT ?
+                """, (data_type, start_time, end_time, after, after, limit)).fetchall()
+            else:
+                after_time, after_id = cursor if isinstance(cursor, tuple) else (None, None)
+                rows = conn.execute("""
+                    SELECT id,provider,data_type,source,start_time,end_time,recorded_at,value,unit,raw_json
+                    FROM health_data_points WHERE provider='zepp' AND data_type=? AND start_time>=? AND start_time<?
+                      AND (? IS NULL OR start_time>? OR (start_time=? AND id>?))
+                    ORDER BY start_time,id LIMIT ?
+                """, (data_type, start_time, end_time, after_time, after_time, after_time, after_id, limit)).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_zepp_events(self, event_type: str, start_time: str, end_time: str, limit: int = 1000) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            rows = conn.execute(
+                "SELECT id,event_type,device_id,start_time,end_time,normalized_json,raw_hash,parser_version FROM zepp_events WHERE event_type=? AND start_time>=? AND start_time<? ORDER BY start_time LIMIT ?",
+                (event_type, start_time, end_time, limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_zepp_event_by_id(self, event_id: str) -> Optional[Dict[str, Any]]:
+        """Returns one normalized Zepp event by its deterministic identifier."""
+        with self._get_connection() as conn:
+            row = conn.execute(
+                "SELECT id,event_type,device_id,start_time,end_time,normalized_json,raw_hash,parser_version FROM zepp_events WHERE id=?",
+                (event_id,),
+            ).fetchone()
+        return dict(row) if row else None
 
     # --- DAILY CHECKINS ---
     def get_daily_checkin(self, date_ref: str) -> Optional[Dict[str, Any]]:
@@ -2349,3 +2694,134 @@ class LongevityRepository:
                 item["tags"] = json.loads(item.get("tags_json") or "[]")
                 result.append(item)
             return result
+
+    # --- AUTH SESSIONS ---
+    def create_auth_session(
+        self,
+        token_hash: str,
+        role: str,
+        username: str,
+        expires_at: str,
+        *,
+        is_local_pin: bool = False,
+        requires_password_change: bool = False,
+        created_at: Optional[str] = None,
+    ) -> None:
+        """Persiste uma sessão autenticada pelo hash SHA-256 do token opaco."""
+        now_iso = created_at or datetime.now(timezone.utc).isoformat()
+        with self._get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO auth_sessions (
+                    token_hash, role, username, is_local_pin, requires_password_change, created_at, expires_at, revoked_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+                ON CONFLICT(token_hash) DO UPDATE SET
+                    role = excluded.role,
+                    username = excluded.username,
+                    is_local_pin = excluded.is_local_pin,
+                    requires_password_change = excluded.requires_password_change,
+                    created_at = excluded.created_at,
+                    expires_at = excluded.expires_at,
+                    revoked_at = NULL;
+                """,
+                (
+                    token_hash,
+                    role,
+                    username,
+                    1 if is_local_pin else 0,
+                    1 if requires_password_change else 0,
+                    now_iso,
+                    expires_at,
+                ),
+            )
+            conn.commit()
+
+    def get_auth_session(self, token_hash: str, *, role: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Retorna sessão ativa não revogada e não expirada, ou None."""
+        if not token_hash:
+            return None
+        with self._get_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM auth_sessions WHERE token_hash = ?;",
+                (token_hash,),
+            ).fetchone()
+            if not row:
+                return None
+            item = dict(row)
+            if role and item.get("role") != role:
+                return None
+            if item.get("revoked_at"):
+                return None
+            try:
+                expires_dt = datetime.fromisoformat(str(item["expires_at"]))
+                if expires_dt.tzinfo is None:
+                    expires_dt = expires_dt.replace(tzinfo=timezone.utc)
+            except (KeyError, ValueError, TypeError):
+                return None
+            if expires_dt <= datetime.now(timezone.utc):
+                conn.execute("DELETE FROM auth_sessions WHERE token_hash = ?;", (token_hash,))
+                conn.commit()
+                return None
+            return item
+
+    def clear_auth_session_password_change(self, token_hash: str) -> None:
+        """Remove a pendência de troca obrigatória de senha após atualização bem-sucedida."""
+        with self._get_connection() as conn:
+            conn.execute(
+                "UPDATE auth_sessions SET requires_password_change = 0 WHERE token_hash = ?;",
+                (token_hash,),
+            )
+            conn.commit()
+
+    def revoke_auth_session(self, token_hash: str) -> None:
+        """Revoga imediatamente uma sessão específica."""
+        if not token_hash:
+            return
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._get_connection() as conn:
+            conn.execute(
+                "UPDATE auth_sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL;",
+                (now_iso, token_hash),
+            )
+            conn.commit()
+
+    def revoke_user_auth_sessions(
+        self,
+        role: str,
+        username: str,
+        *,
+        keep_token_hash: Optional[str] = None,
+    ) -> None:
+        """Revoga todas as sessões ativas de um usuário, preservando opcionalmente a sessão atual."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._get_connection() as conn:
+            if keep_token_hash:
+                conn.execute(
+                    """
+                    UPDATE auth_sessions
+                    SET revoked_at = ?
+                    WHERE role = ? AND lower(username) = lower(?) AND revoked_at IS NULL AND token_hash != ?;
+                    """,
+                    (now_iso, role, username, keep_token_hash),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE auth_sessions
+                    SET revoked_at = ?
+                    WHERE role = ? AND lower(username) = lower(?) AND revoked_at IS NULL;
+                    """,
+                    (now_iso, role, username),
+                )
+            conn.commit()
+
+    def prune_expired_auth_sessions(self) -> int:
+        """Remove sessões expiradas da tabela de sessões."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._get_connection() as conn:
+            cur = conn.execute(
+                "DELETE FROM auth_sessions WHERE expires_at <= ?;",
+                (now_iso,),
+            )
+            conn.commit()
+            return int(cur.rowcount or 0)

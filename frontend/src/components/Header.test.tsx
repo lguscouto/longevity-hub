@@ -134,9 +134,13 @@ describe('Header & Navigation Second Pass (UX_UI_55)', () => {
     expect(screen.getByRole('button', { name: /Meu Perfil/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Integrações/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Diagnóstico e Sistema/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Acessos/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Integrações/i }));
     expect(onSelectTab).toHaveBeenCalledWith('integrations');
+
+    fireEvent.click(screen.getByRole('button', { name: /Acessos/i }));
+    expect(onSelectTab).toHaveBeenCalledWith('access');
   });
 
   it('sets aria-current="page" on the active primary tab', () => {

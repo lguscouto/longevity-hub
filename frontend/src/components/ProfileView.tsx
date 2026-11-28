@@ -3,7 +3,9 @@ import {
   User,
   ShieldCheck,
   Activity,
+  KeyRound,
 } from 'lucide-react';
+import { Button } from './ui';
 import {
   ProfileData,
   ProfileSubTab,
@@ -12,6 +14,7 @@ import {
 import { ProfilePersonalSection } from './profile/ProfilePersonalSection';
 import { ProfileIntegrationsSection } from './profile/ProfileIntegrationsSection';
 import { ProfileSystemSection } from './profile/ProfileSystemSection';
+import { ProfileAccessSection } from './profile/ProfileAccessSection';
 
 export type { ProfileData, ProfileSubTab, ProfileViewProps };
 
@@ -20,7 +23,7 @@ const PROFILE_SUBTAB_STORAGE_KEY = 'longevidade:profile_subtab:v1';
 function getStoredSubTab(defaultValue: ProfileSubTab): ProfileSubTab {
   try {
     const stored = localStorage.getItem(PROFILE_SUBTAB_STORAGE_KEY);
-    if (stored === 'profile' || stored === 'integrations' || stored === 'system') {
+    if (stored === 'profile' || stored === 'integrations' || stored === 'system' || stored === 'access') {
       return stored;
     }
   } catch {
@@ -54,6 +57,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenAISettings,
   onOpenDoctorBriefing,
   hideSubTabNav = false,
+  publicUrl,
 }) => {
   const [internalSubTab, setInternalSubTab] = useState<ProfileSubTab>(() =>
     activeSubTab || getStoredSubTab('profile')
@@ -133,6 +137,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <Activity className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Diagnóstico e Sistema</span>
           </button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            role="tab"
+            id="tab-profile-access"
+            aria-controls="panel-profile-access"
+            aria-selected={internalSubTab === 'access'}
+            leftIcon={KeyRound}
+            onClick={() => handleSubTabChange('access')}
+            className={`rounded-radius-lg text-xs font-semibold shrink-0 whitespace-nowrap ${
+              internalSubTab === 'access'
+                ? '!bg-white dark:!bg-slate-800 !text-emerald-700 dark:!text-emerald-400 shadow-xs border border-slate-200 dark:border-slate-700'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
+            }`}
+          >
+            Acessos
+          </Button>
         </div>
       )}
 
@@ -192,6 +214,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             historySectionRef={historySectionRef}
             onOpenAISettings={onOpenAISettings}
           />
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          4. SUB-ÁREA: ACESSOS (Portal do Personal e Links)
+      ───────────────────────────────────────────────────────────── */}
+      {internalSubTab === 'access' && (
+        <div
+          id="panel-profile-access"
+          role={hideSubTabNav ? 'region' : 'tabpanel'}
+          aria-labelledby={hideSubTabNav ? undefined : 'tab-profile-access'}
+          aria-label={hideSubTabNav ? 'Acessos' : undefined}
+        >
+          <ProfileAccessSection publicUrl={publicUrl} />
         </div>
       )}
     </div>

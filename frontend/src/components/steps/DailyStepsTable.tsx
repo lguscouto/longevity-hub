@@ -7,6 +7,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  BarChart2,
+  X,
 } from 'lucide-react';
 import { StepDayRecord, formatStepNumber, formatDateBR } from './types';
 import { Button, Input } from '../ui';
@@ -16,9 +18,17 @@ export interface DailyStepsTableProps {
   targetGoal?: number;
 }
 
+const formatMinutesCompact = (minutes: number): string => {
+  const rounded = Math.max(0, Math.round(minutes));
+  const h = Math.floor(rounded / 60);
+  const m = rounded % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m} min`;
+};
+
 export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targetGoal = 8000 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedHourlyRecord, setSelectedHourlyRecord] = useState<StepDayRecord | null>(null);
   const pageSize = 20;
 
   const filteredRecords = useMemo(() => {
@@ -72,6 +82,76 @@ export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targe
         </div>
       </div>
 
+      {selectedHourlyRecord && Array.isArray(selectedHourlyRecord.hourly_steps) && selectedHourlyRecord.hourly_steps.length === 24 && (
+        <section
+          aria-label={`Distribuição horária de passos em ${formatDateBR(selectedHourlyRecord.date_ref)}`}
+          className="rounded-radius-lg border border-cyan-500/30 bg-cyan-50/40 dark:bg-slate-950/60 p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h5 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <BarChart2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+                Passos por hora em {formatDateBR(selectedHourlyRecord.date_ref)}
+              </h5>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Total: <strong className="font-mono text-slate-800 dark:text-slate-200">{formatStepNumber(selectedHourlyRecord.steps)}</strong> passos
+                {selectedHourlyRecord.active_minutes > 0 ? ` · Ativo: ${selectedHourlyRecord.active_minutes} min` : ''}
+                {selectedHourlyRecord.sedentary_minutes != null ? ` · Sedentário: ${formatMinutesCompact(selectedHourlyRecord.sedentary_minutes)}` : ''}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              leftIcon={X}
+              onClick={() => setSelectedHourlyRecord(null)}
+              aria-label="Fechar detalhamento horário do dia"
+            >
+              Fechar
+            </Button>
+          </div>
+          {(() => {
+            const hourly = selectedHourlyRecord.hourly_steps;
+            const maxHour = Math.max(1, ...hourly);
+            return (
+              <>
+                <svg
+                  role="img"
+                  aria-label={`Gráfico de passos por hora em ${formatDateBR(selectedHourlyRecord.date_ref)}`}
+                  viewBox="0 0 240 60"
+                  preserveAspectRatio="none"
+                  className="w-full h-20 rounded-radius-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+                >
+                  {hourly.map((stepsVal, hourIdx) => {
+                    const barH = stepsVal > 0 ? Math.max(2, (stepsVal / maxHour) * 52) : 0;
+                    return (
+                      <rect
+                        key={hourIdx}
+                        x={hourIdx * 10 + 1}
+                        y={56 - barH}
+                        width={8}
+                        height={barH}
+                        rx={1.5}
+                        fill="#0ea5e9"
+                      >
+                        <title>{`${String(hourIdx).padStart(2, '0')}h: ${formatStepNumber(stepsVal)} passos`}</title>
+                      </rect>
+                    );
+                  })}
+                </svg>
+                <div className="flex justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
+                  <span>00h</span>
+                  <span>06h</span>
+                  <span>12h</span>
+                  <span>18h</span>
+                  <span>23h</span>
+                </div>
+              </>
+            );
+          })()}
+        </section>
+      )}
+
       <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-radius-lg shadow-2xs">
         <table className="w-full text-xs text-left" aria-label="Tabela detalhada de passos por dia">
           <caption className="sr-only">Passos de cada dia individual</caption>
@@ -84,7 +164,9 @@ export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targe
               <th scope="col" className="p-3">Distância</th>
               <th scope="col" className="p-3">Calorias</th>
               <th scope="col" className="p-3">Tempo Ativo</th>
+              <th scope="col" className="p-3">Sedentário</th>
               <th scope="col" className="p-3">Média Móvel (7d)</th>
+              <th scope="col" className="p-3">Perfil 24h</th>
               <th scope="col" className="p-3">Dispositivo / Fonte</th>
             </tr>
           </thead>
@@ -92,6 +174,8 @@ export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targe
             {pageRecords.map((r) => {
               const met = r.steps >= (r.goal || targetGoal);
               const isNear = !met && r.steps >= (r.goal || targetGoal) * 0.7;
+              const hasHourly = Array.isArray(r.hourly_steps) && r.hourly_steps.length === 24;
+              const isSelectedHourly = selectedHourlyRecord?.date_ref === r.date_ref;
 
               return (
                 <tr key={r.date_ref} className="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
@@ -124,8 +208,11 @@ export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targe
                       </span>
                     )}
                   </td>
-                  <td className="p-3 font-mono text-slate-700 dark:text-slate-300">
-                    {r.distance_km} km
+                  <td
+                    className="p-3 font-mono text-slate-700 dark:text-slate-300"
+                    title={r.distance_source === 'estimated' ? 'Estimativa baseada em passos' : 'Distância medida pelo Zepp'}
+                  >
+                    {r.distance_source === 'estimated' ? `~${r.distance_km} km` : `${r.distance_km} km`}
                   </td>
                   <td className="p-3 font-mono text-amber-600 dark:text-amber-400">
                     {formatStepNumber(r.calories)} kcal
@@ -140,8 +227,27 @@ export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targe
                       '—'
                     )}
                   </td>
+                  <td className="p-3 font-mono text-slate-600 dark:text-slate-400">
+                    {r.sedentary_minutes != null ? formatMinutesCompact(r.sedentary_minutes) : '—'}
+                  </td>
                   <td className="p-3 font-mono text-cyan-600 dark:text-cyan-400 font-medium">
                     {formatStepNumber(r.ma7_steps)}
+                  </td>
+                  <td className="p-3">
+                    {hasHourly ? (
+                      <Button
+                        type="button"
+                        variant={isSelectedHourly ? 'primary' : 'ghost'}
+                        size="sm"
+                        onClick={() => setSelectedHourlyRecord(isSelectedHourly ? null : r)}
+                        aria-label={`Ver distribuição horária de ${formatDateBR(r.date_ref)}`}
+                        className="min-h-0 py-1 px-2 text-xs"
+                      >
+                        {isSelectedHourly ? 'Ocultar 24h' : 'Ver 24h'}
+                      </Button>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
                   </td>
                   <td className="p-3">
                     <span className="px-2 py-0.5 rounded-radius-full text-2xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">

@@ -137,10 +137,14 @@ Ao modificar ou evoluir o código deste repositório, qualquer assistente de IA 
 
 ## 6. Mapa de Documentação Adicional
 
-Para aprofundamento específico em cada área do projeto, consulte a documentação detalhada na pasta `docs/`:
+Para aprofundamento específico em cada área do projeto, consulte os 8 ficheiros canônicos de governança e documentação na pasta `docs/`:
 
-- [docs/architecture.md](file:///e:/hermes/longevidade/docs/architecture.md): Detalhamento técnico da arquitetura e fluxo de dados.
-- [docs/api-reference.md](file:///e:/hermes/longevidade/docs/api-reference.md): Documentação dos endpoints REST da API FastAPI.
-- [docs/data-model-and-security.md](file:///e:/hermes/longevidade/docs/data-model-and-security.md): Modelo de dados do SQLite e diretrizes de privacidade/segurança.
-- [docs/development-and-validation.md](file:///e:/hermes/longevidade/docs/development-and-validation.md): Guia completo de testes e ambiente de desenvolvimento.
-- [docs/sdd.md](file:///e:/hermes/longevidade/docs/sdd.md): Software Design Document com as especificações do sistema.
+- [AGENTS.md](../AGENTS.md): Regras operacionais, comandos e salvaguardas do repositório.
+- [docs/PRD.md](PRD.md): Visão do produto, público-alvo, prioridades e anti-escopo.
+- [docs/DESIGN_SYSTEM.md](DESIGN_SYSTEM.md): Tokens visuais, acessibilidade e auditoria de UI.
+- [docs/ARCHITECTURE.md](ARCHITECTURE.md): Camadas, tecnologias, fronteiras e fluxos de dados.
+- [docs/DATABASE.md](DATABASE.md): Tabelas SQLite (40 tabelas, v26), migrações e backups.
+- [docs/API.md](API.md): Endpoints REST FastAPI (133 caminhos), autorização e limites.
+- [docs/SECURITY.md](SECURITY.md): Autenticação, transporte HTTPS, cofre de segredos e riscos mapeados.
+- [docs/CODE_STYLE.md](CODE_STYLE.md): Padrões Python/TypeScript, testes e verificações.
+- [docs/development-and-validation.md](development-and-validation.md): Guia de ambiente, execução e testes.

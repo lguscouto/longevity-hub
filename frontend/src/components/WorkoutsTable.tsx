@@ -51,6 +51,9 @@ const getCategoryBadgeClass = (category: string) => {
 
 const NoValue = () => <span className="text-slate-400">—</span>
 
+const formatVolumeCompact = (kg: number) =>
+  kg >= 1000 ? `${(kg / 1000).toFixed(1)} t` : `${Math.round(kg)} kg`
+
 /** Colunas canônicas (UX_UI_41): mesma fonte para tabela desktop e Row Card mobile. */
 const WORKOUT_COLUMNS: DataColumn<WorkoutSession>[] = [
   {
@@ -73,7 +76,7 @@ const WORKOUT_COLUMNS: DataColumn<WorkoutSession>[] = [
     render: (w) => (
       <div className="flex items-center gap-2 flex-wrap">
         <span
-          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${getCategoryBadgeClass(
+          className={`inline-flex items-center px-2 py-0.5 rounded-radius-full text-xs font-bold border ${getCategoryBadgeClass(
             w.category
           )}`}
         >
@@ -93,6 +96,31 @@ const WORKOUT_COLUMNS: DataColumn<WorkoutSession>[] = [
     header: 'Duração',
     cellClassName: 'font-semibold text-slate-800 dark:text-slate-200',
     render: (w) => `${w.duration_min} min`,
+  },
+  {
+    key: 'volume_sets',
+    header: 'Carga / Séries',
+    priority: 'secondary',
+    render: (w) => {
+      const hasVol = w.volume_kg != null && w.volume_kg > 0
+      const hasSets = w.sets_count != null && w.sets_count > 0
+      if (!hasVol && !hasSets) return <NoValue />
+      return (
+        <div className="flex flex-col text-xs">
+          {hasVol && (
+            <span className="font-bold text-purple-700 dark:text-purple-300">
+              {formatVolumeCompact(w.volume_kg!)}
+            </span>
+          )}
+          {hasSets && (
+            <span className="text-slate-500 dark:text-slate-400">
+              {w.sets_count} {w.sets_count === 1 ? 'série' : 'séries'}
+              {w.reps_count != null && w.reps_count > 0 ? ` · ${w.reps_count} reps` : ''}
+            </span>
+          )}
+        </div>
+      )
+    },
   },
   {
     key: 'distance',
@@ -134,15 +162,45 @@ const WORKOUT_COLUMNS: DataColumn<WorkoutSession>[] = [
   {
     key: 'te',
     header: 'TE Carga',
-    render: (w) =>
-      w.training_effect != null ? (
-        <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-radius-sm text-xs border border-amber-500/20">
-          <TrendingUp className="h-3 w-3 inline" aria-hidden="true" />
-          TE {w.training_effect}
-        </span>
-      ) : (
-        <NoValue />
-      ),
+    render: (w) => {
+      const aerobicTe =
+        w.zepp_summary?.aerobic_training_effect ??
+        (w.training_effect != null && w.training_effect > 0 ? w.training_effect / 10 : null)
+      const anaerobicTe = w.zepp_summary?.anaerobic_training_effect
+      if (aerobicTe == null && (anaerobicTe == null || anaerobicTe <= 0)) return <NoValue />
+      return (
+        <div className="flex flex-col gap-0.5 items-start">
+          {aerobicTe != null && (
+            <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-radius-sm text-xs border border-amber-500/20">
+              <TrendingUp className="h-3 w-3 inline" aria-hidden="true" />
+              TE {aerobicTe.toFixed(1)}
+            </span>
+          )}
+          {anaerobicTe != null && anaerobicTe > 0 && (
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Anaer. {anaerobicTe.toFixed(1)}
+            </span>
+          )}
+        </div>
+      )
+    },
+  },
+  {
+    key: 'steps',
+    header: 'Passos',
+    priority: 'detail',
+    cellClassName: 'text-slate-700 dark:text-slate-300',
+    render: (w) => (w.steps != null && w.steps > 0 ? w.steps.toLocaleString('pt-BR') : <NoValue />),
+  },
+  {
+    key: 'source',
+    header: 'Fonte',
+    priority: 'detail',
+    render: (w) => (
+      <span className="px-2 py-0.5 rounded-radius-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+        {w.source || 'Zepp'}
+      </span>
+    ),
   },
 ]
 

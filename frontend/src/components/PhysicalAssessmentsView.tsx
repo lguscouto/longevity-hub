@@ -11,8 +11,10 @@ import {
   Copy,
   Check,
   ExternalLink,
+  Microscope,
 } from 'lucide-react';
-import { ConfirmDialog, useToast } from './ui';
+import { Button, ConfirmDialog, useToast } from './ui';
+import { buildPersonalPortalShareUrl } from '../lib/shareUrl';
 import {
   Photo,
   PhysicalAssessment,
@@ -22,6 +24,7 @@ import {
   AssessmentWizard,
   AssessmentDetails,
   AssessmentComparison,
+  AssessmentScientificReport,
   AddPhotosModal,
   EditAssessmentModal,
   usePhysicalAssessments,
@@ -30,7 +33,11 @@ import {
 // Re-export types for backward compatibility
 export type { Photo, PhysicalAssessment, ComparisonManifest };
 
-export const PhysicalAssessmentsView: React.FC = () => {
+export interface PhysicalAssessmentsViewProps {
+  publicUrl?: string | null;
+}
+
+export const PhysicalAssessmentsView: React.FC<PhysicalAssessmentsViewProps> = ({ publicUrl }) => {
   const {
     assessments,
     loading,
@@ -50,6 +57,12 @@ export const PhysicalAssessmentsView: React.FC = () => {
     compareLoading,
     compareError,
     handleRunComparison,
+    reportIds,
+    setReportIds,
+    scientificReport,
+    reportLoading,
+    reportError,
+    handleRunScientificReport,
     currentStep,
     setCurrentStep,
     hasDraftLoaded,
@@ -132,15 +145,8 @@ export const PhysicalAssessmentsView: React.FC = () => {
   }, [setActiveMode]);
 
   const handleCopyPersonalLink = async () => {
+    const shareUrl = buildPersonalPortalShareUrl(publicUrl);
     try {
-      const isLoopback =
-        typeof window !== 'undefined' &&
-        (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-      const origin = isLoopback
-        ? 'http://whitexp.ddns.net:8887'
-        : window.location.origin.replace(/^https:/, 'http:');
-      const path = window.location.pathname === '/' ? '' : window.location.pathname;
-      const shareUrl = `${origin}${path}#personal`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareUrl);
       } else {
@@ -149,14 +155,14 @@ export const PhysicalAssessmentsView: React.FC = () => {
       setCopiedPersonalLink(true);
       showToast({
         title: 'Link copiado!',
-        message: 'Link para o Portal do Personal copiado para a área de transferência.',
+        message: `Link para o Portal do Personal copiado: ${shareUrl}`,
         type: 'success',
       });
       setTimeout(() => setCopiedPersonalLink(false), 2500);
     } catch {
       showToast({
         title: 'Não foi possível copiar',
-        message: 'Copie a URL: http://whitexp.ddns.net:8887/#personal',
+        message: `Copie a URL: ${shareUrl}`,
         type: 'error',
       });
     }
@@ -165,7 +171,7 @@ export const PhysicalAssessmentsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header & Context Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Scale className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
@@ -179,29 +185,41 @@ export const PhysicalAssessmentsView: React.FC = () => {
         </div>
 
         {/* Sub-navigation Modes */}
-        <div className="w-full md:w-auto overflow-x-auto no-scrollbar py-0.5 max-w-full">
-          <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-100/80 dark:bg-slate-900/80 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 w-max md:w-auto">
-            <button
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/90 dark:bg-slate-900/90 p-1.5 rounded-surface-md border border-slate-200 dark:border-slate-800">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              leftIcon={Eye}
               onClick={() => setActiveMode('history')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+              className={
                 activeMode === 'history'
-                  ? 'bg-cyan-600 text-white shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
+                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
+              }
             >
-              <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Histórico ({assessments.length})
-            </button>
-            <button
+              Histórico ({assessments.length})
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              leftIcon={Plus}
               onClick={() => setActiveMode('create')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+              className={
                 activeMode === 'create'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
+                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
+              }
             >
-              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Nova Avaliação
-            </button>
-            <button
+              Nova Avaliação
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              leftIcon={ArrowLeftRight}
               onClick={() => {
                 setActiveMode('compare');
                 if (assessments.length >= 2 && (!comparePrevId || !compareCurrId)) {
@@ -209,70 +227,86 @@ export const PhysicalAssessmentsView: React.FC = () => {
                   setCompareCurrId(assessments[0].id);
                 }
               }}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+              className={
                 activeMode === 'compare'
-                  ? 'bg-violet-600 text-white shadow-xs'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
+                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
+              }
             >
-              <ArrowLeftRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Comparar Períodos
-            </button>
-            <button
+              Comparar Períodos
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              leftIcon={Microscope}
               onClick={() => {
-                window.location.hash = 'personal';
+                setActiveMode('report');
+                if (assessments.length >= 2 && reportIds.length < 2) {
+                  const defaultIds = assessments
+                    .slice(0, Math.min(3, assessments.length))
+                    .map(a => a.id)
+                    .reverse();
+                  setReportIds(defaultIds);
+                }
               }}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30"
-              title="Abrir página dedicada para o personal trainer"
+              className={
+                activeMode === 'report'
+                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
+              }
             >
-              <Dumbbell className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Portal do Personal
-            </button>
+              Relatório Científico
+            </Button>
           </div>
-        </div>
-      </div>
 
-      {/* Banner de Divulgação do Portal do Personal */}
-      <div className="glass-panel p-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-2 rounded-lg bg-cyan-600 dark:bg-cyan-500 text-white shrink-0">
-            <Dumbbell className="h-4 w-4" />
-          </div>
-          <div>
-            <strong className="text-slate-900 dark:text-white font-bold block">
-              Página dedicada para o seu Personal Trainer
-            </strong>
-            <span className="text-slate-600 dark:text-slate-400">
-              Visualização focada com galeria de poses, comparativo antes & depois e medidas para o seu treinador.
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
+          <Button
             type="button"
-            onClick={handleCopyPersonalLink}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-          >
-            {copiedPersonalLink ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copiedPersonalLink ? 'Link copiado!' : 'Copiar Link'}</span>
-          </button>
-          <button
-            type="button"
+            size="sm"
+            variant="outline"
+            leftIcon={Dumbbell}
             onClick={() => {
               window.location.hash = 'personal';
             }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition-all cursor-pointer"
+            className="!text-cyan-700 dark:!text-cyan-300 !bg-cyan-500/10 hover:!bg-cyan-500/20 !border-cyan-500/30"
+            title="Abrir página dedicada para o personal trainer"
           >
-            <span>Abrir Portal</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </button>
+            Portal do Personal
+          </Button>
         </div>
       </div>
 
-      {/* Privacy Guarantee Alert */}
-      <div className="glass-panel p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex items-center gap-3 text-emerald-700 dark:text-emerald-400 text-sm">
-        <ShieldCheck className="h-5 w-5 shrink-0" />
-        <span>
-          <strong>Fotos e privacidade:</strong> As fotos são armazenadas neste dispositivo e podem ser acessadas pelo portal do personal autenticado. Elas não são enviadas automaticamente aos provedores de IA.
-        </span>
+      {/* Faixa compacta: acesso do Personal Trainer + garantia de privacidade */}
+      <div className="rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0 text-slate-600 dark:text-slate-300">
+          <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <strong className="text-slate-900 dark:text-white">Fotos armazenadas localmente:</strong> não são enviadas automaticamente aos provedores de IA e podem ser compartilhadas no{' '}
+            <strong className="text-slate-900 dark:text-white">Portal do Personal</strong> autenticado.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCopyPersonalLink}
+            leftIcon={copiedPersonalLink ? Check : Copy}
+          >
+            {copiedPersonalLink ? 'Link copiado!' : 'Copiar Link'}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              window.location.hash = 'personal';
+            }}
+            rightIcon={ExternalLink}
+          >
+            Abrir Portal
+          </Button>
+        </div>
       </div>
 
       {/* Loading & Error States */}
@@ -372,6 +406,20 @@ export const PhysicalAssessmentsView: React.FC = () => {
         />
       )}
 
+      {/* MODE 5: RELATÓRIO CIENTÍFICO & TRÍPTICOS */}
+      {!loading && !error && activeMode === 'report' && (
+        <AssessmentScientificReport
+          assessments={assessments}
+          reportIds={reportIds}
+          setReportIds={setReportIds}
+          scientificReport={scientificReport}
+          reportLoading={reportLoading}
+          reportError={reportError}
+          onRunScientificReport={handleRunScientificReport}
+          onOpenLightbox={setLightboxPhoto}
+        />
+      )}
+
       {/* ACCESSIBLE PHOTO LIGHTBOX */}
       <PhotoLightbox
         photo={lightboxPhoto}
@@ -379,6 +427,10 @@ export const PhysicalAssessmentsView: React.FC = () => {
           activeMode === 'compare' && comparisonManifest
             ? comparisonManifest.matched_photos.flatMap(m =>
                 [m.previous_photo, m.current_photo].filter((p): p is Photo => Boolean(p))
+              )
+            : activeMode === 'report' && scientificReport
+            ? scientificReport.pose_triptychs.flatMap(p =>
+                p.slots.map(s => s.photo).filter((ph): ph is Photo => Boolean(ph))
               )
             : selectedAssessment?.photos || []
         }

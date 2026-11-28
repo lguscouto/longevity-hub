@@ -29,8 +29,8 @@ Para garantir compatibilidade com o comparador lado a lado (`/api/physical-asses
 | :---: | :--- | :--- | :--- | :--- |
 | `0` | `front` | `relaxed` | `Frente - Relaxado` | De frente, braços relaxados ao longo do corpo |
 | `1` | `back` | `relaxed` | `Costas - Relaxado` | De costas, braços relaxados ao longo do corpo |
-| `2` | `left_side` | `relaxed` | `Perfil Esquerdo - Relaxado` | Lado esquerdo voltado para a câmera (olhando para a **direita** da foto) |
-| `3` | `right_side` | `relaxed` | `Perfil Direito - Relaxado` | Lado direito voltado para a câmera (olhando para a **esquerda** da foto) |
+| `2` | `left_side` | `relaxed` | `Perfil Esquerdo - Relaxado` | Convenção histórica do banco: corpo/rosto voltado para a **direita** da foto (priorize a direção na imagem para manter o pareamento com avaliações anteriores) |
+| `3` | `right_side` | `relaxed` | `Perfil Direito - Relaxado` | Convenção histórica do banco: corpo/rosto voltado para a **esquerda** da foto (priorize a direção na imagem para manter o pareamento com avaliações anteriores) |
 | `4` | `back` | `flexed` | `Costas - Contraído (Duplo Bíceps)` | De costas, pose de duplo bíceps |
 | `5` | `front` | `flexed` | `Frente - Contraído (Duplo Bíceps)` | De frente, pose de duplo bíceps |
 | `6` | `other` | `unspecified` | `Relatório Bioimpedância Fitdays (DD/MM/YYYY)` | Captura vertical do aplicativo Fitdays |
@@ -71,10 +71,11 @@ Segmentar:
 
 Execute com o Python da `.venv` (`e:\hermes\longevidade\.venv\Scripts\python.exe`):
 
-1. Instancie `service = _service()` de `backend.app.routers.physical_assessments`.
-2. Verifique se já existe avaliação na mesma `assessment_date` para evitar duplicatas.
-3. Crie a avaliação com `service.create_assessment(...)` e salve cada foto com `service.save_photo(...)` respeitando `display_order`.
-4. Sincronize `daily_metrics`:
+1. Limpe o `PYTHONPATH` global (`$env:PYTHONPATH = ""` no PowerShell) e garanta a raiz do projeto e `src/` em `sys.path`.
+2. Instancie `service = _service()` de `backend.app.routers.physical_assessments` e coordene a escrita no banco dentro de `with file_sync_lock():` (`from longevidade.sync_lock import file_sync_lock`).
+3. Verifique se já existe avaliação na mesma `assessment_date` para evitar duplicatas.
+4. Crie a avaliação com `service.create_assessment(...)` e salve cada foto com `service.save_photo(...)` respeitando `display_order`.
+5. Sincronize `daily_metrics`:
    ```python
    with service.repo._get_connection() as conn:
        conn.execute(
@@ -95,4 +96,5 @@ Execute com o Python da `.venv` (`e:\hermes\longevidade\.venv\Scripts\python.exe
 ## 5. Verificação
 
 1. Verifique via Python se `ascii(assessment["notes"])` e `ascii(photo["description"])` contêm os codepoints UTF-8 corretos (`\xe2`, `\xe9`, `\xed`, etc.).
-2. Se o servidor local (`http://127.0.0.1:8887`) estiver ativo, consulte `GET /api/physical-assessments?limit=1` para confirmar o retorno.
+2. Valide em Python o contrato do router e o comparador: execute `list_physical_assessments(limit=1)` e `get_composition_timeline()` (`backend.app.routers.physical_assessments`), além de `service.compare_assessments(prev_id, new_id)` com a avaliação anterior para confirmar o pareamento `7/7` das fotos.
+3. Nota de acesso: o servidor local (`http://127.0.0.1:8887`) exige sessão autenticada (`authorization_middleware`), portanto requisições HTTP sem cookie retornam `401 Não Autorizado`.

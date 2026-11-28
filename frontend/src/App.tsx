@@ -87,6 +87,7 @@ type Tab =
   | 'integrations'
   | 'system'
   | 'diagnostics'
+  | 'access'
 
 type DailyMetric = {
   date_ref: string
@@ -154,6 +155,7 @@ const VALID_TABS: Tab[] = [
   'integrations',
   'system',
   'diagnostics',
+  'access',
 ]
 
 function normalizeTab(rawTab: string | null | undefined): Tab {
@@ -164,6 +166,7 @@ function normalizeTab(rawTab: string | null | undefined): Tab {
   if (clean === 'biomarcadores') return 'biomarkers'
   if (clean === 'interventions') return 'supplements'
   if (clean === 'diagnostics') return 'system'
+  if (clean === 'profile-access' || clean === 'acessos') return 'access'
   if (clean === 'trainer' || clean === 'treinador' || clean === 'personal-trainer') return 'personal'
   if (VALID_TABS.includes(clean as Tab)) {
     return clean as Tab
@@ -189,7 +192,13 @@ function getInitialTab(): Tab {
   return 'overview'
 }
 
-export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = {}) {
+export default function App({
+  onOwnerLogout,
+  publicUrl,
+}: {
+  onOwnerLogout?: () => void
+  publicUrl?: string | null
+} = {}) {
   const { showToast } = useToast()
   const [activeTab, setActiveTab] = useState<Tab>(getInitialTab)
   const [selectedDate, setSelectedDate] = useState<string>(() => formatLocalDateKey(new Date()))
@@ -1401,7 +1410,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
             {activeTab === 'sleep' && <SleepView />}
             {activeTab === 'ai' && <AICopilotView onOpenSettings={() => setShowAISettings(true)} chatMessages={aiChatMessages} setChatMessages={setAiChatMessages} />}
             {activeTab === 'n-of-1' && (moduleErrors['Experimentos'] ? <div role="status">Não foi possível carregar os experimentos.</div> : <NOf1Tracker experiments={experiments} onCreateExperiment={handleCreateExperiment} />)}
-            {activeTab === 'physical-assessments' && <PhysicalAssessmentsView />}
+            {activeTab === 'physical-assessments' && <PhysicalAssessmentsView publicUrl={publicUrl} />}
             {activeTab === 'personal' && (
               <Suspense
                 fallback={
@@ -1417,7 +1426,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
                 />
               </Suspense>
             )}
-            {['profile', 'integrations', 'system'].includes(activeTab) && (
+            {['profile', 'integrations', 'system', 'access'].includes(activeTab) && (
               <ProfileView
                 profile={profile}
                 onUpdateProfile={handleUpdateProfile}
@@ -1426,7 +1435,15 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
                 onRefreshPipeline={fetchPipelineRuns}
                 historySectionRef={historySectionRef}
                 onOpenGoogleHealthModal={() => setShowGoogleHealthModal(true)}
-                activeSubTab={activeTab === 'integrations' ? 'integrations' : activeTab === 'system' ? 'system' : 'profile'}
+                activeSubTab={
+                  activeTab === 'integrations'
+                    ? 'integrations'
+                    : activeTab === 'system'
+                      ? 'system'
+                      : activeTab === 'access'
+                        ? 'access'
+                        : 'profile'
+                }
                 onSelectSubTab={(subTab) => setActiveTab(subTab as Tab)}
                 onSyncZepp={handleSyncZepp}
                 isSyncingZepp={isSyncing}
@@ -1435,6 +1452,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
                 onOpenAISettings={() => setShowAISettings(true)}
                 onOpenDoctorBriefing={handleOpenDoctorBriefing}
                 hideSubTabNav
+                publicUrl={publicUrl}
               />
             )}
           </main>
@@ -1443,7 +1461,7 @@ export default function App({ onOwnerLogout }: { onOwnerLogout?: () => void } = 
             <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-700 dark:text-slate-300">Longevidade Hub</span>
-                <span>v2.4.6</span>
+                <span>v2.5.0</span>
                 <span className="text-slate-400 dark:text-slate-600">•</span>
                 <span>Armazenamento local e privacidade de dados</span>
               </div>

@@ -53,7 +53,7 @@ def test_run_sync_success(tmp_path: Path):
     assert "Sincronização agendada concluída" in scheduled_run["log_summary"]
 
 
-def test_run_sync_resilient_to_partial_failure(tmp_path: Path):
+def test_run_sync_resilient_to_partial_failure(tmp_path: Path, caplog):
     """Uma falha na coleta do Zepp não deve impedir o Hevy de rodar nem travar o script."""
     db_path = tmp_path / "test_partial_failure.sqlite3"
     initialize_db(db_path)
@@ -63,7 +63,13 @@ def test_run_sync_resilient_to_partial_failure(tmp_path: Path):
     with (
         patch(
             "scripts.run_scheduled_sync.import_zepp_data",
-            return_value={"status": "ERRO", "records_inserted": 0, "summary": "Falha de rede Zepp"},
+            return_value={
+                "status": "ERRO",
+                "records_inserted": 0,
+                "summary": "Falha de rede Zepp",
+                "exception_type": "ZeppCloudFetchError",
+                "exception_message": "a coleta Zepp terminou com código 1",
+            },
         ),
         patch(
             "scripts.run_scheduled_sync.import_google_health_data",
@@ -87,6 +93,7 @@ def test_run_sync_resilient_to_partial_failure(tmp_path: Path):
     assert result["success"] is False
     assert len(result["errors"]) >= 1
     assert "Zepp" in result["errors"][0]
+    assert "Zepp diagnóstico (ZeppCloudFetchError): a coleta Zepp terminou com código 1" in caplog.text
     assert mock_hevy.called
 
     runs = repo.get_pipeline_runs(limit=10)

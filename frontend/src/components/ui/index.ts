@@ -19,3 +19,4 @@ export * from './TermHelp';
 export * from './SourceTag';
 export * from './ResponsiveDataTable';
 export * from './SyncStatusBadge';
+export * from './CompoundCombobox';

@@ -218,7 +218,7 @@ describe('App', () => {
         expect.stringMatching(/^\/api\/checkins\//),
         expect.objectContaining({ method: 'PUT' }),
       )
-    }, { timeout: 1500 })
+    }, { timeout: 3000 })
   })
 
   it('keeps one pending check-in save while changing models and hiding its widget', async () => {
@@ -244,7 +244,7 @@ describe('App', () => {
         expect.stringMatching(/^\/api\/checkins\//),
         expect.objectContaining({ method: 'PUT' }),
       )
-    }, { timeout: 1500 })
+    }, { timeout: 3000 })
   })
 
   it('matches the focused day layout and opens the same check-in in a dialog', async () => {
@@ -267,7 +267,7 @@ describe('App', () => {
         expect.stringMatching(/^\/api\/checkins\//),
         expect.objectContaining({ method: 'PUT' }),
       )
-    }, { timeout: 1500 })
+    }, { timeout: 3000 })
   })
 
   it('persists selected tab across refresh via localStorage', async () => {

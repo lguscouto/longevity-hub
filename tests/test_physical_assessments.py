@@ -381,4 +381,154 @@ class TestPhysicalAssessmentEndpoints:
         assert "active_supplements" not in data
         assert "lab_records" not in data
 
+    def test_scientific_report_and_triptych_endpoints(self, client: TestClient):
+        client.post("/api/profile", json={
+            "name": "Atleta Teste",
+            "birthdate": "1992-01-10",
+            "height_cm": 175.0,
+            "target_weight_kg": 76.0,
+            "target_body_fat_pct": 14.0,
+        })
+
+        notes_1 = (
+            "Bioimpedância Fitdays (01/10/2026 09:00):\n"
+            "- Peso: 80.0 kg (Alto)\n"
+            "- Gordura Corporal: 22.0% (Sobrepeso)\n"
+            "- IMC: 26.1 (Médio)\n"
+            "- Taxa Muscular: 73.0% (Médio)\n"
+            "- Massa Livre de Gordura: 62.4 kg\n"
+            "- Gordura Subcutânea: 16.0% (Sobrepeso)\n"
+            "- Gordura Visceral: 9.0 (Médio risco)\n"
+            "- Água Corporal: 53.5% (Desidratado)\n"
+            "- Massa Musc. Esquelética: 41.0% (Baixo)\n"
+            "- Massa Muscular: 58.4 kg (Médio)\n"
+            "- Massa Óssea: 3.1 kg (Baixo)\n"
+            "- Proteína: 19.5% (Excelente)\n"
+            "- TMB: 1680 kcal (Baixo)\n"
+            "- Idade Metabólica: 30 (Excelente)\n"
+            "Segmentar:\n"
+            "- Braço E: Gordura 5.5% | M. Muscular 1.1 kg\n"
+            "- Braço D: Gordura 5.5% | M. Muscular 1.1 kg\n"
+            "- Tronco: Gordura 45.0% | M. Muscular 8.5 kg\n"
+            "- Perna E: Gordura 16.5% | M. Muscular 3.2 kg\n"
+            "- Perna D: Gordura 16.5% | M. Muscular 3.2 kg"
+        )
+        notes_2 = (
+            "Bioimpedância Fitdays (08/10/2026 09:00):\n"
+            "- Peso: 79.4 kg (Alto)\n"
+            "- Gordura Corporal: 22.4% (Sobrepeso)\n"
+            "- IMC: 25.9 (Médio)\n"
+            "- Taxa Muscular: 72.6% (Médio)\n"
+            "- Massa Livre de Gordura: 61.6 kg\n"
+            "- Gordura Subcutânea: 16.2% (Sobrepeso)\n"
+            "- Gordura Visceral: 9.0 (Médio risco)\n"
+            "- Água Corporal: 52.8% (Desidratado)\n"
+            "- Massa Musc. Esquelética: 40.5% (Baixo)\n"
+            "- Massa Muscular: 57.6 kg (Médio)\n"
+            "- Massa Óssea: 3.1 kg (Baixo)\n"
+            "- Proteína: 19.7% (Excelente)\n"
+            "- TMB: 1665 kcal (Baixo)\n"
+            "- Idade Metabólica: 30 (Excelente)"
+        )
+        notes_3 = (
+            "Bioimpedância Fitdays (15/10/2026 09:00):\n"
+            "- Peso: 80.2 kg (Alto)\n"
+            "- Gordura Corporal: 21.0% (Sobrepeso)\n"
+            "- IMC: 26.2 (Médio)\n"
+            "- Taxa Muscular: 74.2% (Médio)\n"
+            "- Massa Livre de Gordura: 63.4 kg\n"
+            "- Gordura Subcutânea: 15.1% (Sobrepeso)\n"
+            "- Gordura Visceral: 8.5 (Médio risco)\n"
+            "- Água Corporal: 54.4% (Normal)\n"
+            "- Massa Musc. Esquelética: 42.0% (Médio)\n"
+            "- Massa Muscular: 59.5 kg (Médio)\n"
+            "- Massa Óssea: 3.1 kg (Excelente)\n"
+            "- Proteína: 19.5% (Excelente)\n"
+            "- TMB: 1705 kcal (Baixo)\n"
+            "- Idade Metabólica: 29 (Excelente)\n"
+            "Segmentar:\n"
+            "- Braço E: Gordura 5.3% | M. Muscular 1.1 kg\n"
+            "- Braço D: Gordura 5.3% | M. Muscular 1.1 kg\n"
+            "- Tronco: Gordura 44.2% | M. Muscular 8.7 kg\n"
+            "- Perna E: Gordura 16.0% | M. Muscular 3.3 kg\n"
+            "- Perna D: Gordura 16.0% | M. Muscular 3.3 kg"
+        )
+
+        a1 = client.post("/api/physical-assessments", json={
+            "assessment_date": "2026-10-01",
+            "title": "01.10.2026",
+            "weight_kg": 80.0,
+            "body_fat_percentage": 22.0,
+            "waist_cm": 85.0,
+            "notes": notes_1,
+        }).json()
+        a2 = client.post("/api/physical-assessments", json={
+            "assessment_date": "2026-10-08",
+            "title": "08.10.2026",
+            "weight_kg": 79.4,
+            "body_fat_percentage": 22.4,
+            "waist_cm": 83.5,
+            "notes": notes_2,
+        }).json()
+        a3 = client.post("/api/physical-assessments", json={
+            "assessment_date": "2026-10-15",
+            "title": "15.10.2026",
+            "weight_kg": 80.2,
+            "body_fat_percentage": 21.0,
+            "notes": notes_3,
+        }).json()
+
+        img_bytes = _make_dummy_image("JPEG", width=600, height=800)
+        for aid in (a1["id"], a2["id"], a3["id"]):
+            up = client.post(
+                f"/api/physical-assessments/{aid}/photos",
+                files={"files": ("front.jpg", img_bytes, "image/jpeg")},
+                data={"angle": "front", "body_state": "relaxed"},
+            )
+            assert up.status_code == 201
+
+        # Apenas a1 e a2 possuem back/relaxed para testar slot ausente em a3
+        for aid in (a1["id"], a2["id"]):
+            up_back = client.post(
+                f"/api/physical-assessments/{aid}/photos",
+                files={"files": ("back.jpg", img_bytes, "image/jpeg")},
+                data={"angle": "back", "body_state": "relaxed"},
+            )
+            assert up_back.status_code == 201
+
+        rep_res = client.get("/api/physical-assessments/scientific-report?count=3")
+        assert rep_res.status_code == 200
+        rep = rep_res.json()
+
+        assert len(rep["assessments"]) == 3
+        assert rep["assessments"][0]["assessment_date"] == "2026-10-01"
+        assert rep["assessments"][2]["assessment_date"] == "2026-10-15"
+        assert rep["verdict"]["status"] == "recomposition"
+        assert rep["verdict"]["hydration_artifact_detected"] is True
+        assert rep["total_deltas"]["fat_mass_kg"] == round(80.2 * 0.21 - 80.0 * 0.22, 2)
+        assert rep["total_deltas"]["ffm_calc_kg"] > 0
+        assert rep["thermodynamics"]["days"] == 14
+        assert rep["thermodynamics"]["net_energy_kcal"] < 0
+        assert rep["goal_projection"]["weight_at_target_bf_keeping_ffm"] is not None
+
+        front_pose = next(p for p in rep["pose_triptychs"] if p["angle"] == "front" and p["body_state"] == "relaxed")
+        assert all(slot["photo"] is not None for slot in front_pose["slots"])
+        assert front_pose["slots"][0]["photo"]["content_url"].endswith("/content")
+
+        back_pose = next(p for p in rep["pose_triptychs"] if p["angle"] == "back" and p["body_state"] == "relaxed")
+        assert back_pose["slots"][0]["photo"] is not None
+        assert back_pose["slots"][2]["photo"] is None
+
+        # Download de tríptico JPEG
+        trip_res = client.get(
+            f"/api/physical-assessments/triptych?ids={a1['id']},{a2['id']},{a3['id']}&angle=back&body_state=relaxed"
+        )
+        assert trip_res.status_code == 200
+        assert trip_res.headers["content-type"] == "image/jpeg"
+        rendered = Image.open(io.BytesIO(trip_res.content))
+        assert rendered.format == "JPEG"
+        assert rendered.width > 1000
+        assert rendered.height > 900
+
+
 

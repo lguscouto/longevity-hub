@@ -8,6 +8,9 @@ import {
   AuditLog,
   SupplementsViewProps,
   SupplementTab,
+  CustomCatalogApiItem,
+  SupplementFormData,
+  EditSupplementFormData,
   RoutineTodayView,
   ProtocolCatalogView,
   AuditHistoryView,
@@ -18,9 +21,21 @@ import {
 // Re-export types and subcomponents for full compatibility
 export * from './supplements';
 
+const INITIAL_FORM_DATA: SupplementFormData = {
+  name: '',
+  dosage: '',
+  category: 'Suplemento',
+  frequency: 'Diário',
+  timing: 'Manhã',
+  notes: '',
+  isCustomItem: false,
+  saveToCatalog: true,
+};
+
 export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }) => {
   const { showToast } = useToast();
   const [supplements, setSupplements] = useState<Supplement[]>([]);
+  const [customCatalogItems, setCustomCatalogItems] = useState<CustomCatalogApiItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [takenIds, setTakenIds] = useState<number[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -36,32 +51,29 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
   const [deleteConfirmSupp, setDeleteConfirmSupp] = useState<{ id: number; name: string } | null>(null);
 
   // Formulário Adicionar
-  const [formData, setFormData] = useState({
-    name: '',
+  const [formData, setFormData] = useState<SupplementFormData>(INITIAL_FORM_DATA);
+
+  // Formulário Editar
+  const [editFormData, setEditFormData] = useState<EditSupplementFormData>({
     dosage: '',
     category: 'Suplemento',
     frequency: 'Diário',
-    timing: 'Manhã',
-    notes: '',
-  });
-
-  // Formulário Editar
-  const [editFormData, setEditFormData] = useState({
-    dosage: '',
     timing: '',
     notes: '',
   });
 
   const loadData = async () => {
     try {
-      const [resSupps, resLogs, resAudit] = await Promise.all([
+      const [resSupps, resLogs, resAudit, resCatalog] = await Promise.all([
         requestJson<Supplement[]>('/api/supplements'),
         requestJson<number[]>(`/api/supplements/logs/${selectedDate}`),
         requestJson<AuditLog[]>('/api/supplements/audit-logs'),
+        requestJson<CustomCatalogApiItem[]>('/api/supplements/catalog').catch(() => []),
       ]);
       setSupplements(resSupps || []);
       setTakenIds(resLogs || []);
       setAuditLogs(resAudit || []);
+      setCustomCatalogItems(Array.isArray(resCatalog) ? resCatalog : []);
       setLoadError(null);
     } catch (caught) {
       setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível carregar os dados de suplementos.');
@@ -94,23 +106,26 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
 
   const handleAddSupplement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.dosage) return;
+    if (!formData.name.trim() || !formData.dosage.trim()) return;
 
     try {
       await requestJson('/api/supplements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          dosage: formData.dosage.trim(),
+          category: formData.category,
+          frequency: formData.frequency,
+          timing: formData.timing,
+          notes: formData.notes,
+          is_custom_item: formData.isCustomItem,
+          save_to_catalog: formData.saveToCatalog,
+        }),
       });
       setShowAddModal(false);
-      setFormData({
-        name: '',
-        dosage: '',
-        category: 'Suplemento',
-        frequency: 'Diário',
-        timing: 'Manhã',
-        notes: '',
-      });
+      setFormData(INITIAL_FORM_DATA);
+      showToast('Item adicionado à rotina!', 'success');
       await loadData();
     } catch (caught) {
       setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível adicionar o item.');
@@ -128,6 +143,8 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
         body: JSON.stringify({
           supplement_id: editingSupp.id,
           dosage: editFormData.dosage,
+          category: editFormData.category,
+          frequency: editFormData.frequency,
           timing: editFormData.timing,
           notes: editFormData.notes,
         }),
@@ -177,6 +194,8 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
     setEditingSupp(supp);
     setEditFormData({
       dosage: supp.dosage,
+      category: supp.category || 'Suplemento',
+      frequency: supp.frequency || 'Diário',
       timing: supp.timing,
       notes: supp.notes || '',
     });
@@ -185,7 +204,8 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
   const completionPct =
     supplements.length > 0 ? Math.round((takenIds.length / supplements.length) * 100) : 0;
   const countSuplemento = supplements.filter((s) => s.category !== 'Hormônio' && s.category !== 'Peptídeo').length;
-  const countHormonio = supplements.filter((s) => s.category === 'Hormônio' || s.category === 'Peptídeo').length;
+  const countHormonio = supplements.filter((s) => s.category === 'Hormônio').length;
+  const countPeptideo = supplements.filter((s) => s.category === 'Peptídeo').length;
 
   return (
     <div className="space-y-6">
@@ -242,7 +262,11 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
             <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block">Itens ativos</span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-black text-slate-900 dark:text-white">{supplements.length}</span>
-              <span className="text-xs text-slate-500 font-medium">({countSuplemento} sup., {countHormonio} horm.)</span>
+              <span className="text-xs text-slate-500 font-medium">
+                {countPeptideo > 0
+                  ? `(${countSuplemento} sup., ${countHormonio} horm., ${countPeptideo} pept.)`
+                  : `(${countSuplemento} sup., ${countHormonio} horm.)`}
+              </span>
             </div>
           </div>
           <div className="p-3 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
@@ -374,6 +398,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
         onAddSupplement={handleAddSupplement}
         formData={formData}
         setFormData={setFormData}
+        customCatalogItems={customCatalogItems}
         editingSupp={editingSupp}
         onCloseEditModal={() => setEditingSupp(null)}
         onUpdateSupplement={handleUpdateSupplement}

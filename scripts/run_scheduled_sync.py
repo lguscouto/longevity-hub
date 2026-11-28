@@ -170,6 +170,17 @@ def _run_sync_locked(
             if status == "ERRO":
                 results["success"] = False
                 results["errors"].append("Zepp falhou durante a sincronização.")
+                exception_type = zepp_res.get("exception_type")
+                if exception_type in {"ZeppCloudFetchError", "ZeppAuthError"}:
+                    # Estas exceções contêm diagnósticos sanitizados pelo importador.
+                    # Não registrar respostas do provedor nem mensagens arbitrárias do parser.
+                    safe_message = zepp_res.get("exception_message")
+                    if safe_message:
+                        logger.error("Zepp diagnóstico (%s): %s", exception_type, safe_message)
+                    else:
+                        logger.error("Zepp diagnóstico (%s).", exception_type)
+                else:
+                    logger.error("Zepp falhou durante a sincronização (tipo=%s).", exception_type or "não informado")
         except Exception:
             results["success"] = False
             err_msg = "Zepp falhou durante a sincronização."

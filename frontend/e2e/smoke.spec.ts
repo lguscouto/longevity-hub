@@ -370,8 +370,11 @@ test.describe('Smoke – Longevidade Dashboard', () => {
     await page.getByRole('button', { name: 'Personalizar' }).click()
     editor = page.getByRole('dialog', { name: 'Personalizar painel' })
     const moveTrainingUp = editor.getByRole('button', { name: 'Mover Carga de treino para cima' })
+    await expect(moveTrainingUp).toBeEnabled()
     await moveTrainingUp.focus()
+    await expect(moveTrainingUp).toBeFocused()
     await page.keyboard.press('Enter')
+    await expect(editor).toBeVisible()
     await editor.getByRole('button', { name: 'Salvar alterações' }).click()
 
     await model.selectOption('modular')

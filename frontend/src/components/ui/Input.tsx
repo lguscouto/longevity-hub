@@ -14,7 +14,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="relative flex items-center w-full">
         {leftIcon && (
-          <div className="absolute left-3 pointer-events-none text-slate-400 dark:text-slate-500">
+          <div className="absolute left-3 z-10 pointer-events-none text-slate-400 dark:text-slate-500">
             {leftIcon}
           </div>
         )}
@@ -39,7 +39,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {...props}
         />
         {rightIcon && (
-          <div className="absolute right-3 pointer-events-none text-slate-400 dark:text-slate-500">
+          <div className="absolute right-3 z-10 pointer-events-none text-slate-400 dark:text-slate-500">
             {rightIcon}
           </div>
         )}

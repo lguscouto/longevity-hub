@@ -136,8 +136,8 @@ const mockLabs = [
 
 const mockTrainerSession = {
   authenticated: true,
-  username: 'willian',
-  name: 'Willian',
+  username: 'coach-test',
+  name: 'Coach Test',
   role: 'personal_trainer',
   token: 'mock_token_pt_123',
 };
@@ -170,11 +170,11 @@ describe('PersonalTrainerView', () => {
         } catch {
           // ignore
         }
-        if (body.username?.toLowerCase() === 'willian' && body.password === '1234') {
+        if (body.username?.toLowerCase() === 'coach-test' && body.password === 'senha-teste-123') {
           return createJsonResponse({
             authenticated: true,
-            username: 'willian',
-            name: 'Willian',
+            username: 'coach-test',
+            name: 'Coach Test',
             role: 'personal_trainer',
             token: 'mock_token_pt_123',
             expires_at: '2026-12-31T23:59:59Z',
@@ -590,39 +590,6 @@ describe('PersonalTrainerView', () => {
     expect(screen.queryByText('Glicemia de Jejum')).not.toBeInTheDocument();
   });
 
-  it('validates PIN in PersonalTrainerUnlockModal correctly', async () => {
-    const handleSuccess = vi.fn();
-    const handleClose = vi.fn();
-    const { PersonalTrainerUnlockModal, DEFAULT_PERSONAL_PIN } = await import(
-      './personalTrainer/PersonalTrainerUnlockModal'
-    );
-
-    const { rerender } = render(
-      <PersonalTrainerUnlockModal
-        isOpen={true}
-        onClose={handleClose}
-        onUnlockSuccess={handleSuccess}
-      />
-    );
-
-    expect(screen.getByText('Área Restrita do Aluno')).toBeInTheDocument();
-
-    const pinInput = screen.getByPlaceholderText('••••');
-    // Try wrong PIN
-    fireEvent.change(pinInput, { target: { value: '9999' } });
-    const unlockBtn = screen.getByRole('button', { name: /Desbloquear Área Completa/i });
-    fireEvent.click(unlockBtn);
-
-    expect(screen.getByText(/PIN incorreto/i)).toBeInTheDocument();
-    expect(handleSuccess).not.toHaveBeenCalled();
-
-    // Type correct default PIN (1234)
-    fireEvent.change(pinInput, { target: { value: DEFAULT_PERSONAL_PIN } });
-    fireEvent.click(unlockBtn);
-
-    expect(handleSuccess).toHaveBeenCalledTimes(1);
-  });
-
   it('blocks portal with login screen when not authenticated and does not render student data', async () => {
     localStorage.clear();
     sessionStorage.clear();
@@ -668,7 +635,7 @@ describe('PersonalTrainerView', () => {
     const passInput = screen.getByLabelText(/Senha do Personal/i);
     const submitBtn = screen.getByRole('button', { name: /Acessar Portal do Treinador/i });
 
-    fireEvent.change(userInput, { target: { value: 'willian' } });
+    fireEvent.change(userInput, { target: { value: 'coach-test' } });
     fireEvent.change(passInput, { target: { value: 'senha_errada' } });
     fireEvent.click(submitBtn);
 
@@ -678,7 +645,7 @@ describe('PersonalTrainerView', () => {
     });
   });
 
-  it('authenticates user willian with password 1234 and unlocks the dashboard', async () => {
+  it('authenticates synthetic trainer account and unlocks the dashboard', async () => {
     localStorage.clear();
     sessionStorage.clear();
     render(<PersonalTrainerView initialSession={null} />);
@@ -687,14 +654,14 @@ describe('PersonalTrainerView', () => {
     const passInput = screen.getByLabelText(/Senha do Personal/i);
     const submitBtn = screen.getByRole('button', { name: /Acessar Portal do Treinador/i });
 
-    fireEvent.change(userInput, { target: { value: 'willian' } });
-    fireEvent.change(passInput, { target: { value: '1234' } });
+    fireEvent.change(userInput, { target: { value: 'coach-test' } });
+    fireEvent.change(passInput, { target: { value: 'senha-teste-123' } });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
       expect(screen.getByText('Portal do Personal Trainer')).toBeInTheDocument();
       expect(screen.getByText('Gustavo Santos')).toBeInTheDocument();
-      expect(screen.getByText(/willian/i)).toBeInTheDocument();
+      expect(screen.getByText(/Coach Test/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Sair/i })).toBeInTheDocument();
     });
   });

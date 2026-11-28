@@ -5,6 +5,7 @@ import {
   Photo,
   PhysicalAssessment,
   ComparisonManifest,
+  ScientificReportData,
   NewPhotoDraft,
   DRAFT_STORAGE_KEY,
 } from './types';
@@ -14,7 +15,7 @@ export function usePhysicalAssessments(enabled = true) {
   const [assessments, setAssessments] = useState<PhysicalAssessment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeMode, setActiveMode] = useState<'history' | 'create' | 'details' | 'compare'>('history');
+  const [activeMode, setActiveMode] = useState<'history' | 'create' | 'details' | 'compare' | 'report'>('history');
 
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | null>(null);
   const [comparisonManifest, setComparisonManifest] = useState<ComparisonManifest | null>(null);
@@ -25,6 +26,12 @@ export function usePhysicalAssessments(enabled = true) {
   const [compareCurrId, setCompareCurrId] = useState<string>('');
   const [compareLoading, setCompareLoading] = useState<boolean>(false);
   const [compareError, setCompareError] = useState<string | null>(null);
+
+  // Scientific multi-point report state
+  const [reportIds, setReportIds] = useState<string[]>([]);
+  const [scientificReport, setScientificReport] = useState<ScientificReportData | null>(null);
+  const [reportLoading, setReportLoading] = useState<boolean>(false);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   // Wizard Stepper State
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -462,6 +469,38 @@ export function usePhysicalAssessments(enabled = true) {
     }
   }, [activeMode, comparePrevId, compareCurrId, handleRunComparison]);
 
+  const handleRunScientificReport = useCallback(async (idsOverride?: string[]) => {
+    const rawIds = idsOverride || reportIds;
+    const cleanIds = Array.from(new Set(rawIds.filter(Boolean)));
+    if (cleanIds.length < 2) return;
+    setReportLoading(true);
+    setReportError(null);
+    try {
+      const res = await fetch(`/api/physical-assessments/scientific-report?ids=${encodeURIComponent(cleanIds.join(','))}`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.detail || 'Falha ao gerar relatório científico');
+      }
+      const data = await res.json();
+      setScientificReport(data);
+    } catch (err: any) {
+      setReportError(err.message || 'Erro ao carregar relatório científico');
+    } finally {
+      setReportLoading(false);
+    }
+  }, [reportIds]);
+
+  useEffect(() => {
+    if (activeMode !== 'report' || assessments.length < 2) return;
+    const validCurrent = reportIds.filter(id => assessments.some(a => a.id === id));
+    if (validCurrent.length >= 2) {
+      handleRunScientificReport(validCurrent);
+      return;
+    }
+    const defaultIds = assessments.slice(0, Math.min(3, assessments.length)).map(a => a.id).reverse();
+    setReportIds(defaultIds);
+  }, [activeMode, assessments, reportIds, handleRunScientificReport]);
+
   const selectedAssessment = assessments.find(a => a.id === selectedAssessmentId);
 
   return {
@@ -483,6 +522,12 @@ export function usePhysicalAssessments(enabled = true) {
     compareLoading,
     compareError,
     handleRunComparison,
+    reportIds,
+    setReportIds,
+    scientificReport,
+    reportLoading,
+    reportError,
+    handleRunScientificReport,
     currentStep,
     setCurrentStep,
     hasDraftLoaded,

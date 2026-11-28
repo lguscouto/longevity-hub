@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
-from backend.app.routers.google_health import OAuthStateManager, oauth_state_manager
+from backend.app.routers.google_health import OAuthStateManager
 from longevidade.ingestion.google_health_client import GoogleHealthCredentials
 
 
@@ -122,7 +122,7 @@ def test_oauth_state_preserves_dynamic_redirect_uri_in_callback(client: TestClie
         resp.__exit__.return_value = False
         return resp
 
-    explicit_uri = "https://whitexp.ddns.net/api/google-health/callback"
+    explicit_uri = "https://app.example.test/api/google-health/callback"
     with patch("backend.app.routers.google_health.get_default_token_path", return_value=token_file):
         with patch("backend.app.routers.google_health.urlopen", side_effect=fake_urlopen):
             auth_resp = client.get(f"/api/google-health/auth-url?redirect_uri={explicit_uri}")
@@ -132,10 +132,10 @@ def test_oauth_state_preserves_dynamic_redirect_uri_in_callback(client: TestClie
 
             cb1 = client.get(f"/api/google-health/callback?code=code_1&state={state1}")
             assert cb1.status_code == 200
-            assert "redirect_uri=https%3A%2F%2Fwhitexp.ddns.net%2Fapi%2Fgoogle-health%2Fcallback" in captured_bodies[-1]
+            assert "redirect_uri=https%3A%2F%2Fapp.example.test%2Fapi%2Fgoogle-health%2Fcallback" in captured_bodies[-1]
 
             # Fluxo via headers encaminhados de proxy reverso (X-Forwarded-Host / X-Forwarded-Proto)
-            fwd_headers = {"X-Forwarded-Host": "whitexp.ddns.net", "X-Forwarded-Proto": "https"}
+            fwd_headers = {"X-Forwarded-Host": "app.example.test", "X-Forwarded-Proto": "https"}
             status_resp = client.get("/api/google-health/status", headers=fwd_headers)
             assert status_resp.json()["redirect_uri"] == explicit_uri
 
@@ -145,7 +145,7 @@ def test_oauth_state_preserves_dynamic_redirect_uri_in_callback(client: TestClie
 
             cb2 = client.get(f"/api/google-health/callback?code=code_2&state={state2}")
             assert cb2.status_code == 200
-            assert "redirect_uri=https%3A%2F%2Fwhitexp.ddns.net%2Fapi%2Fgoogle-health%2Fcallback" in captured_bodies[-1]
+            assert "redirect_uri=https%3A%2F%2Fapp.example.test%2Fapi%2Fgoogle-health%2Fcallback" in captured_bodies[-1]
 
 
 def test_callback_rejects_zero_consent_missing_permissions(client: TestClient, tmp_path: Path):

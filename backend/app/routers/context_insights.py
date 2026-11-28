@@ -137,11 +137,19 @@ def recompute_personal_associations(
         "items": [
             {
                 "target_metric": it.target_metric,
+                "target_metric_name": it.target_metric_name,
+                "unit": it.unit,
                 "factor": it.factor,
+                "window_hours": it.window_hours,
                 "sample_size": it.sample_size,
                 "shrinkage_factor": it.shrinkage_factor,
                 "confidence": it.confidence,
                 "mean_delta_pct": it.mean_delta_pct,
+                "mean_delta_abs": it.mean_delta_abs,
+                "exposed_mean": it.exposed_mean,
+                "unexposed_mean": it.unexposed_mean,
+                "impact_type": it.impact_type,
+                "impact_label": it.impact_label,
             }
             for it in items
         ],

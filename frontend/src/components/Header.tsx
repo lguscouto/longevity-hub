@@ -13,6 +13,7 @@ import {
   Sparkles,
   User,
   UserCheck,
+  KeyRound,
 } from 'lucide-react';
 import { HeaderUtilityActions } from './HeaderUtilityActions';
 import { useScrollActiveIntoView } from '../hooks/useScrollActiveIntoView';
@@ -43,6 +44,8 @@ export function resolvePrimaryTab(tab: string): PrimaryTab {
     case 'integrations':
     case 'system':
     case 'diagnostics':
+    case 'access':
+    case 'profile-access':
       return 'profile';
     case 'overview':
     case 'today':
@@ -285,9 +288,10 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-7xl mx-auto pt-0.5 animate-fadeIn">
           <div className="relative">
             <nav aria-label="Sub-navegação de Perfil" className="flex items-center gap-1 sm:gap-1.5 bg-slate-200/50 dark:bg-slate-950/40 p-1 rounded-radius-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto no-scrollbar">
-              {renderSubNavButton('profile', 'Meu Perfil', User, activeTab === 'profile' || !['integrations', 'system', 'diagnostics'].includes(activeTab))}
+              {renderSubNavButton('profile', 'Meu Perfil', User, activeTab === 'profile' || !['integrations', 'system', 'diagnostics', 'access'].includes(activeTab))}
               {renderSubNavButton('integrations', 'Integrações', ShieldCheck, activeTab === 'integrations')}
               {renderSubNavButton('system', 'Diagnóstico e Sistema', Activity, activeTab === 'system' || activeTab === 'diagnostics')}
+              {renderSubNavButton('access', 'Acessos', KeyRound, activeTab === 'access')}
             </nav>
             {/* ds-exception: DSX-007 */}
             <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-200/90 dark:from-slate-950/90 to-transparent pointer-events-none rounded-r-radius-lg sm:hidden" />

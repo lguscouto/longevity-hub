@@ -22,12 +22,14 @@ import {
 import { Button, useToast } from '../ui';
 import { PhysicalAssessment } from '../physicalAssessments/types';
 import { calcLeanAndFatMass, formatDateBr } from './types';
+import { buildPersonalPortalShareUrl } from '../../lib/shareUrl';
 
 export interface PersonalTrainerHeaderProps {
   profile: any;
   assessments: PhysicalAssessment[];
   isPresentationMode: boolean;
   onTogglePresentationMode: () => void;
+  publicUrl?: string | null;
 }
 
 export const PersonalTrainerHeader: React.FC<PersonalTrainerHeaderProps> = ({
@@ -35,6 +37,7 @@ export const PersonalTrainerHeader: React.FC<PersonalTrainerHeaderProps> = ({
   assessments,
   isPresentationMode,
   onTogglePresentationMode,
+  publicUrl,
 }) => {
   const { showToast } = useToast();
   const [copiedLink, setCopiedLink] = useState(false);
@@ -82,15 +85,8 @@ export const PersonalTrainerHeader: React.FC<PersonalTrainerHeaderProps> = ({
     : null;
 
   const handleCopyShareLink = async () => {
+    const shareUrl = buildPersonalPortalShareUrl(publicUrl);
     try {
-      const isLoopback =
-        typeof window !== 'undefined' &&
-        (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-      const origin = isLoopback
-        ? 'http://whitexp.ddns.net:8887'
-        : window.location.origin.replace(/^https:/, 'http:');
-      const path = window.location.pathname === '/' ? '' : window.location.pathname;
-      const shareUrl = `${origin}${path}#personal`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(shareUrl);
       } else {
@@ -99,14 +95,14 @@ export const PersonalTrainerHeader: React.FC<PersonalTrainerHeaderProps> = ({
       setCopiedLink(true);
       showToast({
         title: 'Link copiado!',
-        message: 'Link direto (HTTP) para o Portal do Personal copiado para a área de transferência.',
+        message: `Link direto para o Portal do Personal copiado: ${shareUrl}`,
         type: 'success',
       });
       setTimeout(() => setCopiedLink(false), 2500);
     } catch {
       showToast({
         title: 'Não foi possível copiar',
-        message: 'Copie a URL do seu navegador: http://whitexp.ddns.net:8887/#personal',
+        message: `Copie a URL do seu navegador: ${shareUrl}`,
         type: 'error',
       });
     }

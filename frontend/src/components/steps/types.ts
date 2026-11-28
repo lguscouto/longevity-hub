@@ -6,10 +6,13 @@ export interface StepDayRecord {
   goal: number;
   goal_met: boolean;
   distance_km: number;
+  distance_source?: 'measured' | 'estimated';
   calories: number;
   walking_min: number;
   running_min: number;
   active_minutes: number;
+  sedentary_minutes?: number | null;
+  hourly_steps?: number[] | null;
   source: string;
   ma7_steps: number;
   status: 'above_goal' | 'near_goal' | 'below_goal';
@@ -34,6 +37,8 @@ export interface StepsSummary {
   avg_distance_km: number;
   total_active_minutes?: number;
   avg_active_minutes?: number;
+  avg_sedentary_minutes?: number | null;
+  days_with_hourly_steps?: number;
   total_walking_min?: number;
   total_running_min?: number;
 }
@@ -109,6 +114,7 @@ export interface ZeppSyncInfo {
   configured_goal: number;
   total_zepp_records: number;
   has_band_data: boolean;
+  has_hourly_steps?: boolean;
 }
 
 export interface StepsAnalyticsResponse {

@@ -4,13 +4,20 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { ProfileView } from './ProfileView';
 import { ProfileData } from './profile/ProfileTypes';
+import { requestJson } from '../lib/api';
 
 vi.mock('../lib/api', () => ({
-  requestJson: vi.fn().mockResolvedValue({
-    score: 95,
-    coverage: 92,
-    issues: [],
-    details: { total_expected: 10, total_received: 9 },
+  ApiError: class ApiError extends Error {},
+  requestJson: vi.fn().mockImplementation(async (url: string) => {
+    if (url === '/api/personal/accounts') {
+      return [];
+    }
+    return {
+      score: 95,
+      coverage: 92,
+      issues: [],
+      details: { total_expected: 10, total_received: 9 },
+    };
   }),
 }));
 
@@ -177,5 +184,25 @@ describe('ProfileView (UX_UI_59 — Profile / Settings Information Architecture)
     // Initial state restored from localStorage
     expect(screen.getByRole('tab', { name: /integrações/i })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Zepp OS (Amazfit)')).toBeInTheDocument();
+  });
+
+  it('switches to Acessos subtab and renders personal access management', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ProfileView
+        profile={mockProfile}
+        onUpdateProfile={vi.fn()}
+        publicUrl="http://longevidade.local:8887"
+      />
+    );
+
+    const accessTab = screen.getByRole('tab', { name: /acessos/i });
+    await user.click(accessTab);
+
+    expect(accessTab).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Portal do Personal Trainer')).toBeInTheDocument();
+    expect(screen.getByText('http://longevidade.local:8887/#personal')).toBeInTheDocument();
+    expect(vi.mocked(requestJson)).toHaveBeenCalledWith('/api/personal/accounts');
   });
 });

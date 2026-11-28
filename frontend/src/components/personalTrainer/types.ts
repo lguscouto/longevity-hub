@@ -75,6 +75,7 @@ export interface PersonalTrainerSession {
   token: string;
   expires_at?: string;
   requires_password_change?: boolean;
+  public_url?: string | null;
 }
 
 export const PERSONAL_SESSION_STORAGE_KEY = 'longevidade_personal_trainer_session_v1';

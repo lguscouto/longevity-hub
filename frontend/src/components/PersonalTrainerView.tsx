@@ -273,6 +273,7 @@ export const PersonalTrainerView: React.FC<PersonalTrainerViewProps> = ({
         assessments={assessments}
         isPresentationMode={isPresentationMode}
         onTogglePresentationMode={() => setIsPresentationMode(prev => !prev)}
+        publicUrl={session?.public_url}
       />
 
       {/* Sub-navigation Tabs for Trainer (Responsivo: 5 colunas no mobile sem scroll horizontal, barra expansível no desktop) */}

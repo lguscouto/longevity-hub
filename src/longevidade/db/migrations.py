@@ -764,17 +764,197 @@ MIGRATIONS: Sequence[Migration] = (
                 last_login TIMESTAMP
             );
             """,
+        ),
+    ),
+    Migration(
+        version=21,
+        name="zepp_series_events_and_sync_state",
+        statements=(
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_score REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_awakenings INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN skin_temp_delta_c REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_max_pct REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_measurement_count INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_odi_index REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_osa_decrease_pct REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN all_day_stress_summary_json TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN all_day_stress_samples INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN readiness_components_json TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN body_battery_start REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN body_battery_end REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN pai_daily REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN pai_total REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN pai_zones_json TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN vo2_max_measured_at TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN hrv_method TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN hrv_source TEXT;",
             """
-            INSERT OR IGNORE INTO personal_trainer_accounts (
-                username, password_hash, name, role, is_active
-            ) VALUES (
-                'willian',
-                'longevidade_salt_pt:7a9653805a58e701d328238b2551cf673dae0fd405709214c84c0547873410f2',
-                'Willian',
-                'personal_trainer',
-                1
+            CREATE TABLE IF NOT EXISTS zepp_events (
+                id TEXT PRIMARY KEY,
+                event_type TEXT NOT NULL,
+                device_id TEXT,
+                start_time TEXT,
+                end_time TEXT,
+                normalized_json TEXT NOT NULL,
+                raw_hash TEXT,
+                parser_version TEXT NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
             """,
+            "CREATE INDEX IF NOT EXISTS idx_zepp_events_type_time ON zepp_events(event_type, start_time);",
+            "CREATE INDEX IF NOT EXISTS idx_zepp_series_window ON health_data_points(provider, data_type, start_time, id);",
+            """
+            CREATE TABLE IF NOT EXISTS zepp_sync_state (
+                stream TEXT PRIMARY KEY,
+                window_start TEXT,
+                window_end TEXT,
+                cursor TEXT,
+                status TEXT NOT NULL,
+                fetched_at TEXT,
+                parser_version TEXT NOT NULL,
+                received_count INTEGER NOT NULL DEFAULT 0,
+                accepted_count INTEGER NOT NULL DEFAULT 0,
+                rejected_count INTEGER NOT NULL DEFAULT 0,
+                duplicate_count INTEGER NOT NULL DEFAULT 0,
+                error_code TEXT,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS zepp_reconciliation_log (
+                id TEXT PRIMARY KEY,
+                date_ref TEXT NOT NULL,
+                metric_key TEXT NOT NULL,
+                old_value REAL,
+                new_value REAL,
+                old_source TEXT,
+                new_source TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                applied_at TEXT NOT NULL,
+                reverted_at TEXT,
+                old_metadata_json TEXT,
+                new_metadata_json TEXT
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_zepp_reconciliation_date ON zepp_reconciliation_log(date_ref, metric_key);",
+        ),
+    ),
+    Migration(
+        version=22,
+        name="zepp_sync_last_success",
+        statements=(
+            "ALTER TABLE zepp_sync_state ADD COLUMN last_success_at TEXT;",
+        ),
+    ),
+    Migration(
+        version=23,
+        name="complete_zepp_daily_metric_columns",
+        statements=(
+            # Some databases had already advanced through the first Zepp
+            # migrations while their additive daily columns were still evolving.
+            # Recheck the complete set here; apply_migrations tolerates duplicates.
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_score REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_awakenings INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN skin_temp_delta_c REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_max_pct REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_measurement_count INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_odi_index REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN spo2_osa_decrease_pct REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN all_day_stress_summary_json TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN all_day_stress_samples INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN readiness_components_json TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN body_battery_start REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN body_battery_end REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN pai_daily REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN pai_total REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN pai_zones_json TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN vo2_max_measured_at TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN hrv_method TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN hrv_source TEXT;",
+        ),
+    ),
+    Migration(
+        version=24,
+        name="daily_metric_provenance_details",
+        statements=(
+            "ALTER TABLE daily_metric_quality ADD COLUMN method TEXT;",
+            "ALTER TABLE daily_metric_quality ADD COLUMN device_id TEXT;",
+            "ALTER TABLE daily_metric_quality ADD COLUMN original_reference TEXT;",
+            "ALTER TABLE daily_metric_quality ADD COLUMN parser_version TEXT;",
+            "CREATE INDEX IF NOT EXISTS idx_daily_metric_quality_source ON daily_metric_quality(source, date_ref, metric_key);",
+        ),
+    ),
+    Migration(
+        version=25,
+        name="create_supplement_catalog_items",
+        statements=(
+            """
+            CREATE TABLE IF NOT EXISTS supplement_catalog_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                normalized_name TEXT NOT NULL UNIQUE,
+                category TEXT NOT NULL DEFAULT 'Suplemento',
+                subcategory TEXT,
+                default_dosage TEXT,
+                common_dosages_json TEXT,
+                default_frequency TEXT DEFAULT 'Diário',
+                default_timing TEXT DEFAULT 'Manhã',
+                default_notes TEXT,
+                is_custom INTEGER NOT NULL DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_supp_catalog_category ON supplement_catalog_items(category, name);",
+        ),
+    ),
+    Migration(
+        version=26,
+        name="zepp_advanced_sleep_and_activity_columns",
+        statements=(
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_time_in_bed_min INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_latency_min INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_lingering_min INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN sleep_efficiency_pct REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN nap_minutes INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN nap_count INTEGER;",
+            "ALTER TABLE daily_metrics ADD COLUMN daily_distance_m REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN hourly_steps_json TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN vo2_max_modality TEXT;",
+            "ALTER TABLE daily_metrics ADD COLUMN vo2_max_run REAL;",
+            "ALTER TABLE daily_metrics ADD COLUMN vo2_max_walking REAL;",
+        ),
+    ),
+    Migration(
+        version=27,
+        name="persistent_auth_sessions_and_trainer_policy",
+        statements=(
+            """
+            CREATE TABLE IF NOT EXISTS auth_sessions (
+                token_hash TEXT PRIMARY KEY,
+                role TEXT NOT NULL,
+                username TEXT NOT NULL,
+                is_local_pin INTEGER NOT NULL DEFAULT 0,
+                requires_password_change INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                revoked_at TEXT
+            );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_auth_sessions_lookup ON auth_sessions(role, username, revoked_at);",
+            "CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at);",
+            """
+            CREATE TABLE IF NOT EXISTS personal_trainer_accounts (
+                username TEXT PRIMARY KEY,
+                password_hash TEXT NOT NULL,
+                name TEXT,
+                role TEXT DEFAULT 'personal_trainer',
+                is_active INTEGER DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_login TIMESTAMP
+            );
+            """,
+            "ALTER TABLE personal_trainer_accounts ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;",
         ),
     ),
 )
@@ -802,7 +982,7 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
                     except sqlite3.OperationalError as exc:
                         # Permite colunas já existentes se banco baseline for legado ou tabelas ausentes em fixtures sintéticas
                         err_msg = str(exc).lower()
-                        if "duplicate column name" in err_msg or ("no such table" in err_msg and ("daily_metrics" in err_msg or "health_data_points" in err_msg or "user_profile" in err_msg or "ai_settings" in err_msg or "lab_results" in err_msg)):
+                        if "duplicate column name" in err_msg or ("no such table" in err_msg and ("daily_metrics" in err_msg or "daily_metric_quality" in err_msg or "health_data_points" in err_msg or "user_profile" in err_msg or "ai_settings" in err_msg or "lab_results" in err_msg)):
                             continue
                         raise exc
                 conn.execute(f"PRAGMA user_version = {migration.version};")

@@ -9,11 +9,13 @@ escrito em um diretório temporário, replicando o contrato que o importador esp
 from __future__ import annotations
 
 import json
+import base64
 import sys
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict
+from zoneinfo import ZoneInfo
 from unittest import mock
 
 import pytest
@@ -223,6 +225,38 @@ class TestZeppImporterComDados:
         assert len(steps_hoje) == 1
         assert steps_hoje[0] == 10000
 
+    def test_quality_registra_metodo_dispositivo_parser_e_snapshot_hash(
+        self, repo: LongevityRepository, zepp_env: Path
+    ):
+        data_dir = zepp_env / "zepp_data"
+        scripts_dir = zepp_env / "scripts"
+        sys.path.insert(0, str(scripts_dir))
+        import importlib
+        hm = importlib.import_module("health_metrics")
+        today = date.today()
+        day = today.isoformat()
+        hm.mock_records_by_date[day] = {
+            **_make_zepp_record(data_referencia=day),
+            "hrv_rmssd_media_ms": 56.0, "hrv_method": "RMSSD_mean", "hrv_source": "HRVRMSSD/real_data",
+            "amostras_hrv_rmssd": 2,
+            "hrv_rmssd_series": [(f"{day}T06:00:00+00:00", 54.0, "watch-9"),
+                                 (f"{day}T06:01:00+00:00", 58.0, "watch-9")],
+        }
+        (data_dir / "hrv.json").write_text('{"items":[]}', encoding="utf-8")
+        (data_dir / "metadata.json").write_text(json.dumps({"manifest": "manifest.json"}), encoding="utf-8")
+        (data_dir / "manifest.json").write_text(json.dumps({"files": [
+            {"filename": "hrv.json", "sha256": "b" * 64},
+        ]}), encoding="utf-8")
+
+        result = import_zepp_data(data_dir, repo, collect=False, start_date=today, end_date=today)
+
+        assert result["status"] == "SUCESSO"
+        quality = next(item for item in repo.get_daily_metric_quality(day) if item["metric_key"] == "hrv_ms")
+        assert quality["method"] == "RMSSD_mean"
+        assert quality["device_id"] == "watch-9"
+        assert quality["original_reference"] == "sha256:" + "b" * 64
+        assert quality["parser_version"] == "zepp-daily-v1"
+
     def test_aguarda_coleta_da_nuvem_antes_de_ler_snapshots(
         self, repo: LongevityRepository, zepp_env: Path, monkeypatch: pytest.MonkeyPatch
     ):
@@ -288,10 +322,10 @@ class TestZeppImporterComDados:
         assert resultado["records_inserted"] == 2
         assert resultado["records_rejected"] == 1
 
-    def test_registro_sem_campos_essenciais_rejeitado(
+    def test_registro_com_qualquer_metrica_suportada_e_importado(
         self, repo: LongevityRepository, zepp_env: Path
     ):
-        """Registro que existe mas não tem passos_zepp/sono_zepp_min/fc_repouso_bpm é rejeitado."""
+        """Um registro com peso é aceito mesmo que não tenha passos, sono ou FC."""
         data_dir = zepp_env / "zepp_data"
         scripts_dir = zepp_env / "scripts"
 
@@ -314,8 +348,68 @@ class TestZeppImporterComDados:
 
         assert resultado["status"] == "SUCESSO"
         assert resultado["records_read"] == 1
-        assert resultado["records_inserted"] == 0
-        assert resultado["records_rejected"] == 1
+        assert resultado["records_inserted"] == 1
+        assert resultado["records_rejected"] == 0
+        assert repo.get_daily_metric_by_date(hoje.isoformat())["weight_kg"] == 78.5
+
+    def test_ausencia_zepp_nao_substitui_hrv_de_outro_provedor_em_replay_offline(
+        self, repo: LongevityRepository, zepp_env: Path
+    ):
+        data_dir = zepp_env / "zepp_data"
+        scripts_dir = zepp_env / "scripts"
+        sys.path.insert(0, str(scripts_dir))
+        import importlib
+        hm = importlib.import_module("health_metrics")
+        today = date.today()
+        day = today.isoformat()
+        repo.upsert_daily_metric({"date_ref": day, "hrv_ms": 48, "source": "GoogleHealth"})
+        repo.save_daily_metric_quality([{
+            "date_ref": day, "metric_key": "hrv_ms", "source": "GoogleHealth",
+            "quality_status": "high", "sample_count": 1, "warnings": [],
+        }])
+        hm.mock_records_by_date[day] = _make_zepp_record(data_referencia=day, hrv=None)
+
+        result = import_zepp_data(data_dir, repo, collect=False, fill_missing_only=True,
+                                  start_date=today, end_date=today)
+
+        assert result["status"] == "SUCESSO"
+        current = repo.get_daily_metric_by_date(day)
+        assert current["hrv_ms"] == 48
+        assert current["source"] == "GoogleHealth"
+        quality = next(item for item in repo.get_daily_metric_quality(day) if item["metric_key"] == "hrv_ms")
+        assert quality["source"] == "GoogleHealth"
+
+    def test_hypnograma_ancora_estagios_na_noite_anterior_e_preserva_codigo_desconhecido(
+        self, tmp_path: Path
+    ):
+        zone = ZoneInfo("America/Sao_Paulo")
+        start = int(datetime(2026, 8, 1, 23, 0, tzinfo=zone).timestamp())
+        end = int(datetime(2026, 8, 2, 7, 0, tzinfo=zone).timestamp())
+        summary = {"tz": "-10800", "slp": {
+            "st": start, "ed": end, "stage": [
+                {"mode": 5, "start": 1380, "stop": 1400},
+                {"mode": 4, "start": 1401, "stop": 1439},
+                {"mode": 8, "start": 1440, "stop": 1499},
+                {"mode": 99, "start": 1500, "stop": 1504},
+            ],
+            "odd_stage": [1, 2],
+        }}
+        payload = {"data": [{
+            "date_time": "2026-08-02", "device_id": "watch-1",
+            "summary": base64.b64encode(json.dumps(summary).encode()).decode(),
+        }]}
+        path = tmp_path / "band_data.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+        events = zepp_importer._sleep_events(tmp_path)
+        assert len(events) == 1
+        normalized = json.loads(events[0]["normalized_json"])
+        assert [stage["stage"] for stage in normalized["stages"]] == ["deep", "light", "rem", "unknown"]
+        assert normalized["stages"][0]["start_time"].startswith("2026-08-01T23:00:00-03:00")
+        assert normalized["stages"][2]["start_time"].startswith("2026-08-02T00:00:00-03:00")
+        assert normalized["stages"][3]["raw_mode"] == 99
+        assert normalized["unparsed_stage_fields"] == {"odd_stage": [1, 2]}
+        assert normalized["snapshot_sha256"]
 
     def test_log_pipeline_chamado(self, repo: LongevityRepository, zepp_env: Path):
         """Verifica que repo.log_pipeline_run() foi chamado com status correto."""
@@ -382,6 +476,52 @@ class TestResultContract:
 
 
 class TestZeppCloudFetch:
+    def test_importer_invokes_fetch_without_legacy_workbook_processing(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.delenv("ZEPP_ENABLED_OPTIONAL_STREAMS", raising=False)
+        scripts_dir = tmp_path / "scripts"
+        scripts_dir.mkdir()
+        (scripts_dir / "zepp_cron.py").write_text("# fixture", encoding="utf-8")
+        data_dir = tmp_path / "data"
+        data_dir.mkdir()
+        (data_dir / "metadata.json").write_text(
+            json.dumps({"fetched_at": datetime.now(timezone.utc).isoformat(), "days": 7}),
+            encoding="utf-8",
+        )
+        (data_dir / "band_data.json").write_text(json.dumps({"items": []}), encoding="utf-8")
+        (data_dir / "heart_rate.json").write_text(json.dumps({"items": []}), encoding="utf-8")
+        run_mock = mock.Mock(return_value=mock.Mock(returncode=0))
+        monkeypatch.setattr(zepp_importer.subprocess, "run", run_mock)
+
+        zepp_importer.run_zepp_cloud_fetch(scripts_dir)
+
+        command = run_mock.call_args.args[0]
+        assert command[1].endswith("zepp_cron.py")
+        assert "--fetch-only" in command
+        env = run_mock.call_args.kwargs["env"]
+        assert env["ZEPP_ENABLED_OPTIONAL_STREAMS"] == "spo2_all,workout_details,food,lactate_threshold,charge_insight"
+
+    def test_fetch_failure_reports_only_allowlisted_child_diagnostic(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        scripts_dir = tmp_path / "scripts"
+        scripts_dir.mkdir()
+        (scripts_dir / "zepp_cron.py").write_text("# fixture", encoding="utf-8")
+        stderr = "ZEPP_SAFE_ERROR:fetch:TimeoutError\nAuthorization: Bearer private-value\n"
+        monkeypatch.setattr(
+            zepp_importer.subprocess,
+            "run",
+            mock.Mock(return_value=mock.Mock(returncode=1, stderr=stderr)),
+        )
+
+        with pytest.raises(zepp_importer.ZeppCloudFetchError) as caught:
+            zepp_importer.run_zepp_cloud_fetch(scripts_dir)
+
+        assert "etapa=fetch" in str(caught.value)
+        assert "TimeoutError" in str(caught.value)
+        assert "private-value" not in str(caught.value)
+
     def test_rejeita_coleta_com_exit_zero_sem_metadata_atualizado(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
@@ -431,3 +571,110 @@ class TestZeppCloudFetch:
 
         with pytest.raises(zepp_importer.ZeppCloudFetchError, match="fontes primárias"):
             zepp_importer.run_zepp_cloud_fetch(scripts_dir)
+
+
+def test_sleep_events_v2_parses_real_naps_bed_window_and_latency(tmp_path: Path):
+    zone = ZoneInfo("America/Sao_Paulo")
+    start = int(datetime(2026, 8, 1, 23, 30, tzinfo=zone).timestamp())
+    end = int(datetime(2026, 8, 2, 7, 0, tzinfo=zone).timestamp())
+    summary = {
+        "tz": "-10800",
+        "slp": {
+            "st": start, "ed": end, "dp": 80, "lt": 270, "dt": 90, "wk": 10,
+            "obt": -45, "ebt": 430, "is": 15, "lb": 10, "rhr": 54,
+            "stage": [{"mode": 4, "start": 1410, "stop": 1439}],
+            "odd_stage": [{"mode": 4, "start": 840, "stop": 864}],
+        },
+    }
+    payload = {"data": [{
+        "date_time": "2026-08-02", "device_id": "watch-1",
+        "summary": base64.b64encode(json.dumps(summary).encode()).decode(),
+    }]}
+    (tmp_path / "band_data.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    events = zepp_importer._sleep_events(tmp_path)
+    assert len(events) == 1
+    assert events[0]["parser_version"] == "2"
+    norm = json.loads(events[0]["normalized_json"])
+    assert norm["time_in_bed_min"] == 475
+    assert norm["sleep_latency_min"] == 15
+    assert norm["lingering_after_wake_min"] == 10
+    assert norm["sleep_efficiency_pct"] == 92.6
+    assert norm["sleep_rhr_bpm"] == 54
+    assert norm["nap_count"] == 1
+    assert norm["nap_minutes"] == 25
+    assert norm["naps"][0]["stage"] == "light"
+    assert norm["unparsed_stage_fields"] == {}
+
+
+def test_food_events_unpacks_v2_samples_with_macro_units(tmp_path: Path):
+    payload = {"items": [{
+        "id": "bucket-1", "date": "2026-10-10", "timestamp": 1760097600000,
+        "value": json.dumps({"samples": [{
+            "foodLogId": "fl-1", "foodName": "Omelete Proteico",
+            "mealType": "lunch", "mealtime": 1760108400000,
+            "calories": 420, "protein": 32, "carbohydrate": 8, "fatTotal": 28,
+        }]}),
+    }]}
+    (tmp_path / "food.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    events = zepp_importer._food_events(tmp_path)
+    assert len(events) == 1
+    norm = json.loads(events[0]["normalized_json"])["item"]
+    assert norm["foodName"] == "Omelete Proteico"
+    assert norm["calories_kcal"] == 420.0
+    assert norm["protein_g"] == 32.0
+    assert norm["carbohydrates_g"] == 8.0
+    assert norm["fat_g"] == 28.0
+
+
+def test_parse_zepp_workouts_rounds_te_expands_types_and_computes_strength_totals(tmp_path: Path):
+    hist = {"data": {"summary": [
+        {
+            "trackid": "1760000000", "type": 52, "run_time": 2400, "calorie": 220, "te": 26,
+            "strength_training_group": json.dumps([{"actionType": 6, "count": 10}]),
+        },
+        {"trackid": "1760090000", "type": 21, "run_time": 900, "calorie": 130, "te": 0},
+    ]}}
+    cols = ["0"] * 45
+    cols[0], cols[1], cols[21], cols[22], cols[23], cols[28], cols[43] = "0", "35", "50", "10", "0", "6", "35000"
+    details = {"items": [{"trackid": "1760000000", "sport_code": 52, "status": "complete",
+                          "detail": {"data": {"trackid": "1760000000", "lap": ",".join(cols)}}}]}
+    (tmp_path / "workout_history.json").write_text(json.dumps(hist), encoding="utf-8")
+    (tmp_path / "workout_details.json").write_text(json.dumps(details), encoding="utf-8")
+
+    workouts = zepp_importer.parse_zepp_workouts(tmp_path)
+    by_id = {w["id"]: w for w in workouts}
+    assert by_id["1760000000"]["training_effect"] == 26
+    assert by_id["1760000000"]["sets_count"] == 1
+    assert by_id["1760000000"]["reps_count"] == 10
+    assert by_id["1760000000"]["volume_kg"] == 500.0
+    assert by_id["1760090000"]["activity_type"] == "Pular Corda"
+    assert by_id["1760090000"]["training_effect"] is None
+
+
+def test_fill_missing_only_inserts_only_missing_health_data_points(repo: LongevityRepository, zepp_env: Path):
+    data_dir = zepp_env / "zepp_data"
+    scripts_dir = zepp_env / "scripts"
+    sys.path.insert(0, str(scripts_dir))
+    import importlib
+    hm = importlib.import_module("health_metrics")
+
+    today = date.today()
+    day = today.isoformat()
+    hm.mock_records_by_date[day] = {
+        **_make_zepp_record(data_referencia=day),
+        "hrv_rmssd_series": [(f"{day}T06:00:00+00:00", 55.0, "watch-1")],
+    }
+    first = import_zepp_data(data_dir, repo, collect=False, start_date=today, end_date=today)
+    assert first["status"] == "SUCESSO"
+
+    hm.mock_records_by_date[day]["hrv_rmssd_series"] = [
+        (f"{day}T06:00:00+00:00", 99.0, "watch-1"),
+        (f"{day}T06:01:00+00:00", 60.0, "watch-1"),
+    ]
+    second = import_zepp_data(data_dir, repo, collect=False, fill_missing_only=True, start_date=today, end_date=today)
+    assert second["status"] == "SUCESSO"
+
+    series = repo.get_zepp_series("hrv_rmssd.value", f"{day}T00:00:00", f"{day}T23:59:59")
+    assert [p["value"] for p in series] == [55.0, 60.0]

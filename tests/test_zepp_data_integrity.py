@@ -43,6 +43,7 @@ class ZeppDataIntegrityTests(unittest.TestCase):
     def test_is_valid_payload(self):
         self.assertTrue(is_valid_payload({"items": [1, 2, 3]}))
         self.assertTrue(is_valid_payload({"data": {"summary": []}}))
+        self.assertTrue(is_valid_payload({"items": [1], "error": None, "error_code": None}))
         self.assertFalse(is_valid_payload({"error": "API returned 500"}))
         self.assertFalse(is_valid_payload({"error": "Unauthorized", "returncode": 1}))
         self.assertFalse(is_valid_payload("string"))
@@ -96,6 +97,15 @@ class ZeppDataIntegrityTests(unittest.TestCase):
             # O arquivo original DEVE permanecer com os 72 bpm
             persisted = safe_load_json(target)
             self.assertEqual(persisted, valid_existing)
+
+    def test_save_json_persists_successful_event_envelope_with_null_error(self):
+        payload = {"items": [{"id": "synthetic"}], "error": None, "error_code": None}
+        with patch.object(fetch_mod, "DATA_DIR", self.data_dir):
+            ok, err = fetch_mod.save_json(payload, "optional_events.json")
+
+        self.assertTrue(ok)
+        self.assertIsNone(err)
+        self.assertEqual(safe_load_json(self.data_dir / "optional_events.json"), payload)
 
     def test_merge_health_payload_items(self):
         existing = {

@@ -112,5 +112,27 @@ describe('WorkoutsTable', () => {
 
     expect(await screen.findByText('Carregar mais treinos (+50)')).toBeInTheDocument()
   })
+
+  it('exibe TE normalizado e Carga/Séries para treinos Zepp na tabela', async () => {
+    requestJsonMock.mockResolvedValueOnce([
+      {
+        ...mockWorkouts[1],
+        volume_kg: 5880,
+        sets_count: 12,
+        reps_count: 140,
+        zepp_summary: {
+          aerobic_training_effect: 2.5,
+          anaerobic_training_effect: 1.9,
+        },
+      },
+    ])
+
+    render(<WorkoutsTable />)
+
+    expect(await screen.findByText('TE 2.5')).toBeInTheDocument()
+    expect(screen.getByText('Anaer. 1.9')).toBeInTheDocument()
+    expect(screen.getByText('5.9 t')).toBeInTheDocument()
+    expect(screen.getByText('12 séries · 140 reps')).toBeInTheDocument()
+  })
 })
 

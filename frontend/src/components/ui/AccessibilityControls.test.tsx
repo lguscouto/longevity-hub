@@ -98,6 +98,48 @@ describe('Accessibility Controls & Overlay QA (UX_UI_50)', () => {
     );
   });
 
+  it('WorkoutSessionCard renders Zepp curves and an inline route without an external map', () => {
+    const workout = {
+      id: 'zepp-run-1', title: 'Corrida', source: 'Zepp', workout_date: '2026-10-02',
+      workout_time: '08:00', duration_min: 10, category: 'Corrida',
+    }
+    const details = {
+      ...workout,
+      zepp_summary: { exercise_load: 0 },
+      zepp_detail_decoded: {
+        schema_version: 1,
+        decoder: 'zepp-workout-detail-v1',
+        start_time: '2026-10-02T11:00:00+00:00',
+        series: { heart_rate: { unit: 'bpm', points: [
+          { timestamp: '2026-10-02T11:00:00+00:00', value: 110 },
+          { timestamp: '2026-10-02T11:00:01+00:00', value: 120 },
+        ] } },
+        route: [
+          { timestamp: '2026-10-02T11:00:00+00:00', latitude: -23.5, longitude: -46.6 },
+          { timestamp: '2026-10-02T11:00:01+00:00', latitude: -23.51, longitude: -46.61 },
+        ],
+        route_dropped_points: 0,
+        laps: [{ index: 1, start_time: '2026-10-02T11:00:00+00:00', end_time: '2026-10-02T11:05:00+00:00', distance_m: 1000, duration_seconds: 300, avg_hr: 120 }],
+        strength_sets: [], coverage: { heart_rate: 2 },
+      },
+    }
+
+    render(<WorkoutSessionCard
+      workout={workout as any}
+      isExpanded
+      details={details as any}
+      isLoadingDetails={false}
+      onToggleExpand={vi.fn()}
+      onOpenExerciseMedia={vi.fn()}
+    />)
+
+    expect(screen.getByRole('img', { name: /Frequência cardíaca: 2 amostras/i })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Percurso do treino com 2 pontos/i })).toBeInTheDocument()
+    expect(screen.getByText('Carga do exercício')).toBeInTheDocument()
+    expect(screen.getByText('Exibição local sem serviço externo de mapas.')).toBeInTheDocument()
+    expect(screen.getByText('5:00')).toBeInTheDocument()
+  })
+
   it('RoutineTodayView renders clean single button per supplement without nested buttons', () => {
     const onToggle = vi.fn();
     const mockSupplements = [

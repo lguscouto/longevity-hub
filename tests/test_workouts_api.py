@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from pathlib import Path
 import pytest
 from longevidade.db.repository import LongevityRepository
@@ -305,6 +306,38 @@ def test_get_workout_details_and_search(client):
     assert len(res_zepp.json()) == 0
 
 
+def test_zepp_workout_detail_adds_decoded_curves_only_for_owner(client):
+    db_path = __import__("backend.app.config", fromlist=["get_db_path"]).get_db_path()
+    repo = LongevityRepository(db_path)
+    workout_id = "1760000000"
+    repo.upsert_workouts([{
+        "id": workout_id, "workout_date": "2025-10-09", "workout_time": "08:00",
+        "category": "Corrida", "activity_type": "Corrida", "duration_min": 10,
+        "source": "Zepp", "raw_json": json.dumps({"altitude_ascend": 25, "average_power": 190,
+            "detail": {"data": {"trackid": workout_id, "longitude_latitude": "encoded-private-route"}}}),
+    }])
+    event_id = hashlib.sha256(f"workout_detail|{workout_id}".encode("utf-8")).hexdigest()
+    repo.upsert_zepp_events([{
+        "id": event_id, "event_type": "workout_detail", "start_time": "2025-10-09T11:00:00+00:00",
+        "end_time": "2025-10-09T11:00:00+00:00", "normalized_json": json.dumps({
+            "status": "complete", "decoded": {"schema_version": 1, "series": {"heart_rate": {"unit": "bpm", "sample_count": 1, "points": [{"timestamp": "2025-10-09T11:00:00+00:00", "value": 120}]}}, "route": [], "route_dropped_points": 0, "laps": [], "strength_sets": [], "coverage": {"heart_rate": 1}},
+        }), "raw_hash": "abc", "parser_version": "2",
+    }])
+
+    response = client.get(f"/api/workouts/{workout_id}")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["zepp_summary"]["elevation_gain_m"] == 25
+    assert body["zepp_summary"]["average_power_w"] == 190
+    assert body["zepp_detail_status"] == "complete"
+    assert body["zepp_detail_decoded"]["series"]["heart_rate"]["points"][0]["value"] == 120
+    assert "encoded-private-route" in body["zepp_detail"]["data"]["longitude_latitude"]
+
+    client.cookies.clear()
+    non_owner = client.get(f"/api/workouts/{workout_id}")
+    assert non_owner.status_code == 401
+
+
 def test_hevy_status_and_credentials_endpoints(client):
     from unittest.mock import patch
 
@@ -382,6 +415,103 @@ def test_get_workouts_start_date_and_summary_filters(client, tmp_path):
     assert summary["zepp_workouts"] == 2
     assert summary["total_duration_min"] == 70.0
     assert summary["total_calories"] == 450
+
+
+def test_zepp_workout_detail_exposes_fixed_scales_heart_zones_and_strength(client):
+    from backend.app.config import get_db_path
+    repo = LongevityRepository(get_db_path())
+    workout_id = "1795999000"
+    cols = ["0"] * 45
+    cols[0], cols[1], cols[4], cols[21], cols[22], cols[23], cols[28], cols[43] = "0", "45", "132", "70", "8", "0", "6", "45000"
+    repo.upsert_workouts([{
+        "id": workout_id,
+        "workout_date": "2026-11-20",
+        "workout_time": "17:30",
+        "category": "Treino Força",
+        "activity_type": "Treino Força",
+        "duration_min": 40.0,
+        "training_effect": 32,
+        "source": "Zepp",
+        "raw_json": json.dumps({
+            "type": 52,
+            "te": 32,
+            "anaerobic_te": 24,
+            "elevationGain": 27961,
+            "avg_cadence": 0,
+            "avg_frequency": 168,
+            "avg_pace": 0.35,
+            "min_heart_rate": 88,
+            "exerciseTimeWithMillis": 2100000,
+            "pauseTimeWithMillis": 300000,
+            "avgVertStrideRatio": 98,
+            "heart_range": "100,109;200,139;300,158;50,165;25,180;25,189",
+            "total_group": 1,
+            "restTimeBetweenGroupsWithMillis": 90000,
+            "strength_training_group": json.dumps([{"actionType": 6, "count": 8}]),
+            "detail": {"data": {"trackid": workout_id, "lap": ",".join(cols)}},
+        }),
+    }])
+
+    res = client.get(f"/api/workouts/{workout_id}")
+    assert res.status_code == 200
+    body = res.json()
+    summary = body["zepp_summary"]
+    assert summary["aerobic_training_effect"] == 3.2
+    assert summary["anaerobic_training_effect"] == 2.4
+    assert summary["elevation_gain_m"] == 279.61
+    assert summary["average_cadence_spm"] == 168.0
+    assert summary["average_pace_s_per_km"] == 350.0
+    assert summary["min_hr_bpm"] == 88.0
+    assert summary["moving_time_seconds"] == 2100.0
+    assert summary["avg_vertical_stride_ratio_pct"] == 9.8
+
+    assert body["zepp_heart_zones"]["total_seconds"] == 700
+    assert len(body["zepp_heart_zones"]["zones"]) == 6
+    assert body["zepp_strength"]["total_sets"] == 1
+    assert body["zepp_strength"]["total_volume_kg"] == 560.0
+    assert body["zepp_strength"]["exercise_groups"][0]["action_name_pt"] == "Supino Reto"
+    assert body["zepp_strength"]["exercise_groups"][0]["muscle_group_pt"] == "Peitoral"
+
+
+def test_get_workouts_list_exposes_zepp_summary_and_strength_totals_without_raw_gps(client):
+    from backend.app.config import get_db_path
+    repo = LongevityRepository(get_db_path())
+    repo.upsert_workouts([{
+        "id": "1795888111",
+        "workout_date": "2026-11-21",
+        "workout_time": "18:00",
+        "category": "Treino Força",
+        "activity_type": "Treino Força",
+        "duration_min": 50.0,
+        "calories": 310,
+        "training_effect": 34,
+        "volume_kg": 4250.0,
+        "sets_count": 12,
+        "reps_count": 120,
+        "source": "Zepp",
+        "raw_json": json.dumps({
+            "type": 52,
+            "te": 34,
+            "anaerobic_te": 22,
+            "exercise_load": 91,
+            "detail": {"data": {"longitude_latitude": "private-gps"}},
+        }),
+    }])
+
+    res = client.get("/api/workouts?source=Zepp")
+    assert res.status_code == 200
+    items = res.json()
+    assert len(items) == 1
+    item = items[0]
+    assert "raw_json" not in item
+    assert item["volume_kg"] == 4250.0
+    assert item["sets_count"] == 12
+    assert item["reps_count"] == 120
+    assert item["zepp_summary"] == {
+        "aerobic_training_effect": 3.4,
+        "anaerobic_training_effect": 2.2,
+        "exercise_load": 91.0,
+    }
 
 
 

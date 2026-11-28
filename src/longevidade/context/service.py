@@ -321,12 +321,43 @@ class TimelineContextService:
         min_samples: int = 1,
     ) -> List[PersonalAssociation]:
         """Recupera associações pessoais aprendidas do banco."""
-        from longevidade.context.personal_associations import load_personal_associations
+        from longevidade.context.personal_associations import (
+            load_personal_associations,
+            recompute_all_personal_associations,
+        )
+
+        new_metrics = ("sleep_deep_min", "sleep_rem_min", "body_battery_start")
 
         with self._get_connection() as conn:
-            return load_personal_associations(
+            items = load_personal_associations(
                 conn, target_metric=metric, min_confidence=min_confidence, min_samples=min_samples
             )
+            needs_legacy_upgrade = bool(items) and any(it.exposed_mean is None for it in items)
+            needs_new_metrics = False
+
+            if not needs_legacy_upgrade:
+                if metric in new_metrics and not items:
+                    row = conn.execute(
+                        f"SELECT 1 FROM daily_metrics WHERE {metric} IS NOT NULL AND {metric} > 0 LIMIT 1;"
+                    ).fetchone()
+                    needs_new_metrics = row is not None
+                elif metric is None and items:
+                    present_metrics = {it.target_metric for it in items}
+                    for nm in new_metrics:
+                        if nm not in present_metrics:
+                            row = conn.execute(
+                                f"SELECT COUNT(*) FROM daily_metrics WHERE {nm} IS NOT NULL AND {nm} > 0;"
+                            ).fetchone()
+                            if row and row[0] >= 10:
+                                needs_new_metrics = True
+                                break
+
+            if needs_legacy_upgrade or needs_new_metrics:
+                recompute_all_personal_associations(conn, target_metric=metric)
+                items = load_personal_associations(
+                    conn, target_metric=metric, min_confidence=min_confidence, min_samples=min_samples
+                )
+            return items
 
     def recompute_personal_associations(
         self, metric: Optional[str] = None

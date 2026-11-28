@@ -233,4 +233,42 @@ describe('DailyStepsView', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sincronizar Zepp/i }));
     expect(handleSync).toHaveBeenCalledTimes(1);
   });
+
+  it('exibe tempo sedentário e permite abrir detalhamento 24h de um dia na tabela', async () => {
+    const enrichedResponse: StepsAnalyticsResponse = {
+      ...mockStepsResponse,
+      summary: {
+        ...mockStepsResponse.summary,
+        avg_sedentary_minutes: 1320,
+        days_with_hourly_steps: 1,
+      },
+      daily_records: [
+        {
+          ...mockStepsResponse.daily_records[0],
+          distance_source: 'measured',
+          sedentary_minutes: 1320,
+          hourly_steps: Array.from({ length: 24 }, (_, h) => (h === 18 ? 2200 : 0)),
+        },
+      ],
+    };
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => enrichedResponse,
+      text: async () => JSON.stringify(enrichedResponse),
+    });
+
+    render(<DailyStepsView />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/22\.0 h\/dia/)).toBeInTheDocument();
+    });
+    expect(screen.getByText('22h 00m')).toBeInTheDocument();
+
+    const btn24h = screen.getByRole('button', { name: /Ver distribuição horária de 26\/10\/2026/i });
+    fireEvent.click(btn24h);
+
+    expect(await screen.findByText('Passos por hora em 26/10/2026')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Gráfico de passos por hora em 26/10/2026' })).toBeInTheDocument();
+  });
 });

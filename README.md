@@ -6,7 +6,7 @@ Aplicação Web e plataforma local auditável de inteligência para longevidade,
 
 ## 🚀 Como Executar (1 Clique)
 
-Antes do primeiro acesso, configure a senha do proprietário no cofre do sistema executando `.venv\Scripts\python.exe -m backend.app.access`. A senha do personal é independente. Para acesso remoto, configuração de HTTPS, proxies e migração de credenciais legadas, consulte [Acesso e credenciais](docs/acesso-e-credenciais.md).
+Antes do primeiro acesso, configure a senha do proprietário no cofre do sistema executando `.venv\Scripts\python.exe -m backend.app.access`. A senha do personal é independente. Para integrações locais (Zepp, Hevy, Google Health e chaves de IA), você pode copiar `.env.example` para `.env` na raiz do repositório. Para acesso remoto, configuração de HTTPS, proxies, `.env` e migração de credenciais legadas, consulte [Acesso e credenciais](docs/acesso-e-credenciais.md).
 
 Para iniciar o servidor Backend (FastAPI na porta **8887**) e a interface Frontend Dashboard com compilação automática:
 
@@ -92,4 +92,12 @@ O projeto conta com ampla cobertura de testes unitários e de integração:
   cd frontend
   npm test -- --run
   ```
-  *(61 testes automatizados cobrindo componentes, modais e fluxos de estado)*
+
+---
+
+## 📚 Governança e Documentação Canônica
+
+- [AGENTS.md](AGENTS.md) — Regras de trabalho, verificação e segurança para IAs e mantenedores
+- [PRD](docs/PRD.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Banco de Dados](docs/DATABASE.md)
+- [API](docs/API.md) · [Segurança](docs/SECURITY.md) · [Padrão de Código](docs/CODE_STYLE.md)
+- Guias operacionais: [Desenvolvimento e validação](docs/development-and-validation.md) · [Acesso e credenciais](docs/acesso-e-credenciais.md) · [Operação, backup e fontes](docs/operacao-backup-e-fontes.md) · [Validação fase 7](docs/validacao-final-fase-7.md)

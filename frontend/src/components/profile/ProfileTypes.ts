@@ -1,7 +1,7 @@
 import React from 'react';
 import { PipelineRun } from '../PipelineStatusPanel';
 
-export type ProfileSubTab = 'profile' | 'integrations' | 'system';
+export type ProfileSubTab = 'profile' | 'integrations' | 'system' | 'access';
 
 export interface ProtocolInfo {
   status: string;
@@ -117,4 +117,5 @@ export interface ProfileViewProps {
   onOpenAISettings?: () => void;
   onOpenDoctorBriefing?: () => void;
   hideSubTabNav?: boolean;
+  publicUrl?: string | null;
 }

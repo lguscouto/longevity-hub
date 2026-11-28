@@ -85,3 +85,13 @@ export const getPeriodForTiming = (timing: string = ''): ChronoPeriodKey => {
   if (t.includes('noite') || t.includes('jantar') || t.includes('dormir') || t.includes('ceia')) return 'night';
   return 'other';
 };
+
+export const getCategoryBadgeClasses = (category?: string): string => {
+  if (category === 'Peptídeo') {
+    return 'bg-violet-500/20 text-violet-700 dark:text-violet-300 border-violet-500/30';
+  }
+  if (category === 'Hormônio') {
+    return 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30';
+  }
+  return 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
+};

@@ -5,6 +5,7 @@ export * from './AssessmentHistory';
 export * from './AssessmentWizard';
 export * from './AssessmentDetails';
 export * from './AssessmentComparison';
+export * from './AssessmentScientificReport';
 export * from './AddPhotosModal';
 export * from './EditAssessmentModal';
 export * from './usePhysicalAssessments';

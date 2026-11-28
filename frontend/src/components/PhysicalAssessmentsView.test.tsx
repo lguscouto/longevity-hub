@@ -337,6 +337,248 @@ describe('PhysicalAssessmentsView', () => {
       );
     });
   });
+
+  it('switches to Relatório Científico mode and navigates between all 3 scientific tabs', async () => {
+    const threeAssessments = [
+      {
+        ...mockAssessments[0],
+        id: 'ass-3',
+        assessment_date: '2026-10-15',
+        title: '15.10.2026',
+        weight_kg: 80.2,
+        body_fat_percentage: 21.0,
+      },
+      {
+        ...mockAssessments[0],
+        id: 'ass-2',
+        assessment_date: '2026-10-08',
+        title: '08.10.2026',
+        weight_kg: 79.4,
+        body_fat_percentage: 22.4,
+      },
+      {
+        ...mockAssessments[0],
+        id: 'ass-1',
+        assessment_date: '2026-10-01',
+        title: '01.10.2026',
+        weight_kg: 80.0,
+        body_fat_percentage: 22.0,
+      },
+    ];
+
+    const mockReport = {
+      athlete: {
+        height_cm: 175.0,
+        profile_height_cm: 175.0,
+        height_assumed: false,
+        chronological_age: 34,
+        target_weight_kg: 76.0,
+        target_body_fat_pct: 14.0,
+      },
+      assessments: [
+        {
+          id: 'ass-1',
+          assessment_date: '2026-10-01',
+          title: '01.10.2026',
+          weight_kg: 80.0,
+          body_fat_percentage: 22.0,
+          waist_cm: 85.0,
+          metrics: {
+            weight_kg: 80.0,
+            body_fat_percentage: 22.0,
+            fat_mass_kg: 17.6,
+            ffm_calc_kg: 62.4,
+            muscle_mass_kg: 58.4,
+            skeletal_muscle_kg: 32.8,
+            skeletal_muscle_pct: 41.0,
+            tbw_liters: 42.8,
+            body_water_pct: 53.5,
+            dry_lean_mass_kg: 18.7,
+            ffm_hydration_pct: 68.59,
+            ffmi: 20.38,
+            ffmi_normalized: 20.68,
+            fmi: 5.75,
+            mfr: 3.32,
+            waist_cm: 85.0,
+            whtr: 0.486,
+            bmr_kcal: 1680,
+            segmental: { trunk: { fat_pct: 45.0, muscle_kg: 8.5 } },
+          },
+          photos: [mockAssessments[0].photos[0]],
+        },
+        {
+          id: 'ass-2',
+          assessment_date: '2026-10-08',
+          title: '08.10.2026',
+          weight_kg: 79.4,
+          body_fat_percentage: 22.4,
+          waist_cm: 83.5,
+          metrics: {
+            weight_kg: 79.4,
+            body_fat_percentage: 22.4,
+            fat_mass_kg: 17.79,
+            ffm_calc_kg: 61.61,
+            muscle_mass_kg: 57.6,
+            skeletal_muscle_kg: 32.16,
+            skeletal_muscle_pct: 40.5,
+            tbw_liters: 41.92,
+            body_water_pct: 52.8,
+            dry_lean_mass_kg: 18.74,
+            ffm_hydration_pct: 68.04,
+            ffmi: 20.12,
+            ffmi_normalized: 20.42,
+            fmi: 5.81,
+            mfr: 3.24,
+            waist_cm: 83.5,
+            whtr: 0.477,
+            bmr_kcal: 1665,
+            segmental: {},
+          },
+          photos: [],
+        },
+        {
+          id: 'ass-3',
+          assessment_date: '2026-10-15',
+          title: '15.10.2026',
+          weight_kg: 80.2,
+          body_fat_percentage: 21.0,
+          metrics: {
+            weight_kg: 80.2,
+            body_fat_percentage: 21.0,
+            fat_mass_kg: 16.84,
+            ffm_calc_kg: 63.36,
+            muscle_mass_kg: 59.5,
+            skeletal_muscle_kg: 33.68,
+            skeletal_muscle_pct: 42.0,
+            tbw_liters: 43.63,
+            body_water_pct: 54.4,
+            dry_lean_mass_kg: 18.74,
+            ffm_hydration_pct: 68.86,
+            ffmi: 20.69,
+            ffmi_normalized: 20.99,
+            fmi: 5.5,
+            mfr: 3.53,
+            bmr_kcal: 1705,
+            segmental: { trunk: { fat_pct: 44.2, muscle_kg: 8.7 } },
+          },
+          photos: [mockAssessments[0].photos[0]],
+        },
+      ],
+      step_deltas: [
+        { from_id: 'ass-1', to_id: 'ass-2', from_date: '2026-10-01', to_date: '2026-10-08', deltas: { tbw_liters: -0.88 } },
+        { from_id: 'ass-2', to_id: 'ass-3', from_date: '2026-10-08', to_date: '2026-10-15', deltas: { tbw_liters: 1.71 } },
+      ],
+      total_deltas: {
+        fat_mass_kg: -0.76,
+        ffm_calc_kg: 0.96,
+        skeletal_muscle_kg: 0.88,
+        tbw_liters: 0.83,
+        dry_lean_mass_kg: 0.04,
+      },
+      thermodynamics: {
+        days: 14,
+        fm_energy_kcal: -7174,
+        ffm_energy_kcal: 1728,
+        net_energy_kcal: -5446,
+        daily_net_kcal: -389,
+      },
+      macro_context: null,
+      intervals_context: {
+        steps: [
+          {
+            label: '01/10 – 08/10',
+            start_date: '2026-10-01',
+            end_date: '2026-10-08',
+            avg_steps: 8500,
+            avg_sleep_minutes: 330,
+            workouts_count: 4,
+            workout_duration_min: 180,
+            total_volume_kg: 12000,
+            total_sets: 40,
+            total_reps: 400,
+            total_calories: 1400,
+          },
+        ],
+        overall: {
+          start_date: '2026-10-01',
+          end_date: '2026-10-15',
+          workouts_count: 4,
+          workout_duration_min: 180,
+          total_volume_kg: 12000,
+          total_sets: 40,
+          total_reps: 400,
+          total_calories: 1400,
+        },
+      },
+      verdict: {
+        status: 'recomposition',
+        headline: 'Melhora Clara — Recomposição Corporal Positiva',
+        summary: 'Massa gorda reduziu -0.76 kg enquanto massa livre de gordura subiu +0.96 kg.',
+        hydration_artifact_detected: true,
+        hydration_explanation: 'Queda de água corporal em 08/10/2026 elevou a impedância temporariamente.',
+      },
+      goal_projection: {
+        target_body_fat_pct: 14.0,
+        target_weight_kg: 76.0,
+        current_ffm_kg: 63.36,
+        current_fat_mass_kg: 16.84,
+        weight_at_target_bf_keeping_ffm: 73.67,
+        fat_to_lose_keeping_ffm: 6.53,
+        ffm_needed_at_target_weight: 65.36,
+        ffm_to_gain_for_target_weight: 2.0,
+      },
+      pose_triptychs: [
+        {
+          angle: 'front',
+          body_state: 'relaxed',
+          title: 'Frente - Relaxado',
+          anatomical_focus: 'Contorno abdominal e vasto lateral.',
+          technical_observation: 'Evolução de contorno observada.',
+          slots: [
+            { assessment_id: 'ass-1', assessment_date: '2026-10-01', photo: mockAssessments[0].photos[0] },
+            { assessment_id: 'ass-2', assessment_date: '2026-10-08', photo: null },
+            { assessment_id: 'ass-3', assessment_date: '2026-10-15', photo: mockAssessments[0].photos[0] },
+          ],
+        },
+      ],
+    };
+
+    mockFetch.mockImplementation(async (url: string) => {
+      if (typeof url === 'string' && url.includes('/scientific-report')) {
+        return { ok: true, json: async () => mockReport };
+      }
+      if (typeof url === 'string' && url.includes('/timeline')) {
+        return { ok: true, json: async () => ({ target_weight_kg: null, points: [], summary: {} }) };
+      }
+      return { ok: true, json: async () => threeAssessments };
+    });
+
+    render(<PhysicalAssessmentsView />);
+
+    await waitFor(() => {
+      expect(screen.getByText('15.10.2026')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Relatório Científico/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Melhora Clara — Recomposição Corporal Positiva/i)).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/Queda de água corporal em 08\/10\/2026/i)).toBeInTheDocument();
+    expect(screen.getByText('Frente - Relaxado')).toBeInTheDocument();
+    expect(screen.getByText('Pose não capturada')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Baixar Painel Tríptico \(JPG\)/i })).toBeInTheDocument();
+
+    // Alterna para Aba 2: Física da BIA
+    fireEvent.click(screen.getByRole('button', { name: /Física da BIA/i }));
+    expect(screen.getByText(/Princípio Físico \(Z = R \+ jXc\)/i)).toBeInTheDocument();
+
+    // Alterna para Aba 3: Termodinâmica & Segmentar
+    fireEvent.click(screen.getByRole('button', { name: /Termodinâmica & Segmentar/i }));
+    expect(screen.getByText(/Termodinâmica Tecidual \(Wishnofsky \/ Hall/i)).toBeInTheDocument();
+    expect(screen.getByText(/Projeção Matemática de Meta/i)).toBeInTheDocument();
+  });
 });
 
 

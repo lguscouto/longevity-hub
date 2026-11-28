@@ -119,6 +119,22 @@ export const DailyStepsView: React.FC<DailyStepsViewProps> = ({
                 </span>
               </>
             )}
+            {data.summary.avg_sedentary_minutes != null && data.summary.avg_sedentary_minutes > 0 && (
+              <>
+                <span>•</span>
+                <span>
+                  Sedentário: <strong>{(data.summary.avg_sedentary_minutes / 60).toFixed(1)} h/dia</strong>
+                </span>
+              </>
+            )}
+            {data.summary.days_with_hourly_steps != null && data.summary.days_with_hourly_steps > 0 && (
+              <>
+                <span>•</span>
+                <span>
+                  Perfil 24h: <strong>{data.summary.days_with_hourly_steps} dias</strong>
+                </span>
+              </>
+            )}
             <span>•</span>
             <span>
               Última coleta Zepp:{' '}

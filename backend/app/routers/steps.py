@@ -144,6 +144,39 @@ def _load_zepp_step_details() -> Tuple[Dict[str, Dict[str, Any]], List[Dict[str,
         return {}, []
 
 
+def _parse_hourly_steps_payload(raw_value: Any) -> Optional[Dict[str, Any]]:
+    payload = raw_value
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return None
+    if not isinstance(payload, dict):
+        return None
+    hourly_raw = payload.get("hourly")
+    if not isinstance(hourly_raw, list) or len(hourly_raw) != 24:
+        return None
+    hourly: List[int] = []
+    for val in hourly_raw:
+        if isinstance(val, bool):
+            return None
+        try:
+            hourly.append(max(0, int(val or 0)))
+        except (TypeError, ValueError):
+            return None
+    active_min = payload.get("active_minutes")
+    sedentary_min = payload.get("sedentary_minutes")
+    return {
+        "hourly": hourly,
+        "active_minutes": int(active_min)
+        if isinstance(active_min, (int, float)) and not isinstance(active_min, bool) and active_min >= 0
+        else None,
+        "sedentary_minutes": int(sedentary_min)
+        if isinstance(sedentary_min, (int, float)) and not isinstance(sedentary_min, bool) and sedentary_min >= 0
+        else None,
+    }
+
+
 def _get_zepp_last_sync() -> Optional[str]:
     """Obtém data e hora do último sync concluído do Zepp."""
     metadata_file = ZEPP_DATA_DIR / "metadata.json"
@@ -200,6 +233,8 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
                 "avg_distance_km": 0.0,
                 "total_active_minutes": 0,
                 "avg_active_minutes": 0,
+                "avg_sedentary_minutes": None,
+                "days_with_hourly_steps": 0,
                 "total_walking_min": 0,
                 "total_running_min": 0,
             },
@@ -242,6 +277,7 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
                 "configured_goal": 8000,
                 "total_zepp_records": len(zepp_details),
                 "has_band_data": bool(zepp_details),
+                "has_hourly_steps": False,
             },
             "daily_records": [],
         }
@@ -265,6 +301,10 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
     total_walking_min_sum = 0
     total_running_min_sum = 0
     total_active_min_sum = 0
+    sedentary_min_sum = 0
+    sedentary_days_count = 0
+    hourly_24h_totals = [0] * 24
+    hourly_24h_days = 0
 
     best_streak = 0
     current_streak = 0
@@ -282,18 +322,39 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
         steps = int(rec.get("steps") or 0)
         source = rec.get("source") or "Zepp"
 
-        # Detalhes Zepp
+        # Detalhes Zepp (band_data.json + colunas v26 persistidas no SQLite)
         zd = zepp_details.get(dt_ref, {})
+        hourly_payload = _parse_hourly_steps_payload(rec.get("hourly_steps_json"))
         day_goal = zd.get("goal") or configured_goal
-        distance_km = (
-            zd.get("distance_km")
-            if zd.get("distance_km") is not None
-            else round(steps * 0.00075, 2)
-        )
+        raw_daily_distance_m = rec.get("daily_distance_m")
+        if raw_daily_distance_m is not None and not isinstance(raw_daily_distance_m, bool):
+            try:
+                distance_km = round(float(raw_daily_distance_m) / 1000.0, 2)
+                distance_source = "measured"
+            except (TypeError, ValueError):
+                distance_km = zd.get("distance_km") if zd.get("distance_km") is not None else round(steps * 0.00075, 2)
+                distance_source = "measured" if zd.get("distance_km") is not None else "estimated"
+        elif zd.get("distance_km") is not None:
+            distance_km = zd["distance_km"]
+            distance_source = "measured"
+        else:
+            distance_km = round(steps * 0.00075, 2)
+            distance_source = "estimated"
+
         calories = zd.get("calories") or rec.get("calories") or int(steps * 0.04)
         walking_min = zd.get("walking_min", 0)
         running_min = zd.get("running_min", 0)
-        active_min = zd.get("active_minutes") or (walking_min + running_min)
+        active_fallback = hourly_payload.get("active_minutes") if hourly_payload else None
+        active_min = int(zd.get("active_minutes") or active_fallback or (walking_min + running_min) or 0)
+        sedentary_min = hourly_payload.get("sedentary_minutes") if hourly_payload else None
+        day_hourly_list = hourly_payload.get("hourly") if hourly_payload else None
+        if day_hourly_list:
+            hourly_24h_days += 1
+            for h_idx in range(24):
+                hourly_24h_totals[h_idx] += day_hourly_list[h_idx]
+        if sedentary_min is not None:
+            sedentary_min_sum += sedentary_min
+            sedentary_days_count += 1
 
         total_steps_sum += steps
         total_calories_sum += calories
@@ -347,10 +408,13 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
                 "goal": day_goal,
                 "goal_met": goal_met,
                 "distance_km": distance_km,
+                "distance_source": distance_source,
                 "calories": calories,
                 "walking_min": walking_min,
                 "running_min": running_min,
                 "active_minutes": active_min,
+                "sedentary_minutes": sedentary_min,
+                "hourly_steps": day_hourly_list,
                 "source": source,
                 "ma7_steps": ma7_val,
                 "status": status,
@@ -626,6 +690,19 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
             "target_range": "< 5.000 passos/dia",
         }
 
+    resolved_hourly_distribution = (
+        [
+            {"hour": h, "label": f"{h:02d}h", "avg_steps": round(hourly_24h_totals[h] / hourly_24h_days)}
+            for h in range(24)
+        ]
+        if hourly_24h_days > 0
+        else (
+            hourly_profile
+            if hourly_profile
+            else [{"hour": h, "label": f"{h:02d}h", "avg_steps": 0} for h in range(24)]
+        )
+    )
+
     return {
         "summary": {
             "total_days": total_days,
@@ -649,14 +726,16 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
             "avg_active_minutes": round(total_active_min_sum / completed_days_count)
             if completed_days_count > 0
             else 0,
+            "avg_sedentary_minutes": round(sedentary_min_sum / sedentary_days_count)
+            if sedentary_days_count > 0
+            else None,
+            "days_with_hourly_steps": hourly_24h_days,
             "total_walking_min": total_walking_min_sum,
             "total_running_min": total_running_min_sum,
         },
         "weekly_stats": weekly_stats,
         "weekday_averages": weekday_averages,
-        "hourly_distribution": hourly_profile
-        if hourly_profile
-        else [{"hour": h, "label": f"{h:02d}h", "avg_steps": 0} for h in range(24)],
+        "hourly_distribution": resolved_hourly_distribution,
         "monthly_stats": monthly_stats,
         "trend": {
             "direction": trend_direction,
@@ -675,6 +754,7 @@ def get_steps_analytics(days: Optional[int] = Query(None, ge=1)):
             "configured_goal": configured_goal,
             "total_zepp_records": len(zepp_details),
             "has_band_data": bool(zepp_details),
+            "has_hourly_steps": hourly_24h_days > 0,
         },
         "daily_records": daily_records_desc,
     }

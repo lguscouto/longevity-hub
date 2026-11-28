@@ -56,14 +56,45 @@ def check_python():
             ok(f"{package} installed")
 
 
+def _load_dotenv_fallback():
+    try:
+        from longevidade.env import load_project_dotenv
+        load_project_dotenv()
+        return
+    except ImportError:
+        pass
+    env_py = BASE_DIR.parent.parent / "src" / "longevidade" / "env.py"
+    if env_py.is_file():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("longevidade_env_fallback", env_py)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.load_project_dotenv()
+
+
 def load_config():
+    _load_dotenv_fallback()
+    cfg = {}
     import keyring
     stored = keyring.get_password("longevidade.integrations", "zepp_config")
     if stored is not None:
-        return json.loads(stored)
-    if CONFIG.is_file():
-        return json.loads(CONFIG.read_text(encoding="utf-8"))
-    return {}
+        cfg = json.loads(stored)
+    elif CONFIG.is_file():
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+
+    for key, env_name in (
+        ("app_token", "ZEPP_APP_TOKEN"),
+        ("user_id", "ZEPP_USER_ID"),
+        ("host", "ZEPP_HOST"),
+    ):
+        value = os.environ.get(env_name, "").strip()
+        if value:
+            cfg[key] = value
+
+    if cfg.get("app_token") and cfg.get("user_id") and not str(cfg.get("host") or "").strip():
+        cfg["host"] = "api-mifit-us3.zepp.com"
+    return cfg
 
 
 def check_config():
@@ -86,7 +117,7 @@ def check_config():
         ok(f"host: {host}")
         return True
     else:
-        err("config.json is missing app_token or user_id")
+        err("Credenciais Zepp ausentes (.env na raiz do projeto, cofre ou config.json)")
         return False
 
 

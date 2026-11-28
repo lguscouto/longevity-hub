@@ -84,6 +84,7 @@ ALLOWED_DAILY_METRIC_COLUMNS = frozenset({
     "body_fat_pct",
     "vo2_max",
     "skin_temp_c",
+    "skin_temp_delta_c",
     "stress_samples",
     "systolic_bp",
     "diastolic_bp",

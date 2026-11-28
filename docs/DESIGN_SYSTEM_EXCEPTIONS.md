@@ -22,6 +22,10 @@
 | DSX-015 | `frontend/src/components/workouts/WorkoutSessionCard.tsx` | `native.button` | Header expansível de acordeão de sessão de treino | 2026-10-03 | Ativa |
 | DSX-016 | `frontend/src/components/workouts/WorkoutSessionCard.tsx` | `native.button` | Gatilho de miniatura/mídia de execução do exercício | 2026-10-03 | Ativa |
 | DSX-017 | `frontend/src/components/DailyComplianceWidget.tsx` | `native.button` | Botão switch acessível dos quatro pilares de conformidade do protocolo | 2026-10-03 | Ativa |
+| DSX-018 | `frontend/src/components/OwnerAccess.tsx` | `gradients.bg` | Ícone de marca Longevidade Hub na barra superior da tela de login | 2026-11-12 | Ativa |
+| DSX-019 | `frontend/src/components/OwnerAccess.tsx` | `gradients.bg` | Tipografia com gradiente da marca na tela de login (alinhado ao Header) | 2026-11-12 | Ativa |
+| DSX-020 | `frontend/src/components/OwnerAccess.tsx` | `gradients.bg` | Filete decorativo superior do card de login (alinhado ao Portal do Personal) | 2026-11-12 | Ativa |
+| DSX-021 | `frontend/src/components/OwnerAccess.tsx` | `gradients.bg` | Emblema principal de marca no card de login do proprietário | 2026-11-12 | Ativa |
 
 ## Como adicionar
 

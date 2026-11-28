@@ -2,33 +2,68 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import getpass
 import hashlib
 import ipaddress
 import os
 import re
 import secrets
-import time
 import threading
+import time
 from urllib.parse import urlsplit
 
 import keyring
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+
+from backend.app.config import get_db_path
+from longevidade.db.repository import LongevityRepository
+from longevidade.db.schema import initialize_db
 
 SERVICE = "longevidade-hub"
 OWNER_KEY = "owner-password-hash"
 OWNER_LOCAL_KEY = "owner-local-pin-hash"
-OWNER_USERNAME = "gustavo"
 OWNER_COOKIE = "longevidade_owner"
 TRAINER_COOKIE = "longevidade_trainer"
 SESSION_SECONDS = 12 * 60 * 60
-_owner_sessions: dict[str, float] = {}
-_local_owner_sessions: set[str] = set()
 _login_attempts: dict[tuple[str, str], list[float]] = {}
 _attempts_lock = threading.Lock()
 router = APIRouter(prefix="/api/owner", tags=["Owner authentication"])
+
+
+def get_owner_username() -> str:
+    """Retorna o nome de usuário do proprietário configurado via ambiente."""
+    return (os.getenv("LONGEVIDADE_OWNER_USERNAME") or "owner").strip().casefold() or "owner"
+
+
+def get_public_url() -> str | None:
+    """Retorna a URL pública configurada para compartilhamento, sem barra final."""
+    raw = (os.getenv("LONGEVIDADE_PUBLIC_URL") or "").strip()
+    if not raw:
+        return None
+    parsed = urlsplit(raw)
+    if parsed.scheme in ("http", "https") and parsed.netloc:
+        return raw.rstrip("/")
+    return None
+
+
+def hash_session_token(token: str) -> str:
+    """Gera o hash SHA-256 armazenado na tabela auth_sessions."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _get_session_repo(*, create_if_missing: bool = False) -> LongevityRepository | None:
+    db_path = get_db_path()
+    if not db_path.exists():
+        if not create_if_missing:
+            return None
+        initialize_db(db_path)
+    else:
+        initialize_db(db_path)
+    return LongevityRepository(db_path)
 
 
 def password_hash(password: str) -> str:
@@ -65,12 +100,9 @@ def _effective_scheme(request: Request) -> str:
 
 
 def secure_transport(request: Request) -> bool:
-    # Os cabeçalhos de proxy só são aceitos de IPs explicitamente configurados.
-    peer = request.client.host if request.client else ""
-    scheme = _effective_scheme(request)
-    if scheme == "https":
-        return True
-    return _loopback(peer) and _loopback(request.url.hostname)
+    """Aceita HTTP e HTTPS; restrições de PIN local continuam em _local_owner_request."""
+    _ = request
+    return True
 
 
 def _local_owner_request(request: Request) -> bool:
@@ -79,19 +111,23 @@ def _local_owner_request(request: Request) -> bool:
         and _loopback(request.client.host)
         and _loopback(request.url.hostname)
         and request.url.scheme == "http"
-        and not any(name in request.headers for name in ("forwarded", "x-forwarded-proto", "x-forwarded-for", "x-forwarded-host"))
+        and not any(
+            name in request.headers
+            for name in ("forwarded", "x-forwarded-proto", "x-forwarded-for", "x-forwarded-host")
+        )
     )
 
 
 def owner_authenticated(token: str | None, *, allow_local: bool = False) -> bool:
     if not token:
         return False
-    expiry = _owner_sessions.get(token, 0)
-    if expiry <= time.monotonic():
-        _owner_sessions.pop(token, None)
-        _local_owner_sessions.discard(token)
+    repo = _get_session_repo(create_if_missing=False)
+    if repo is None:
         return False
-    return allow_local or token not in _local_owner_sessions
+    session = repo.get_auth_session(hash_session_token(token), role="owner")
+    if not session:
+        return False
+    return allow_local or not bool(session.get("is_local_pin"))
 
 
 class OwnerLogin(BaseModel):
@@ -101,12 +137,16 @@ class OwnerLogin(BaseModel):
 
 @router.post("/login")
 def owner_login(payload: OwnerLogin, request: Request, response: Response):
-    if payload.username.strip().casefold() != OWNER_USERNAME:
+    owner_username = get_owner_username()
+    if payload.username.strip().casefold() != owner_username:
         raise HTTPException(401, "Usuário ou senha incorretos.")
     local_pin = re.fullmatch(r"[0-9]{4}", payload.password) is not None
     local_request = _local_owner_request(request)
     if local_pin and not local_request:
-        raise HTTPException(401, "O PIN de 4 dígitos só funciona no computador servidor. Neste endereço, use a senha de acesso remoto.")
+        raise HTTPException(
+            401,
+            "O PIN de 4 dígitos só funciona no computador servidor. Neste endereço, use a senha de acesso remoto.",
+        )
     try:
         stored = keyring.get_password(SERVICE, OWNER_LOCAL_KEY if local_pin else OWNER_KEY)
         has_local_pin = local_request and not local_pin and not stored and keyring.get_password(SERVICE, OWNER_LOCAL_KEY)
@@ -118,25 +158,53 @@ def owner_login(payload: OwnerLogin, request: Request, response: Response):
         raise HTTPException(503, "Senha de acesso remoto ainda não configurada no computador servidor.")
     if not stored or not check_password(payload.password, stored):
         raise HTTPException(401, "Usuário ou senha incorretos.")
+
+    repo = _get_session_repo(create_if_missing=True)
+    assert repo is not None
+    repo.prune_expired_auth_sessions()
     token = secrets.token_urlsafe(32)
-    if local_pin:
-        _local_owner_sessions.add(token)
-    _owner_sessions[token] = time.monotonic() + SESSION_SECONDS
-    response.set_cookie(OWNER_COOKIE, token, httponly=True, secure=_effective_scheme(request) == "https", samesite="strict", max_age=SESSION_SECONDS, path="/")
-    return {"authenticated": True}
+    expires_at = (datetime.now(timezone.utc) + timedelta(seconds=SESSION_SECONDS)).isoformat()
+    repo.create_auth_session(
+        hash_session_token(token),
+        "owner",
+        owner_username,
+        expires_at,
+        is_local_pin=local_pin,
+    )
+    response.set_cookie(
+        OWNER_COOKIE,
+        token,
+        httponly=True,
+        secure=_effective_scheme(request) == "https",
+        samesite="strict",
+        max_age=SESSION_SECONDS,
+        path="/",
+    )
+    return {
+        "authenticated": True,
+        "username": owner_username,
+        "public_url": get_public_url(),
+    }
 
 
 @router.get("/session")
 def owner_session(request: Request):
     if not owner_authenticated(request.cookies.get(OWNER_COOKIE), allow_local=_local_owner_request(request)):
         raise HTTPException(401, "Sessão não encontrada ou expirada.")
-    return {"authenticated": True}
+    return {
+        "authenticated": True,
+        "username": get_owner_username(),
+        "public_url": get_public_url(),
+    }
 
 
 @router.post("/logout")
 def owner_logout(request: Request, response: Response):
-    _owner_sessions.pop(request.cookies.get(OWNER_COOKIE, ""), None)
-    _local_owner_sessions.discard(request.cookies.get(OWNER_COOKIE, ""))
+    token = request.cookies.get(OWNER_COOKIE, "")
+    if token:
+        repo = _get_session_repo(create_if_missing=False)
+        if repo is not None:
+            repo.revoke_auth_session(hash_session_token(token))
     response.delete_cookie(OWNER_COOKIE, path="/")
     return {"authenticated": False}
 
@@ -144,7 +212,7 @@ def owner_logout(request: Request, response: Response):
 _TRAINER_GET = (
     re.compile(r"^/api/labs/?$"),
     re.compile(r"^/api/physical-assessments/?$"),
-    re.compile(r"^/api/physical-assessments/(?:compare|timeline|athlete-profile)$"),
+    re.compile(r"^/api/physical-assessments/(?:compare|timeline|athlete-profile|scientific-report|triptych)$"),
     re.compile(r"^/api/physical-assessments/[^/]+/photos/(?:download|[^/]+/content)$"),
 )
 
@@ -156,8 +224,9 @@ def _trainer_allowed(request: Request) -> bool:
     if not token:
         return False
     from backend.app.routers.personal_auth import verify_session
+
     try:
-        session = verify_session(token=None, x_personal_token=token, authorization=None)
+        session = verify_session(token=None, x_personal_token=token, authorization=None, request=request)
         return not session.requires_password_change
     except HTTPException:
         return False
@@ -170,8 +239,6 @@ async def authorization_middleware(request: Request, call_next):
         return await call_next(request)
     public_callback = request.method == "GET" and path == "/api/google-health/callback"
     public_webhook = request.method == "POST" and path == "/api/google-health/webhook"
-    if not secure_transport(request):
-        return JSONResponse({"detail": "HTTPS é obrigatório fora do acesso local."}, status_code=403)
     if request.method not in ("GET", "HEAD", "OPTIONS") and not public_webhook:
         origin = request.headers.get("origin")
         if origin:
@@ -179,8 +246,13 @@ async def authorization_middleware(request: Request, call_next):
             if parsed.scheme != _effective_scheme(request) or parsed.netloc != request.headers.get("host"):
                 return JSONResponse({"detail": "Origem não permitida."}, status_code=403)
     if public_callback or public_webhook or path in {
-        "/api/owner/login", "/api/owner/session", "/api/owner/logout",
-        "/api/personal/login", "/api/personal/session", "/api/personal/logout", "/api/personal/change-password",
+        "/api/owner/login",
+        "/api/owner/session",
+        "/api/owner/logout",
+        "/api/personal/login",
+        "/api/personal/session",
+        "/api/personal/logout",
+        "/api/personal/change-password",
     }:
         if request.method == "POST" and path in {"/api/owner/login", "/api/personal/login"}:
             now = time.monotonic()
@@ -198,26 +270,46 @@ async def authorization_middleware(request: Request, call_next):
                     _login_attempts.pop(peer_key, None)
             return result
         return await call_next(request)
-    if owner_authenticated(request.cookies.get(OWNER_COOKIE), allow_local=_local_owner_request(request)) or _trainer_allowed(request):
+    local_request = _local_owner_request(request)
+    is_owner = await run_in_threadpool(
+        owner_authenticated,
+        request.cookies.get(OWNER_COOKIE),
+        allow_local=local_request,
+    )
+    if is_owner or await run_in_threadpool(_trainer_allowed, request):
         return await call_next(request)
     return JSONResponse({"detail": "Autenticação necessária."}, status_code=401)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Configura a credencial do proprietário no cofre do sistema.")
-    parser.add_argument("--local-pin", action="store_true", help="Configura um PIN de quatro dígitos para acesso HTTP em loopback.")
-    if parser.parse_args().local_pin:
-        pin = getpass.getpass("Novo PIN local (4 dígitos): ")
+    parser.add_argument(
+        "--local-pin",
+        action="store_true",
+        help="Configura um PIN de quatro dígitos para acesso HTTP em loopback.",
+    )
+    parser.add_argument(
+        "--show-user",
+        action="store_true",
+        help="Exibe o usuário proprietário ativo (LONGEVIDADE_OWNER_USERNAME).",
+    )
+    args = parser.parse_args()
+    owner_user = get_owner_username()
+    if args.show_user:
+        print(f"Usuário proprietário ativo: {owner_user}")
+        return
+    if args.local_pin:
+        pin = getpass.getpass(f"Novo PIN local (4 dígitos) para '{owner_user}': ")
         if not re.fullmatch(r"[0-9]{4}", pin) or pin != getpass.getpass("Confirme o PIN: "):
             raise SystemExit("PIN inválido ou confirmação diferente; nenhuma alteração realizada.")
         keyring.set_password(SERVICE, OWNER_LOCAL_KEY, password_hash(pin))
-        print("PIN local configurado no cofre do sistema.")
+        print(f"PIN local configurado no cofre do sistema para '{owner_user}'.")
         return
-    password = getpass.getpass("Nova senha do proprietário (mínimo 12 caracteres): ")
+    password = getpass.getpass(f"Nova senha do proprietário '{owner_user}' (mínimo 12 caracteres): ")
     if len(password) < 12 or password != getpass.getpass("Confirme a senha: "):
         raise SystemExit("Senha curta ou confirmação diferente; nenhuma alteração realizada.")
     keyring.set_password(SERVICE, OWNER_KEY, password_hash(password))
-    print("Senha do proprietário configurada no cofre do sistema.")
+    print(f"Senha do proprietário configurada no cofre do sistema para '{owner_user}'.")
 
 
 if __name__ == "__main__":

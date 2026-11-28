@@ -19,8 +19,8 @@ describe('PersonalTrainerLogin', () => {
     requestJson.mockRejectedValueOnce(new Error('Servidor indisponível'));
     const onLoginSuccess = vi.fn();
     render(<ToastProvider><PersonalTrainerLogin onLoginSuccess={onLoginSuccess} /></ToastProvider>);
-    fireEvent.change(screen.getByLabelText(/Usuário do Personal/i), { target: { value: 'willian' } });
-    fireEvent.change(screen.getByLabelText(/Senha do Personal/i), { target: { value: '1234' } });
+    fireEvent.change(screen.getByLabelText(/Usuário do Personal/i), { target: { value: 'coach-test' } });
+    fireEvent.change(screen.getByLabelText(/Senha do Personal/i), { target: { value: 'senha-teste-123' } });
     fireEvent.click(screen.getByRole('button', { name: /Acessar Portal do Treinador/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Servidor indisponível');
     expect(onLoginSuccess).not.toHaveBeenCalled();
@@ -34,7 +34,7 @@ describe('PersonalTrainerLogin', () => {
     const onLoginSuccess = vi.fn();
     render(<ToastProvider><PersonalTrainerLogin onLoginSuccess={onLoginSuccess} /></ToastProvider>);
     fireEvent.change(screen.getByLabelText(/Usuário do Personal/i), { target: { value: 'trainer' } });
-    fireEvent.change(screen.getByLabelText(/Senha do Personal/i), { target: { value: '1234' } });
+    fireEvent.change(screen.getByLabelText(/Senha do Personal/i), { target: { value: 'senha-temporaria-123' } });
     fireEvent.click(screen.getByRole('button', { name: /Acessar Portal do Treinador/i }));
     expect(await screen.findByText('Atualize a senha do personal')).toBeInTheDocument();
     expect(onLoginSuccess).not.toHaveBeenCalled();

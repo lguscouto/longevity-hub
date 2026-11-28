@@ -4,6 +4,7 @@ Verifica o descarte correto de spikes efêmeros de 1 dia, a confirmação estat�
 persistentes de patamar, a projeção na Timeline e conformidade com AGENTS.md (fixture client: TestClient).
 """
 
+import os
 import json
 import sqlite3
 import pytest
@@ -135,10 +136,9 @@ def test_change_points_project_to_health_events_timeline(baseline_db):
     assert ev_row[4] in ("high", "moderate")
 
 
-def test_change_points_api_endpoints(client: TestClient, monkeypatch, tmp_path):
+def test_change_points_api_endpoints(client: TestClient):
     """Testa rotas de API injetando client: TestClient conforme AGENTS.md."""
-    test_db_path = tmp_path / "api_change_points.sqlite3"
-    initialize_db(test_db_path)
+    test_db_path = os.environ["LONGEVIDADE_DB_PATH"]
 
     conn = sqlite3.connect(test_db_path)
     # Popula 20 dias normais
@@ -161,8 +161,6 @@ def test_change_points_api_endpoints(client: TestClient, monkeypatch, tmp_path):
         )
     conn.commit()
     conn.close()
-
-    monkeypatch.setenv("LONGEVIDADE_DB_PATH", str(test_db_path))
 
     # 1. POST /api/context/change-points/detect
     detect_resp = client.post("/api/context/change-points/detect?metric=hrv_ms")

@@ -15,14 +15,17 @@ Credentials are read from (highest priority first):
 from __future__ import annotations
 
 import argparse
+from email.utils import parsedate_to_datetime
 import json
 import os
 import sys
+import time
 import urllib.parse
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -78,8 +81,26 @@ def _config_search_paths() -> list[Path]:
     return out
 
 
+def _load_dotenv_fallback() -> None:
+    try:
+        from longevidade.env import load_project_dotenv
+        load_project_dotenv()
+        return
+    except ImportError:
+        pass
+    env_py = Path(__file__).resolve().parents[3] / "src" / "longevidade" / "env.py"
+    if env_py.is_file():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("longevidade_env_fallback", env_py)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.load_project_dotenv()
+
+
 def load_config() -> dict[str, Any]:
-    """Load config from JSON, with env vars overriding individual keys."""
+    """Load config from JSON/keyring, with env vars (.env) overriding individual keys."""
+    _load_dotenv_fallback()
     cfg: dict[str, Any] = {}
     import keyring
     stored = keyring.get_password("longevidade.integrations", "zepp_config")
@@ -97,6 +118,8 @@ def load_config() -> dict[str, Any]:
         v = os.environ.get(env, "").strip()
         if v:
             cfg[key] = v
+    if cfg.get("app_token") and cfg.get("user_id") and not str(cfg.get("host") or "").strip():
+        cfg["host"] = DEFAULT_HOST
     return cfg
 
 
@@ -175,9 +198,35 @@ class ZeppClient:
     def get_json(self, path: str, params: dict[str, Any]) -> Any:
         q = {"r": _r(), **params}
         url = f"{self.base}{path}"
-        r = self.session.get(url, params=q, timeout=self.timeout)
-        r.raise_for_status()
-        return r.json()
+        for attempt in range(3):
+            try:
+                response = self.session.get(url, params=q, timeout=self.timeout)
+                response.raise_for_status()
+                return response.json()
+            except requests.HTTPError as exc:
+                response = exc.response
+                status = response.status_code if response is not None else None
+                if status in (401, 403) or status not in (429, 500, 502, 503, 504) or attempt == 2:
+                    raise
+                retry_after = response.headers.get("Retry-After") if response is not None else None
+                delay = None
+                if retry_after:
+                    try:
+                        delay = max(0.0, float(retry_after))
+                    except ValueError:
+                        try:
+                            retry_at = parsedate_to_datetime(retry_after)
+                            if retry_at.tzinfo is None:
+                                retry_at = retry_at.replace(tzinfo=timezone.utc)
+                            delay = max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+                        except (TypeError, ValueError, OverflowError):
+                            delay = None
+                time.sleep(delay if delay is not None else min(2 ** attempt, 8))
+            except (requests.Timeout, requests.ConnectionError):
+                if attempt == 2:
+                    raise
+                time.sleep(min(2 ** attempt, 8))
+        raise RuntimeError("A chamada Zepp terminou sem resposta após as tentativas limitadas.")
 
     def sport_load(self, start_day: date, end_day: date) -> Any:
         return self.get_json(
@@ -259,6 +308,12 @@ class ZeppClient:
     ) -> Any:
         return self.sport_history(
             "run", start_track_id, stop_track_id, need_sub_data=need_sub_data
+        )
+
+    def sport_detail(self, track_id: str, sport: str = "run", source: str = "") -> Any:
+        return self.get_json(
+            f"/v1/sport/{sport}/detail.json",
+            {"userid": self.user_id, "trackid": track_id, "source": source},
         )
 
     def band_data(
@@ -386,7 +441,7 @@ class ZeppClient:
     def events(
         self,
         event_type: str,
-        sub_type: str,
+        sub_type: str | None,
         from_ms: int,
         to_ms: int,
         *,
@@ -394,17 +449,16 @@ class ZeppClient:
         reverse: bool = True,
     ) -> Any:
         """Generic /v2/users/me/events query (millisecond epochs)."""
-        return self.get_json(
-            "/v2/users/me/events",
-            {
-                "eventType": event_type,
-                "subType": sub_type,
-                "from": from_ms,
-                "to": to_ms,
-                "limit": limit,
-                "reverse": 1 if reverse else 0,
-            },
-        )
+        params: dict[str, Any] = {
+            "eventType": event_type,
+            "from": from_ms,
+            "to": to_ms,
+            "limit": limit,
+            "reverse": 1 if reverse else 0,
+        }
+        if sub_type:
+            params["subType"] = sub_type
+        return self.get_json("/v2/users/me/events", params)
 
 
 def _load_client() -> ZeppClient:
@@ -589,16 +643,32 @@ def cmd_vo2(args: argparse.Namespace) -> None:
 
 def cmd_heart_rate(args: argparse.Namespace) -> None:
     c = _load_client()
-    end = datetime.now(timezone.utc)
-    start = end - timedelta(days=args.days)
+    if getattr(args, "start", None) and getattr(args, "end", None):
+        tz = ZoneInfo(args.timezone or load_config().get("timezone") or "UTC")
+        start, end = datetime.fromisoformat(args.start), datetime.fromisoformat(args.end)
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=tz)
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=tz)
+    else:
+        end = datetime.now(timezone.utc)
+        start = end - timedelta(days=args.days)
     data = c.heart_rate(int(start.timestamp()), int(end.timestamp()))
     _emit_json(data, args)
 
 
 def cmd_weight(args: argparse.Namespace) -> None:
     c = _load_client()
-    end = datetime.now(timezone.utc)
-    start = end - timedelta(days=args.days)
+    if getattr(args, "start", None) and getattr(args, "end", None):
+        tz = ZoneInfo(args.timezone or load_config().get("timezone") or "UTC")
+        start, end = datetime.fromisoformat(args.start), datetime.fromisoformat(args.end)
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=tz)
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=tz)
+    else:
+        end = datetime.now(timezone.utc)
+        start = end - timedelta(days=args.days)
     data = c.weight_records(int(start.timestamp()), int(end.timestamp()))
     _emit_json(data, args)
 
@@ -607,7 +677,7 @@ def cmd_run_history(args: argparse.Namespace) -> None:
     c = _load_client()
     # Track IDs are epoch timestamps — use a wide window (0 → now) to capture
     # all workouts. The API paginates internally via startTrackId/stopTrackId.
-    stop_track_id = int(datetime.now(timezone.utc).timestamp())
+    stop_track_id = int(getattr(args, "stop_track_id", None) or datetime.now(timezone.utc).timestamp())
     start_track_id = 0
     if getattr(args, "start_track_id", None) is not None:
         start_track_id = int(args.start_track_id)
@@ -617,6 +687,11 @@ def cmd_run_history(args: argparse.Namespace) -> None:
     sport = getattr(args, "sport", "run") or "run"
     data = c.sport_history(sport, start_track_id, stop_track_id)
     _emit_json(data, args)
+
+
+def cmd_workout_detail(args: argparse.Namespace) -> None:
+    client = _load_client()
+    _emit_json(client.sport_detail(args.track_id, args.sport, args.source or ""), args)
 
 
 def cmd_band_data(args: argparse.Namespace) -> None:
@@ -655,6 +730,7 @@ USER_EVENT_PRESETS: dict[str, tuple[str, str | None]] = {
     "all-day-stress": ("all_day_stress", None),
     "pai": ("PaiHealthInfo", None),
     "spo2": ("blood_oxygen", "click"),
+    "spo2-all": ("blood_oxygen", None),
     "single-stress": ("single_stress", None),
     # subType seen in proxy captures for this stream:
     "health-data": ("health_data", "blood_pressure"),
@@ -669,7 +745,19 @@ USER_EVENT_DAY_PRESETS: dict[str, tuple[str, str]] = {
 
 def cmd_user_events(args: argparse.Namespace) -> None:
     c = _load_client()
-    from_ms, to_ms = _ms_window(args.days)
+    if getattr(args, "start", None) and getattr(args, "end", None):
+        tz = ZoneInfo(args.timezone or load_config().get("timezone") or "UTC")
+        start = datetime.fromisoformat(args.start)
+        end = datetime.fromisoformat(args.end)
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=tz)
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=tz)
+        if end < start:
+            sys.exit("--end must be equal to or later than --start")
+        from_ms, to_ms = int(start.timestamp() * 1000), int(end.timestamp() * 1000)
+    else:
+        from_ms, to_ms = _ms_window(args.days)
     et = args.type
     st: str | None = args.subtype
     if args.preset:
@@ -717,7 +805,7 @@ def cmd_second_hr(args: argparse.Namespace) -> None:
     _emit_json(data, args)
 
 
-_EVENT_PRESETS: dict[str, tuple[str, str]] = {
+_EVENT_PRESETS: dict[str, tuple[str, str | None]] = {
     "temperature": ("readiness", "watch_score"),
     "readiness": ("readiness", "watch_score"),
     "daily-health": ("DailyHealth", "summary"),
@@ -729,6 +817,8 @@ _EVENT_PRESETS: dict[str, tuple[str, str]] = {
     "blood-pressure": ("blood_pressure", "real_data"),
     "emotion": ("Emotion", "real_data"),
     "lactate-threshold": ("LactateThreshold", "summary"),
+    "charge-insight": ("Charge", "insight_data"),
+    "food": ("Food", None),
 }
 
 
@@ -748,7 +838,18 @@ def _emit_json(data: Any, args: argparse.Namespace) -> None:
 
 def cmd_events(args: argparse.Namespace) -> None:
     c = _load_client()
-    from_ms, to_ms = _ms_window(args.days)
+    if getattr(args, "start", None) and getattr(args, "end", None):
+        tz = ZoneInfo(args.timezone or load_config().get("timezone") or "UTC")
+        start, end = datetime.fromisoformat(args.start), datetime.fromisoformat(args.end)
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=tz)
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=tz)
+        if end < start:
+            sys.exit("--end must be equal to or later than --start")
+        from_ms, to_ms = int(start.timestamp() * 1000), int(end.timestamp() * 1000)
+    else:
+        from_ms, to_ms = _ms_window(args.days)
     data = c.events(args.type, args.subtype, from_ms, to_ms, limit=args.limit)
     _emit_json(data, args)
 
@@ -863,11 +964,17 @@ def main() -> None:
     sp = sub.add_parser("heart-rate", help="Heart rate samples")
     _add_days(sp)
     _add_json(sp)
+    sp.add_argument("--start", help="Optional local ISO start datetime")
+    sp.add_argument("--end", help="Optional local ISO end datetime")
+    sp.add_argument("--timezone", help="IANA zone for --start/--end")
     sp.set_defaults(func=cmd_heart_rate)
 
     sp = sub.add_parser("weight", help="Weight records")
     _add_days(sp)
     _add_json(sp)
+    sp.add_argument("--start", help="Optional local ISO start datetime")
+    sp.add_argument("--end", help="Optional local ISO end datetime")
+    sp.add_argument("--timezone", help="IANA zone for --start/--end")
     sp.set_defaults(func=cmd_weight)
 
     sp = sub.add_parser(
@@ -933,6 +1040,9 @@ def main() -> None:
         help="Shortcut for common eventType/subType pairs",
     )
     sp.add_argument("--limit", type=int, default=2000)
+    sp.add_argument("--start", help="Optional local ISO start datetime")
+    sp.add_argument("--end", help="Optional local ISO end datetime")
+    sp.add_argument("--timezone", help="IANA zone for --start/--end")
     sp.add_argument(
         "--reverse",
         action="store_true",
@@ -987,6 +1097,8 @@ def main() -> None:
         default=None,
         help="Start track ID (epoch timestamp in seconds) for incremental query",
     )
+    sp.add_argument("--stop-track-id", type=int, default=None,
+                    help="Stop track ID (epoch timestamp in seconds) for bounded history windows")
     sp.add_argument(
         "--days",
         type=int,
@@ -994,6 +1106,13 @@ def main() -> None:
         help="Number of days back from now to fetch workouts",
     )
     sp.set_defaults(func=cmd_run_history)
+
+    sp = sub.add_parser("workout-detail", help="Fetch detail series for one workout")
+    _add_json(sp)
+    sp.add_argument("--track-id", required=True)
+    sp.add_argument("--sport", default="run")
+    sp.add_argument("--source", default="")
+    sp.set_defaults(func=cmd_workout_detail)
 
     sp = sub.add_parser("summary", help="Brief text summary")
     _add_days(sp)
@@ -1028,12 +1147,15 @@ def main() -> None:
         help="convenience shortcut that fills --type/--subtype",
     )
     sp.add_argument("--limit", type=int, default=200)
+    sp.add_argument("--start", help="Optional local ISO start datetime")
+    sp.add_argument("--end", help="Optional local ISO end datetime")
+    sp.add_argument("--timezone", help="IANA zone for --start/--end")
 
     def _events_dispatch(a: argparse.Namespace) -> None:
         if a.preset:
             a.type, a.subtype = _EVENT_PRESETS[a.preset]
-        if not a.type or not a.subtype:
-            sys.exit("Provide --preset, or both --type and --subtype.")
+        elif not a.type:
+            sys.exit("Provide --preset, or --type (with optional --subtype).")
         cmd_events(a)
 
     sp.set_defaults(func=_events_dispatch)
@@ -1059,7 +1181,19 @@ def main() -> None:
         args.days = 14
     if args.cmd == "config" and not (args.show or args.path):
         args.show = True
-    args.func(args)
+    try:
+        args.func(args)
+    except requests.HTTPError as exc:
+        response = exc.response
+        status = response.status_code if response is not None else None
+        if status in (401, 403):
+            _emit_json({"error": "Zepp authentication failed", "error_code": status, "auth_error": True}, args)
+            raise SystemExit(1) from None
+        _emit_json({"error": "Zepp API request failed", "error_code": status}, args)
+        raise SystemExit(1) from None
+    except requests.RequestException:
+        _emit_json({"error": "Zepp network request failed"}, args)
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

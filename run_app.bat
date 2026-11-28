@@ -104,14 +104,14 @@ IF "%ALLOW_LAN%"=="1" (
     set "HOST=0.0.0.0"
     set "LONGEVIDADE_ALLOW_LAN=1"
     if not defined LONGEVIDADE_CORS_ORIGINS (
-        set "LONGEVIDADE_CORS_ORIGINS=http://127.0.0.1:8886,http://127.0.0.1:8887,http://localhost:8886,http://localhost:8887,http://192.168.100.250:8886,http://192.168.100.250:8887,http://whitexp.ddns.net:8887,https://whitexp.ddns.net:8887"
+        set "LONGEVIDADE_CORS_ORIGINS=http://127.0.0.1:8886,http://127.0.0.1:8887,http://localhost:8886,http://localhost:8887"
     )
     echo [INFO] Modo rede ativado: escutando em 0.0.0.0 [acesso externo e local liberado na porta 8887]...
 ) ELSE (
     set "HOST=127.0.0.1"
     set "LONGEVIDADE_ALLOW_LAN=0"
     if not defined LONGEVIDADE_CORS_ORIGINS (
-        set "LONGEVIDADE_CORS_ORIGINS=http://127.0.0.1:8886,http://127.0.0.1:8887,http://localhost:8886,http://localhost:8887,http://whitexp.ddns.net:8887,https://whitexp.ddns.net:8887"
+        set "LONGEVIDADE_CORS_ORIGINS=http://127.0.0.1:8886,http://127.0.0.1:8887,http://localhost:8886,http://localhost:8887"
     )
     echo [INFO] Modo local ativado: escutando apenas em 127.0.0.1:8887 [--local ativo]...
 )
@@ -129,6 +129,10 @@ IF "%DEV_MODE%"=="1" (
 echo [INFO] O navegador sera aberto automaticamente em %TARGET_URL% assim que o servidor estiver pronto...
 start /b "" "%PYTHON_EXE%" "%~dp0scripts\open_browser_when_ready.py" --url %TARGET_URL%
 
-"%PYTHON_EXE%" -m uvicorn backend.app.main:app --host %HOST% --port 8887 --no-proxy-headers --reload --reload-dir backend --reload-dir src
+IF "%DEV_MODE%"=="1" (
+    "%PYTHON_EXE%" -m uvicorn backend.app.main:app --host %HOST% --port 8887 --no-proxy-headers --reload --reload-dir backend --reload-dir src
+) ELSE (
+    "%PYTHON_EXE%" -m uvicorn backend.app.main:app --host %HOST% --port 8887 --no-proxy-headers
+)
 
 pause

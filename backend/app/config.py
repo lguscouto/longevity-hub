@@ -1,6 +1,10 @@
 from pathlib import Path
 import os
 
+from longevidade.env import load_project_dotenv
+
+load_project_dotenv()
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = BASE_DIR / "data"
 DEFAULT_DB_PATH = DATA_DIR / "longevity.sqlite3"

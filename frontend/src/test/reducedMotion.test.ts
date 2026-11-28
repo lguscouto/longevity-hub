@@ -18,6 +18,8 @@ describe('Reduced Motion Compliance (WCAG 2.3.3 / UX21-P2-04)', () => {
     expect(cssContent).toContain('.animate-pulse')
     expect(cssContent).toContain('.animate-bounce')
     expect(cssContent).toContain('.animate-ping')
+    expect(cssContent).toContain('.login-bg-orbit-cw')
+    expect(cssContent).toContain('.login-bg-pulse-sweep')
     expect(cssContent).toContain('animation: none !important;')
   })
 })

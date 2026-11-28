@@ -2,7 +2,7 @@ import React from 'react';
 import { Activity, CheckCircle2, Circle } from 'lucide-react';
 import { EmptyState } from '../ui';
 import { formatIsoDatePtBr } from '../../lib/formatters';
-import { Supplement, CHRONO_PERIODS, getPeriodForTiming } from './types';
+import { Supplement, CHRONO_PERIODS, getPeriodForTiming, getCategoryBadgeClasses } from './types';
 
 export interface RoutineTodayViewProps {
   selectedDate: string;
@@ -99,7 +99,6 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {items.map((supp) => {
                     const isTaken = takenIds.includes(supp.id);
-                    const isHormone = supp.category === 'Hormônio' || supp.category === 'Peptídeo';
 
                     return (
                       <button
@@ -134,11 +133,9 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                                 {supp.name}
                               </h5>
                               <span
-                                className={`text-xs uppercase font-extrabold px-1.5 py-0.5 rounded border ${
-                                  isHormone
-                                    ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                                    : 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/30'
-                                }`}
+                                className={`text-xs uppercase font-extrabold px-1.5 py-0.5 rounded border ${getCategoryBadgeClasses(
+                                  supp.category
+                                )}`}
                               >
                                 {supp.category || 'Suplemento'}
                               </span>

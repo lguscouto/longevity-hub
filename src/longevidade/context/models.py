@@ -148,19 +148,28 @@ class PersonalAssociation(BaseModel):
 
     id: str = Field(default_factory=lambda: str(uuid4()))
     target_metric: str        # 'hrv_ms', 'rhr_bpm', 'sleep_minutes', 'weight_kg'
+    target_metric_name: Optional[str] = None  # Nome amigável ('HRV (VFC)', 'FC de Repouso', etc.)
+    unit: Optional[str] = None                # Unidade da métrica ('ms', 'bpm', 'min', 'kg')
     factor: str               # 'alcohol', 'sleep_deficit', 'acute_training_load', etc.
     factor_name: str          # Nome amigável para exibição
     window_hours: int         # 12, 24, 36, 48, 72
     sample_size: int          # n de observações pareadas
+    unexposed_sample_size: Optional[int] = None  # n de dias sem exposição ao fator
     effect_size: Optional[float] = None       # Cohen's d
     mean_delta_pct: Optional[float] = None    # Variação média observada na métrica em %
+    mean_delta_abs: Optional[float] = None    # Diferença absoluta média na unidade da métrica
+    exposed_mean: Optional[float] = None      # Média ajustada nos dias com exposição ao fator
+    unexposed_mean: Optional[float] = None    # Média ajustada habitual (sem o fator)
     correlation: Optional[float] = None       # Pearson/Spearman se houver dose contínua
     shrinkage_factor: float = 0.0             # Regularização bayesiana (0.0 a 1.0)
     confidence: str = "low"                   # 'low', 'moderate', 'high'
+    impact_type: Optional[str] = None         # 'negative', 'positive', 'neutral'
+    impact_label: Optional[str] = None        # 'Exige Atenção / Desgaste', 'Impacto Favorável', etc.
     data_coverage_pct: Optional[float] = None # % de completude na janela
     user_feedback_balance: int = 0            # positivos - negativos
     headline: str                             # Síntese direta da evidência
     evidence_text: str                        # Frase explicativa completa
+    practical_takeaway: Optional[str] = None  # Interpretação prática em linguagem simples
     first_observation_at: Optional[str] = None
     last_observation_at: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)

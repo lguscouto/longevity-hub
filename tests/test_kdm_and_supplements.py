@@ -145,3 +145,91 @@ def test_analyze_supplements_endpoint(client, monkeypatch):
     data = res.json()
     assert data["status"] == "ok"
     assert "Análise simulada" in data["analysis"]
+
+
+def test_supplement_custom_catalog_persistence_and_deletion(client):
+    res_empty = client.get("/api/supplements/catalog")
+    assert res_empty.status_code == 200
+    assert res_empty.json() == []
+
+    add_payload = {
+        "name": "Peptídeo XYZ",
+        "dosage": "250mcg",
+        "category": "Peptídeo",
+        "frequency": "Diário",
+        "timing": "Manhã",
+        "notes": "Uso experimental",
+        "is_custom_item": True,
+        "save_to_catalog": True,
+    }
+    res_add = client.post("/api/supplements", json=add_payload)
+    assert res_add.status_code == 200
+    body = res_add.json()
+    assert body["catalog_item_id"] is not None
+
+    res_cat = client.get("/api/supplements/catalog")
+    assert res_cat.status_code == 200
+    catalog = res_cat.json()
+    assert len(catalog) == 1
+    assert catalog[0]["name"] == "Peptídeo XYZ"
+    assert catalog[0]["category"] == "Peptídeo"
+    assert catalog[0]["common_dosages"] == ["250mcg"]
+    assert catalog[0]["is_custom"] is True
+
+    # Upsert com variação de caixa/acento deve mesclar dosagens sem duplicar
+    res_upsert = client.post(
+        "/api/supplements/catalog",
+        json={
+            "name": "peptideo xyz",
+            "category": "Peptídeo",
+            "default_dosage": "500mcg",
+            "common_dosages": ["500mcg"],
+            "default_frequency": "2x por semana",
+            "default_timing": "Antes de Dormir",
+        },
+    )
+    assert res_upsert.status_code == 200
+    assert res_upsert.json()["id"] == body["catalog_item_id"]
+
+    catalog_after = client.get("/api/supplements/catalog").json()
+    assert len(catalog_after) == 1
+    assert catalog_after[0]["common_dosages"] == ["250mcg", "500mcg"]
+
+    # Excluir do catálogo não remove o item ativo da rotina
+    res_del = client.delete(f"/api/supplements/catalog/{body['catalog_item_id']}")
+    assert res_del.status_code == 200
+    assert client.get("/api/supplements/catalog").json() == []
+
+    active_supps = client.get("/api/supplements").json()
+    assert len(active_supps) == 1
+    assert active_supps[0]["name"] == "Peptídeo XYZ"
+
+
+def test_supplement_update_audits_category_and_frequency(client):
+    res_add = client.post(
+        "/api/supplements",
+        json={
+            "name": "Composto Teste",
+            "dosage": "10mg",
+            "category": "Suplemento",
+            "frequency": "Diário",
+            "timing": "Manhã",
+        },
+    )
+    assert res_add.status_code == 200
+    supp_id = res_add.json()["id"]
+
+    res_update = client.put(
+        "/api/supplements/update",
+        json={
+            "supplement_id": supp_id,
+            "category": "Peptídeo",
+            "frequency": "2x por semana",
+        },
+    )
+    assert res_update.status_code == 200
+
+    logs = client.get("/api/supplements/audit-logs").json()
+    actions = {log["action_type"] for log in logs}
+    assert "CATEGORIA_ALTERADA" in actions
+    assert "FREQUENCIA_ALTERADA" in actions

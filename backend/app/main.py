@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
-from pathlib import Path
-import os
 import logging
+import os
+from pathlib import Path
+import threading
 from typing import Tuple
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -50,30 +52,38 @@ DEFAULT_LOCAL_ALLOWED_ORIGINS: Tuple[str, ...] = (
     "http://localhost:8886",
     "http://127.0.0.1:8887",
     "http://localhost:8887",
-    "http://whitexp.ddns.net:8887",
-    "https://whitexp.ddns.net:8887",
-    "http://whitexp.ddns.net:8886",
-    "https://whitexp.ddns.net:8886",
-    "http://whitexp.ddns.net",
-    "https://whitexp.ddns.net",
 )
+
+
+def _public_origin_from_env() -> str | None:
+    raw = (os.environ.get("LONGEVIDADE_PUBLIC_URL") or "").strip()
+    if not raw:
+        return None
+    parsed = urlsplit(raw)
+    if parsed.scheme in ("http", "https") and parsed.netloc:
+        return f"{parsed.scheme}://{parsed.netloc}"
+    return None
 
 
 def _parse_cors_origins() -> Tuple[str, ...]:
     raw = os.environ.get("LONGEVIDADE_CORS_ORIGINS")
     if not raw:
-        return DEFAULT_LOCAL_ALLOWED_ORIGINS
+        base = list(DEFAULT_LOCAL_ALLOWED_ORIGINS)
+    else:
+        base = [
+            origin.strip()
+            for origin in raw.replace(";", ",").split(",")
+            if origin.strip()
+        ]
+        if not base:
+            base = list(DEFAULT_LOCAL_ALLOWED_ORIGINS)
+        if any(origin == "*" for origin in base):
+            raise ValueError("LONGEVIDADE_CORS_ORIGINS must not contain wildcard *")
 
-    values = tuple(
-        origin.strip()
-        for origin in raw.replace(";", ",").split(",")
-        if origin.strip()
-    )
-    if not values:
-        return DEFAULT_LOCAL_ALLOWED_ORIGINS
-    if any(origin == "*" for origin in values):
-        raise ValueError("LONGEVIDADE_CORS_ORIGINS must not contain wildcard *")
-    return values
+    public_origin = _public_origin_from_env()
+    if public_origin and public_origin not in base:
+        base.append(public_origin)
+    return tuple(base)
 
 
 LOCAL_ALLOWED_ORIGINS = _parse_cors_origins()
@@ -84,17 +94,14 @@ def _get_cors_origin_regex() -> str:
     if custom:
         return custom
     if os.environ.get("LONGEVIDADE_ALLOW_LAN") == "1":
-        return r"^https?://(localhost|127\.0\.0\.1|whitexp\.ddns\.net|192\.168\.\d+\.\d+)(:\d+)?$"
-    return r"^https?://(localhost|127\.0\.0\.1|whitexp\.ddns\.net)(:\d+)?$"
+        return r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$"
+    return r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
 
 
 LOCAL_ALLOWED_ORIGIN_REGEX = _get_cors_origin_regex()
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    db_path = get_db_path()
-    initialize_db(db_path)
+def _run_startup_reconcile(db_path: Path) -> None:
     try:
         from longevidade.context.service import get_timeline_service
         service = get_timeline_service(db_path)
@@ -102,6 +109,21 @@ async def lifespan(app: FastAPI):
         reconcile_with_backup(service, db_path)
     except Exception:
         logging.getLogger(__name__).warning('Reconciliação inicial não concluída; consulte o estado da linha do tempo.')
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db_path = get_db_path()
+    initialize_db(db_path)
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        _run_startup_reconcile(db_path)
+    else:
+        threading.Thread(
+            target=_run_startup_reconcile,
+            args=(db_path,),
+            name="longevidade-startup-reconcile",
+            daemon=True,
+        ).start()
     yield
 
 

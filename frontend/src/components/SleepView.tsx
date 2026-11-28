@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Moon, RefreshCw } from 'lucide-react';
+import { ZeppRecoveryPanel } from './ZeppRecoveryPanel';
 import { requestJson } from '../lib/api';
 import { Button } from './ui';
 import {
@@ -305,6 +306,7 @@ export const SleepView: React.FC = () => {
           />
         </>
       )}
+      <ZeppRecoveryPanel />
     </div>
   );
 };

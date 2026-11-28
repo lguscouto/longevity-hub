@@ -60,6 +60,8 @@ export const AuditHistoryView: React.FC<AuditHistoryViewProps> = ({ auditLogs })
               const isDel = log.action_type === 'REMOVIDO';
               const isDose = log.action_type === 'DOSE_ALTERADA';
               const isTiming = log.action_type === 'HORARIO_ALTERADO';
+              const isFrequency = log.action_type === 'FREQUENCIA_ALTERADA';
+              const isCategory = log.action_type === 'CATEGORIA_ALTERADA';
 
               return (
                 <div
@@ -76,7 +78,11 @@ export const AuditHistoryView: React.FC<AuditHistoryViewProps> = ({ auditLogs })
                             ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/30'
                             : isDose
                             ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                            : 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30'
+                            : isCategory
+                            ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300 border-violet-500/30'
+                            : isFrequency
+                            ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
+                            : 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/30'
                         }`}
                       >
                         {log.action_type}
@@ -110,6 +116,24 @@ export const AuditHistoryView: React.FC<AuditHistoryViewProps> = ({ auditLogs })
                         <span className="line-through text-slate-400">{log.old_value}</span>
                         <ArrowRight className="h-3.5 w-3.5 text-cyan-500" />
                         <strong className="text-cyan-600 dark:text-cyan-400 font-bold">{log.new_value}</strong>
+                      </div>
+                    )}
+
+                    {isFrequency && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-slate-500">Frequência alterada:</span>
+                        <span className="line-through text-slate-400">{log.old_value}</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-indigo-500" />
+                        <strong className="text-indigo-600 dark:text-indigo-400 font-bold">{log.new_value}</strong>
+                      </div>
+                    )}
+
+                    {isCategory && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-slate-500">Categoria alterada:</span>
+                        <span className="line-through text-slate-400">{log.old_value}</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-violet-500" />
+                        <strong className="text-violet-600 dark:text-violet-400 font-bold">{log.new_value}</strong>
                       </div>
                     )}
 

@@ -38,7 +38,7 @@ longevity.sqlite3 PhenoAge, CGM,   Zepp, Google Health, Hevy,
 - **Domínio:** `src/longevidade/`; contém esquema/repositório SQLite, algoritmos determinísticos (Daily Guidance, Energy Bank, PhenoAge, KDM, N-of-1, CGM), importadores, relatórios e cliente de IA.
 - **Banco:** `data/longevity.sqlite3` (ignorado pelo Git).
 
-Para o detalhamento completo, comece por [docs/overview.md](docs/overview.md), [docs/architecture.md](docs/architecture.md) e [docs/api-reference.md](docs/api-reference.md).
+Para o detalhamento completo, comece por [AGENTS.md](AGENTS.md), [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/API.md](docs/API.md).
 
 Para procedimentos atuais de backup, retenção, inicialização e limitações de proveniência, consulte [Operação, backup e fontes](docs/operacao-backup-e-fontes.md). A análise inicial de 08/11/2026 descreve um estado histórico e continua sendo leitura obrigatória; confirme os comportamentos no código vigente.
 
@@ -81,6 +81,7 @@ Veja comandos e regras de teste em [docs/development-and-validation.md](docs/dev
 | Orientação & Bateria | Motores determinísticos Daily Guidance e Energy Bank com travas de segurança fail-closed e controle de cobertura. |
 | Perfil | Perfil, data de nascimento, altura, meta de peso, IMC, conexão Google e histórico completo de pipelines na parte inferior. |
 | Métricas | Consulta e upsert de métricas diárias; sincronização Zepp + arquivos Google Health. |
+| Zepp | Fluxos, métricas diárias com qualidade/proveniência, séries, alimentação, sono e detalhes esportivos; operação descrita em [docs/integracao-zepp-implementacao.md](docs/integracao-zepp-implementacao.md). |
 | Exames | Inclusão em lote de biomarcadores, catálogo de alvos ótimos de longevidade, histórico por data e exclusão por painel. |
 | PhenoAge | Cálculo e persistência de Morgan Levine PhenoAge (2018) usando 9 marcadores de exames sanguíneos. |
 | KDM | Cálculo e persistência de Idade Biológica Klemera-Doubal (KDM Age). |
@@ -98,7 +99,7 @@ Veja comandos e regras de teste em [docs/development-and-validation.md](docs/dev
 - As chaves de IA e os dados clínicos são dados sensíveis. Chaves são salvas preferencialmente no Windows Credential Vault.
 - O sistema é de apoio à organização e discussão com profissionais; não substitui avaliação médica.
 
-A modelagem de dados e os pontos de segurança estão em [docs/data-model-and-security.md](docs/data-model-and-security.md).
+A modelagem de dados e os pontos de segurança estão em [docs/DATABASE.md](docs/DATABASE.md) e [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Estado de qualidade e isolamento de testes
 
@@ -109,13 +110,20 @@ Leia [docs/known-limitations.md](docs/known-limitations.md) antes de considerar 
 
 ## Documentação disponível
 
-- [Arquitetura e fluxos](docs/architecture.md)
-- [Referência de API](docs/api-reference.md)
-- [Modelo de dados, segurança e privacidade](docs/data-model-and-security.md)
+- [Regras para agentes e manutenção (AGENTS)](AGENTS.md)
+- [Visão de produto e escopo (PRD)](docs/PRD.md)
+- [Design System](docs/DESIGN_SYSTEM.md)
+- [Arquitetura e fluxos](docs/ARCHITECTURE.md)
+- [Banco de dados e migrações](docs/DATABASE.md)
+- [Referência de API](docs/API.md)
+- [Segurança e privacidade](docs/SECURITY.md)
+- [Padrão de código e testes](docs/CODE_STYLE.md)
+- [Visão geral complementar](docs/overview.md)
+- [Integração Zepp: implementação e operação](docs/integracao-zepp-implementacao.md)
 - [Desenvolvimento, execução e validação](docs/development-and-validation.md)
 - [Plano atual por fases](docs/plano-implementacao-fases.md)
 - [Validação atual e limitações A01–A19](docs/validacao-final-fase-7.md)
-- [Limitações e divergências verificadas](docs/known-limitations.md)
+- [Limitações históricas (registro de 29/07/2026)](docs/known-limitations.md)
 - [Baselines e comparação visual](docs/screenshots/README.md)
 - [SDD do módulo de IA existente](docs/sdd.md)
 - [Auditoria médica/mercado existente](docs/medical_e2e_audit.md)

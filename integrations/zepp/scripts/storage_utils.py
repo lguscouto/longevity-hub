@@ -14,7 +14,9 @@ def is_valid_payload(payload: Any) -> bool:
     """Valida se o payload recebido é um dicionário e não contém erro."""
     if not isinstance(payload, dict):
         return False
-    if "error" in payload or payload.get("returncode", 0) != 0:
+    if payload.get("error") not in (None, False, ""):
+        return False
+    if payload.get("returncode", 0) not in (None, 0, "0"):
         return False
     return True
 
@@ -88,11 +90,11 @@ def merge_health_payload(existing: Dict[str, Any], new_data: Dict[str, Any]) -> 
         seen = {}
         for item in existing["items"]:
             if isinstance(item, dict):
-                key = str(item.get("timestamp") or item.get("generatedTime") or item.get("createTime") or item.get("date_time") or item.get("id") or str(item))
+                key = str(item.get("trackid") or item.get("timestamp") or item.get("generatedTime") or item.get("createTime") or item.get("date_time") or item.get("id") or str(item))
                 seen[key] = item
         for item in new_data["items"]:
             if isinstance(item, dict):
-                key = str(item.get("timestamp") or item.get("generatedTime") or item.get("createTime") or item.get("date_time") or item.get("id") or str(item))
+                key = str(item.get("trackid") or item.get("timestamp") or item.get("generatedTime") or item.get("createTime") or item.get("date_time") or item.get("id") or str(item))
                 seen[key] = item
         merged["items"] = list(seen.values())
 

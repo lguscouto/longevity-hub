@@ -43,7 +43,32 @@ const mockSupplements = [
     timing: 'Antes de Dormir',
     start_date: '2026-01-15',
     notes: '30min antes de deitar'
+  },
+  {
+    id: 5,
+    name: 'BPC-157',
+    dosage: '250mcg',
+    category: 'Peptídeo',
+    frequency: 'Diário',
+    timing: 'Manhã',
+    start_date: '2026-02-10',
+    notes: 'Uso em ciclo experimental'
   }
+];
+
+const mockCustomCatalog = [
+  {
+    id: 91,
+    name: 'Cistanche Salva',
+    category: 'Suplemento',
+    subcategory: 'Personalizado',
+    default_dosage: '200mg',
+    common_dosages: ['200mg', '400mg'],
+    default_frequency: 'Diário',
+    default_timing: 'Manhã',
+    default_notes: 'Extrato padronizado',
+    is_custom: true,
+  },
 ];
 
 const mockTakenIds = [1];
@@ -96,6 +121,30 @@ describe('SupplementsView (UX-P1-19)', () => {
           ok: true,
           status: 200,
           text: async () => JSON.stringify(mockSupplements)
+        };
+      }
+
+      if (url === '/api/supplements' && init?.method === 'POST') {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({ status: 'ok', id: 99, catalog_item_id: null })
+        };
+      }
+
+      if (url === '/api/supplements/update' && (init?.method === 'PUT' || init?.method === 'POST')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({ status: 'ok' })
+        };
+      }
+
+      if (url === '/api/supplements/catalog' && (!init || init.method === 'GET')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify(mockCustomCatalog)
         };
       }
 
@@ -216,17 +265,30 @@ describe('SupplementsView (UX-P1-19)', () => {
       expect(screen.getByPlaceholderText(/buscar suplemento ou composto/i)).toBeInTheDocument();
     });
 
-    // All compounds visible
+    // All compounds visible (3 Suplementos, 1 Hormônio, 1 Peptídeo)
     expect(screen.getByText('Metformina')).toBeInTheDocument();
     expect(screen.getByText('Cipionato de Testosterona')).toBeInTheDocument();
+    expect(screen.getByText('BPC-157')).toBeInTheDocument();
 
-    // Filter by Hormônio
-    fireEvent.click(screen.getByRole('button', { name: /hormônios e peptídeos/i }));
+    // Filter by Hormônios (counter matches rendered cards: 1)
+    fireEvent.click(screen.getByRole('button', { name: /hormônios \(1\)/i }));
     expect(screen.queryByText('Metformina')).not.toBeInTheDocument();
+    expect(screen.queryByText('BPC-157')).not.toBeInTheDocument();
     expect(screen.getByText('Cipionato de Testosterona')).toBeInTheDocument();
 
+    // Filter by Peptídeos (counter matches rendered cards: 1)
+    fireEvent.click(screen.getByRole('button', { name: /peptídeos \(1\)/i }));
+    expect(screen.getByText('BPC-157')).toBeInTheDocument();
+    expect(screen.queryByText('Cipionato de Testosterona')).not.toBeInTheDocument();
+    expect(screen.queryByText('Metformina')).not.toBeInTheDocument();
+
+    // Filter by Suplementos (counter matches rendered cards: 3)
+    fireEvent.click(screen.getByRole('button', { name: /suplementos \(3\)/i }));
+    expect(screen.getByText('Metformina')).toBeInTheDocument();
+    expect(screen.queryByText('BPC-157')).not.toBeInTheDocument();
+
     // Filter by search
-    fireEvent.click(screen.getByRole('button', { name: /todos/i }));
+    fireEvent.click(screen.getByRole('button', { name: /todos \(5\)/i }));
     const searchInput = screen.getByPlaceholderText(/buscar suplemento ou composto/i);
     fireEvent.change(searchInput, { target: { value: 'Creatina' } });
 
@@ -323,6 +385,146 @@ describe('SupplementsView (UX-P1-19)', () => {
     await waitFor(() => {
       expect(screen.getByText('Parecer Farmacológico')).toBeInTheDocument();
       expect(screen.getByText(/Sinergia positiva entre Creatina e Magnésio/i)).toBeInTheDocument();
+    });
+  });
+
+  it('searches curated catalog by alias, auto-fills fields, clicks dosage chip, and saves item', async () => {
+    render(<SupplementsView selectedDate="2026-10-02" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^adicionar item$/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^adicionar item$/i }));
+
+    const combobox = await screen.findByRole('combobox', { name: /nome do composto ou item/i });
+    fireEvent.focus(combobox);
+    fireEvent.change(combobox, { target: { value: 'mounjaro' } });
+
+    const option = await screen.findByRole('option', { name: /Tirzepatida/i });
+    fireEvent.click(option);
+
+    expect((screen.getByRole('textbox', { name: /dosagem/i }) as HTMLInputElement).value).toBe('2.5mg');
+    expect((screen.getByLabelText(/^categoria/i) as HTMLSelectElement).value).toBe('Peptídeo');
+    expect((screen.getByLabelText(/^frequência/i) as HTMLSelectElement).value).toBe('Semanal');
+
+    fireEvent.click(screen.getByRole('button', { name: '5mg' }));
+    expect((screen.getByRole('textbox', { name: /dosagem/i }) as HTMLInputElement).value).toBe('5mg');
+
+    fireEvent.click(screen.getByRole('button', { name: /^salvar$/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/supplements',
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.stringContaining('"name":"Tirzepatida"'),
+        })
+      );
+    });
+
+    const postCall = mockFetch.mock.calls.find(
+      ([u, opts]) => u === '/api/supplements' && opts?.method === 'POST'
+    );
+    const sentPayload = JSON.parse(postCall![1].body as string);
+    expect(sentPayload).toMatchObject({
+      name: 'Tirzepatida',
+      dosage: '5mg',
+      category: 'Peptídeo',
+      frequency: 'Semanal',
+      is_custom_item: false,
+    });
+  });
+
+  it('allows adding a custom compound not in the list with save_to_catalog', async () => {
+    render(<SupplementsView selectedDate="2026-10-02" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^adicionar item$/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^adicionar item$/i }));
+
+    const combobox = await screen.findByRole('combobox', { name: /nome do composto ou item/i });
+    fireEvent.focus(combobox);
+    fireEvent.change(combobox, { target: { value: 'Fisetina Lipossomal' } });
+
+    const createOption = await screen.findByRole('option', {
+      name: /Usar novo item personalizado: “Fisetina Lipossomal”/i,
+    });
+    fireEvent.click(createOption);
+
+    const saveCatalogCheckbox = screen.getByRole('checkbox', {
+      name: /Salvar este item personalizado na minha lista/i,
+    }) as HTMLInputElement;
+    expect(saveCatalogCheckbox.checked).toBe(true);
+
+    fireEvent.change(screen.getByLabelText(/dosagem/i), { target: { value: '100mg' } });
+    fireEvent.click(screen.getByRole('button', { name: /^salvar$/i }));
+
+    await waitFor(() => {
+      const postCall = mockFetch.mock.calls.find(
+        ([u, opts]) => u === '/api/supplements' && opts?.method === 'POST'
+      );
+      expect(postCall).toBeDefined();
+      const sentPayload = JSON.parse(postCall![1].body as string);
+      expect(sentPayload).toMatchObject({
+        name: 'Fisetina Lipossomal',
+        dosage: '100mg',
+        is_custom_item: true,
+        save_to_catalog: true,
+      });
+    });
+  });
+
+  it('surfaces saved custom catalog items returned by /api/supplements/catalog', async () => {
+    render(<SupplementsView selectedDate="2026-10-02" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^adicionar item$/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^adicionar item$/i }));
+
+    const combobox = await screen.findByRole('combobox', { name: /nome do composto ou item/i });
+    fireEvent.focus(combobox);
+    fireEvent.change(combobox, { target: { value: 'Cistanche' } });
+
+    const customOption = await screen.findByRole('option', { name: /Cistanche Salva/i });
+    expect(customOption).toHaveTextContent('Personalizado');
+    fireEvent.click(customOption);
+
+    expect((screen.getByRole('textbox', { name: /dosagem/i }) as HTMLInputElement).value).toBe('200mg');
+  });
+
+  it('allows updating category and frequency in Editar modal', async () => {
+    render(<SupplementsView selectedDate="2026-10-02" />);
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: /minha rotina/i }));
+    });
+
+    const editButtons = await screen.findAllByRole('button', { name: /^editar$/i });
+    fireEvent.click(editButtons[0]);
+
+    const categorySelect = await screen.findByLabelText(/^categoria$/i);
+    const frequencySelect = screen.getByLabelText(/^frequência$/i);
+    fireEvent.change(categorySelect, { target: { value: 'Peptídeo' } });
+    fireEvent.change(frequencySelect, { target: { value: '2x por semana' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /salvar alterações/i }));
+
+    await waitFor(() => {
+      const putCall = mockFetch.mock.calls.find(
+        ([u, opts]) => u === '/api/supplements/update' && opts?.method === 'PUT'
+      );
+      expect(putCall).toBeDefined();
+      const sentPayload = JSON.parse(putCall![1].body as string);
+      expect(sentPayload).toMatchObject({
+        supplement_id: 1,
+        category: 'Peptídeo',
+        frequency: '2x por semana',
+      });
     });
   });
 });

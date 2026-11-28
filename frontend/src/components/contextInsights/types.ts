@@ -23,19 +23,28 @@ export interface FactorAttribution {
 export interface PersonalAssociation {
   id: string
   target_metric: string
+  target_metric_name?: string | null
+  unit?: string | null
   factor: string
   factor_name: string
   window_hours: number
   sample_size: number
+  unexposed_sample_size?: number | null
   effect_size?: number | null
   mean_delta_pct?: number | null
+  mean_delta_abs?: number | null
+  exposed_mean?: number | null
+  unexposed_mean?: number | null
   correlation?: number | null
   shrinkage_factor: number
   confidence: 'low' | 'moderate' | 'high'
+  impact_type?: 'negative' | 'positive' | 'neutral' | string | null
+  impact_label?: string | null
   data_coverage_pct?: number | null
   user_feedback_balance: number
   headline: string
   evidence_text: string
+  practical_takeaway?: string | null
   first_observation_at?: string | null
   last_observation_at?: string | null
   metadata?: Record<string, any>

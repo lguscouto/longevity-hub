@@ -1,6 +1,8 @@
 # Limitações históricas e divergências verificadas
 
-> **Registro histórico de 29/07/2026.** Vários itens abaixo foram corrigidos ou reavaliados desde então. Para o estado atual, consulte a [validação A01–A19 e o aditivo das fases 5 e 8](validacao-final-fase-7.md).
+> **Registro histórico de 29/07/2026.** Os itens abaixo refletem o estado antigo (`v0.6.0`), quando ainda não havia autenticação HTTP nem `PRAGMA foreign_keys = ON` no repositório.
+>
+> Para o estado vigente (`v2.5.0`), consulte: [PRD.md](PRD.md), [DATABASE.md](DATABASE.md), [API.md](API.md), [SECURITY.md](SECURITY.md) e [validacao-final-fase-7.md](validacao-final-fase-7.md).
 
 O plano vigente e seu andamento estão em [plano-implementacao-fases.md](plano-implementacao-fases.md).
 

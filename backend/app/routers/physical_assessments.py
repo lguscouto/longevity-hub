@@ -270,6 +270,56 @@ def get_athlete_profile() -> Dict[str, Any]:
     }
 
 
+@router.get("/scientific-report", response_model=Dict[str, Any])
+def get_scientific_report(
+    ids: Optional[str] = Query(None, description="IDs das avaliações separados por vírgula"),
+    count: int = Query(3, ge=2, le=4),
+) -> Dict[str, Any]:
+    """Retorna análise técnica, cálculos científicos e agrupamento por pose para trípticos."""
+    service = _service()
+    parsed_ids = [item.strip() for item in ids.split(",") if item.strip()] if ids else None
+    try:
+        report = service.generate_scientific_report(assessment_ids=parsed_ids, count=count)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+    for pt in report.get("assessments", []):
+        aid = pt["id"]
+        for p in pt.get("photos", []):
+            p["content_url"] = f"/api/physical-assessments/{aid}/photos/{p['id']}/content"
+
+    for pose_item in report.get("pose_triptychs", []):
+        for slot in pose_item.get("slots", []):
+            p = slot.get("photo")
+            if p:
+                p["content_url"] = f"/api/physical-assessments/{slot['assessment_id']}/photos/{p['id']}/content"
+
+    return report
+
+
+@router.get("/triptych")
+def download_pose_triptych(
+    ids: str = Query(..., description="IDs das avaliações separados por vírgula"),
+    angle: str = Query("front"),
+    body_state: str = Query("relaxed"),
+) -> Response:
+    """Gera e retorna painel comparativo lado a lado (tríptico) em JPEG de alta resolução."""
+    service = _service()
+    parsed_ids = [item.strip() for item in ids.split(",") if item.strip()]
+    try:
+        jpeg_bytes, filename = service.render_pose_triptych_jpeg(
+            assessment_ids=parsed_ids, angle=angle, body_state=body_state
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+    return Response(
+        content=jpeg_bytes,
+        media_type="image/jpeg",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.get("/{assessment_id}", response_model=Dict[str, Any])
 def get_physical_assessment(assessment_id: str) -> Dict[str, Any]:
     service = _service()

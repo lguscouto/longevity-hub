@@ -2,43 +2,46 @@
 
 Todas as alterações notáveis deste projeto serão documentadas neste arquivo.
 
-## [2.5.0] - 2026-11-07
+## [2.5.0] - 2026-11-28
 
-### Adicionado (Fases 1 a 5 — Especificação Marcadores Biológicos)
-- **Motor Determinístico de Biomarcadores Derivados (`src/longevidade/metrics/engine.py`)**:
-  - Avaliação de todas as métricas clínicas derivadas cobrindo 7 categorias (§12): Idade Biológica, Glicemia/Insulina, Inflamação/Imunidade/Nutrição, Fígado/Esteatose, Cardiovascular/Lipídico/Renal, Adiposidade/Composição Corporal e Séries Históricas Diretas.
-  - Modelos implementados: Levine PhenoAge (2018 Gompertz), Light BioAge (Hao et al., 2025: NHANES, UKB, CHARLS), GOLD BioAge (Hao et al., 2025: NHANES, UKB), HOMA-IR, QUICKI, McAuley, TyG, TyG-BMI, TyG-WC, TyG-WHtR, METS-IR, SPISE, eAG, NLR, PLR, MLR, SII, SIRI, PIV, CAR, CALLY, HALP, CONUT, PNI, FLI, HSI, FIB-4 (com limitação de idade < 18 anos), APRI, AST/ALT, AIP, Non-HDL, Castelli I e II, TG/HDL, CKD-EPI 2021 eGFR, BMI, WHtR, BRI, WWI, RFM, VAI, LAP, CMI.
-  - Bloqueio explícito com status `blocked_reference` para modelos pendentes de calibração ou pacotes oficiais auditados (PREVENT CVD/Age, PhenoAge/KDM Acceleration residual, KDM Biological Age V2).
-  - Bloqueio explícito contra imputação silenciosa: métricas com insumos ausentes retornam `status: "missing_inputs"` e lista de insumos faltantes.
-
-- **Catálogo Unificado de Métricas Derivadas (`src/longevidade/metrics/derived_catalog.py`)**:
-  - Especificação contratual de 67 métricas com `display_name`, categoria, subcategoria, versão do algoritmo, chaves de insumo canônicas, unidade, nível de evidência (P0-P4), links DOI/URL oficiais e limitações clínicas.
-
-- **Normalização, Conversão de Unidades e Derivações Controladas (`src/longevidade/metrics/unit_conversion.py`)**:
-  - Conversão determinística de unidades laboratoriais (mmol/L para mg/dL para glicose, colesterol e triglicerídeos; µmol/L para mg/dL para creatinina; g/L para g/dL para albumina e hemoglobina; mg/dL para mg/L para PCR-us; contagens celulares absolutas para 10³/µL; altura em metros para cm).
-  - Derivação controlada com rastreabilidade completa:
-    - BUN (mg/dL) ≈ Ureia (mg/dL) / 2.14.
-    - Linfócitos absolutos (10³/µL) = Leucócitos (10³/µL) × Linfócitos (%) / 100.
-    - Linfócitos (%) = Linfócitos absolutos / Leucócitos × 100.
-  - Suporte a valores censurados (`<`, `<=`, `>`, `>=`) sem perda de precisão ou descarte silencioso (`parse_numeric_or_censored`).
-
-- **Banco de Dados SQLite — Migration 19 (`src/longevidade/db/migrations.py` e `src/longevidade/db/repository.py`)**:
-  - Nova tabela `derived_metric_records` com chave única composta (`metric_id`, `measured_at`, `cohort_variant`) e índice em `measured_at`.
-  - Novos campos de contexto clínico em `user_profile`: `diabetes`, `hypertension`, `current_smoker`, `antihypertensive_treatment`, `lipid_lowering_treatment`, `prior_cvd`.
-  - Armazenamento de `raw_value` e `raw_unit` na tabela `lab_results`.
-
-- **API REST FastAPI (`backend/app/routers/biomarkers.py`)**:
-  - `GET /api/biomarkers/catalog`: catálogo completo e metadados agrupados nas 7 categorias oficiais.
-  - `GET /api/biomarkers/derived`: cálculo, pareamento temporal (antropometria em janela de ±7 dias), retorno por categorias e séries históricas diretas de biomarcadores.
-  - `POST /api/biomarkers/evaluate`: endpoint síncrono para avaliação rápida e sem persistência de insumos arbitrários.
-
-- **Frontend React/TypeScript**:
-  - `frontend/src/components/labs/labMarkers.ts`: catálogo enriquecido com BUN separado de Ureia, novos alvos e referências para contagens absolutas de neutrófilos, linfócitos, monócitos e hematócrito, além de dezenas de aliases de exames.
-  - `frontend/src/components/labs/DerivedBiomarkersPanel.tsx`: painel modular responsivo com seletores de data e coorte (NHANES/UKB/CHARLS), exibição dos 7 módulos clínicos da §12, badges de status, limitações e referências oficiais com link.
-  - `frontend/src/components/labs/CardiovascularRatios.tsx`: isolamento temporal restrito à data mais recente para evitar misturar laudos laboratoriais de datas distintas.
-  - `frontend/src/App.tsx`: eliminação de fallback estático `40` para idade cronológica em novos cadastros e integrações.
+### Adicionado
+- **Sessões persistentes e Gestão do Portal do Personal (`Migration 27` / `auth_sessions`)**:
+  - Sessões do proprietário (`longevidade_owner`) e do Personal Trainer (`longevidade_trainer` / bearer token) persistidas em SQLite via hash `SHA-256` (`token_hash`), sobrevivendo a reinícios do servidor e com revogação imediata em logout, desativação, exclusão e troca/redefinição de senha.
+  - Portal isolado do Personal Trainer (`#personal`, `PersonalTrainerView.tsx`) com leitura restrita a exames laboratoriais, avaliações físicas, fotos e downloads ZIP.
+  - Endpoints administrativos em `/api/personal/accounts` (`GET`, `POST`, `PATCH`, `DELETE`, `POST /reset-password`), sub-aba **Perfil → Acessos** (`ProfileAccessSection.tsx`) e CLI local (`backend/app/personal_access.py`).
+- **Motor Determinístico de Biomarcadores Derivados e Catálogo (`Migration 19`)**:
+  - Avaliação determinística em `src/longevidade/metrics/engine.py` cobrindo 7 categorias clínicas e catálogo unificado de 67 métricas em `src/longevidade/metrics/derived_catalog.py` (Levine PhenoAge 2018 Gompertz, Light/GOLD BioAge, HOMA-IR, QUICKI, McAuley, TyG/METS-IR/SPISE, NLR/PLR/MLR/SII/SIRI/PIV/CAR/CALLY/HALP/CONUT/PNI, FLI/HSI/FIB-4/APRI, AIP/Non-HDL/Castelli/CKD-EPI 2021 eGFR, BMI/WHtR/BRI/WWI/RFM/VAI/LAP/CMI).
+  - Bloqueio explícito contra imputação silenciosa (`missing_inputs`, `blocked_reference`) e normalização/conversão determinística de unidades (`unit_conversion.py`) com suporte a valores censurados e preservação de `raw_value`/`raw_unit`.
+  - API REST (`backend/app/routers/biomarkers.py`) e painel dedicado (`DerivedBiomarkersPanel.tsx`, separado da listagem de exames em `BiomarkersView`).
+- **Integração Google Health API v4 e Proveniência**:
+  - Cliente, registry de DataTypes, filtros AIP-160, janelamento automático de `dailyRollUp` em até 90 dias, parsers de `DataPoint`, deduplicação diária e estado incremental em `src/longevidade/integrations/google_health/`.
+  - Tratamento explícito de consentimento parcial, zero consent (`MISSING_PERMISSIONS`), vínculo de conta (`ACCOUNT_NOT_LINKED`), `redirect_uri` dinâmico, webhooks em lote (1–99 notificações) com assinatura ECDSA P-256 e verificação IAM de subscribers.
+  - Exibição de proveniência real por métrica nos cards (`daily_metric_quality` / `SourceTag`) e tratamento de sono sem relógio como não registrado (`isValidSleepRecord`).
+- **Integração Zepp / Amazfit Avançada (`Migrations 21–24`, `26`)**:
+  - Séries granulares (`health_data_points`), eventos estruturados (`zepp_events`), estado incremental por fluxo (`zepp_sync_state`) e log de reconciliação (`zepp_reconciliation_log`).
+  - Aba dedicada de passos diários e horários (`DailyStepsView.tsx`, `/api/steps/analytics`), sono avançado (latência, eficiência, tempo na cama, cochilos, `ZeppRecoveryPanel.tsx`), VO₂ Max separado por modalidade (`run`/`walking`) e decodificador avançado de treinos (`zepp_workout_decoder.py`, zonas de FC, séries de musculação em `WorkoutSessionCard.tsx`).
+  - Utilitários offline com lock compartilhado e backup prévio (`scripts/reprocess_zepp_snapshots.py`, `scripts/reconcile_zepp_history.py`).
+- **Laudos Laboratoriais, Avaliações Físicas, Suplementos, Dashboards e Relatórios**:
+  - Fluxo auditado de importação de laudos PDF/imagem (`preview → validate-preview → confirm`) com `pypdfium2` + OCR Tesseract opcional (`lab_preview_worker.py`), comparação entre coletas (`LabCompareModal`) e linha do tempo clínica (`ClinicalHistory`).
+  - Avaliações físicas com comparador lado a lado/slider e aba de Relatório Científico (`AssessmentScientificReport.tsx`), além de melhorias em insights contextuais (`PersonalAssociationsCard.tsx`).
+  - Catálogo curado e customizável de suplementos, hormônios e peptídeos (`Migration 25`, `CompoundCombobox.tsx`, `catalogData.ts`) e dashboards personalizáveis (`DashboardEditor` / `CustomDashboard`).
+  - **Doctor Briefing 2.0** (Markdown e PDF em memória com seleção de exames, eventos e perguntas) e exportação portátil ZIP (`measurements-export`).
+- **Operação, Segurança e Qualidade Contínua**:
+  - Suporte 12-Factor a `.env` na raiz (`src/longevidade/env.py` + `.env.example`), lock compartilhado entre processos (`src/longevidade/sync_lock.py`) e backup/restauração atômica verificada (`src/longevidade/backup.py`).
+  - Pipeline de qualidade contínua com `ruff`, `eslint`, `tsc --noEmit`, `audit-design-system` e Playwright (matriz de viewports e regressão visual `win32`/`linux`) em `.github/workflows/ci.yml`.
+  - Documentação canônica consolidada em `docs/` (`PRD.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `SECURITY.md`, `CODE_STYLE.md`).
 
 ### Modificado
-- **Equação PhenoAge (`src/longevidade/algorithms/phenoage.py`)**:
-  - Substituição da aproximação linear anterior pela equação clínica Gompertz oficial de Morgan Levine (Levine et al., 2018 / BioAge), calculando o risco de mortalidade acumulada em 10 anos (`1 - exp(...)`) e a idade biológica calibrada.
-  - Rejeição estrita de valores `<= 0` com motivo `invalid_biomarker_domain` sem truncamento forçado.
+- **Redesign UI/UX e Design System**: navegação móvel compacta com barra inferior, fontes variáveis locais (`Plus Jakarta Sans` e `JetBrains Mono`), `tabular-nums`, unificação de superfícies `dark`/`light`, semântica clínica padronizada, datas pt-BR e migração dos primitivos e Portal do Personal para tokens canônicos.
+- **Hardening de acesso e criptografia**:
+  - Usuário do proprietário parametrizado por `LONGEVIDADE_OWNER_USERNAME` (padrão `owner`), remoção do seed automático `willian:1234` e eliminação de domínio/IP pessoais hardcoded.
+  - Hashing de senhas do Personal elevado de `100_000` para `600_000` iterações `PBKDF2-HMAC-SHA256` com upgrade transparente no login de contas legadas.
+  - Geração do link compartilhável `#personal` via `LONGEVIDADE_PUBLIC_URL` sem downgrade `https: -> http:`, mantendo PIN local de 4 dígitos estritamente limitado a HTTP direto em loopback (`127.0.0.1` / `localhost`).
+- **Equação PhenoAge e escala Zepp Training Effect**:
+  - Substituição da aproximação linear anterior do PhenoAge pela equação Gompertz oficial (Levine et al., 2018) com rejeição de domínio inválido (`<= 0`).
+  - Correção da escala `10x` de `te` (Training Effect aeróbico) e inclusão de `anaerobic_te` na ingestão Zepp.
+- **Versão unificada atualizada para `2.5.0`** em `src/longevidade/version.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, interface (`App.tsx`, `OwnerAccess.tsx`) e documentação canônica.
+
+### Removido
+- Removido o componente morto `PersonalTrainerUnlockModal.tsx` (PIN padrão client-side em `localStorage`).
+- Removidos documentos legados substituídos pela documentação canônica (`docs/api-reference.md`, `docs/architecture.md`, `docs/data-model-and-security.md`, `AGENTS.ms`).
