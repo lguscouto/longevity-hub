@@ -1,6 +1,6 @@
 # API.md — Longevidade Hub (`v2.5.0`)
 
-> Contrato completo da API REST FastAPI (**136 caminhos HTTP** em 27 routers + `access.py` + `main.py`).
+> Contrato completo da API REST FastAPI (**140 caminhos HTTP** em 28 routers + `access.py` + `main.py`).
 >
 > **Base local:** `http://127.0.0.1:8887` (prefixo `/api`) | **Proxy Dev (Vite):** `http://127.0.0.1:8886/api` | **OpenAPI ao vivo (autenticado):** `/docs`, `/openapi.json`.
 
@@ -48,22 +48,22 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `GET` | `/api/version` | Proprietário | `{ "version": "2.5.0", "system": "Longevidade Hub" }` |
 | `GET` | `/api/pipeline-runs` | Proprietário | Histórico sanitizado de execuções de sincronização (`?limit=20`) |
 | `GET` | `/api/quality/daily` | Proprietário | Diagnóstico de qualidade e cobertura observacional diária |
-| `GET` | `/api/daily-guidance` | Proprietário | Orientação diária *fail-closed* baseada em HRV, RHR, sono e check-in |
+| `GET` | `/api/daily-guidance?date_ref=AAAA-MM-DD` | Proprietário | Usa `health-scoring@2.0.0` com a mesma qualidade, baseline e componentes de `/api/dashboard/day`. Rejeita datas futuras no fuso do perfil. `Cache-Control: no-store`. |
 | `GET` | `/api/energy-circadian` | Proprietário | Energy Bank e janelas circadianas |
 | `GET` | `/api/correlations` | Proprietário | Correlações longitudinais |
 
 ### 3.2 Perfil, Check-ins, Métricas e Passos
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|
-| `GET`, `POST` | `/api/profile` | Proprietário | Consulta ou atualiza `user_profile (id=1)` e contexto clínico |
+| `GET`, `POST` | `/api/profile` | Proprietário | Consulta ou atualiza `user_profile (id=1)` e contexto clínico; resumo de idade biológica informa método e não publica razão idade/idade como velocidade de envelhecimento |
 | `POST` | `/api/profile/onboarding-complete` | Proprietário | Marca `onboarding_completed = 1` |
 | `GET` | `/api/checkins` | Proprietário | Lista check-ins subjetivos diários |
-| `GET`, `PUT` | `/api/checkins/{date_ref}` | Proprietário | Consulta ou grava check-in da data `YYYY-MM-DD` |
-| `GET`, `POST` | `/api/metrics` | Proprietário | Consulta séries (`?days=` ou `start_date`/`end_date` ≤ 90 dias) ou faz upsert diário com proveniência |
+| `GET`, `PUT` | `/api/checkins/{date_ref}` | Proprietário | Consulta ou grava check-in da data `YYYY-MM-DD`; inclui energia, disposição percebida e qualidade subjetiva do sono em escala opcional de 1–5 (valores omitidos por clientes antigos preservam os campos novos) |
+| `GET`, `POST` | `/api/metrics` | Proprietário | Consulta séries (`?days=` ou `start_date`/`end_date` ≤ 90 dias) ou faz upsert diário com proveniência. O POST aceita `rhr_protocol: "awake_resting"` com `rhr_bpm` válido quando a medição ocorreu em repouso acordado. O método fica na proveniência da FC. |
 | `GET` | `/api/steps/analytics` \| `/api/metrics/steps/analytics` | Proprietário | Analítica detalhada de passos diários/horários |
-| `GET` | `/api/metrics/sync/status` \| `/api/sync/status` | Proprietário | Estado atual da sincronização em andamento |
+| `GET` | `/api/metrics/sync/status` \| `/api/sync/status` | Proprietário | Estado da sincronização: `is_syncing`, `started_at`, `current_source` (`zepp`, `google_health`, `hevy` ou `finalizing`) e `source_statuses` (`pending`, `running`, `completed`, `partial`, `error`, `skipped`); sem progresso percentual |
 | `POST` | `/api/metrics/sync/zepp` \| `/api/v1/sync/zepp` | Proprietário | Executa sincronização Zepp (+ ingestão local) sob `file_sync_lock` |
-| `POST` | `/api/metrics/sync/all` \| `/api/sync/all` | Proprietário | Sincronização combinada Zepp + Google Health |
+| `POST` | `/api/metrics/sync/all` \| `/api/sync/all` | Proprietário | Sincronização síncrona combinada Zepp + Google Health + Hevy; consultar `GET /api/sync/status` para identificar a etapa atual durante operações longas |
 
 ### 3.3 Zepp e Google Health API v4
 | Método | Caminho | Quem | Finalidade |
@@ -161,7 +161,7 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `POST` | `/api/context/feedback` | Proprietário | Registra feedback do usuário (`insight_feedback`) |
 | `GET`, `POST` | `/api/context/associations` \| `/api/context/associations/recompute` | Proprietário | Consulta ou recalcula `personal_associations` |
 | `GET`, `POST` | `/api/context/change-points` \| `/api/context/change-points/detect` | Proprietário | Lista ou detecta `metric_change_points` |
-| `GET` | `/api/context/before-after/{intervention_id}` | Proprietário | Comparação antes/depois de intervenção |
+| `GET` | `/api/context/before-after/{intervention_id}?days_before=30&days_during=30&days_after=30` | Proprietário | Mantém os campos legados da comparação e acrescenta médias, medianas e cobertura descritivas para antes/durante/após. Janelas entre 7 e 180 dias; o período posterior só aparece após o fim registrado. Não demonstra causalidade. |
 | `GET` | `/api/context/n-of-1/{experiment_id}/confounders` | Proprietário | Balanço de confundidores para experimento N-of-1 |
 | `POST` | `/api/context/confounders/balance` | Proprietário | Análise customizada de confundidores |
 | `POST` | `/api/ai/context-preview` | Proprietário | Prévia exata do provedor, prompt e contexto + `review_hash` SHA-256 (sem chamar LLM) |
@@ -172,6 +172,18 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `GET` | `/api/reports/measurements-export` | Proprietário | ZIP portátil UTF-8 (`manifest.json`, `LEIA-ME.txt`, JSONs; sem fotos nem segredos) |
 | `GET` | `/api/reports/doctor-briefing/options` | Proprietário | Opções de exames elegíveis e eventos para seleção no relatório |
 | `GET`, `POST` | `/api/reports/doctor-briefing` \| `/api/reports/doctor-briefing/pdf` | Proprietário | Gera *Doctor Briefing* em Markdown ou PDF em memória (`Cache-Control: no-store`, ≤ 10 perguntas de ≤ 300 chars) |
+
+### 3.8 Dashboard Hub 3.0
+| Método | Caminho | Quem | Finalidade |
+|---|---|---|---|
+| `GET` | `/api/dashboard/day?date_ref=AAAA-MM-DD` | Proprietário | Prontidão experimental, componentes, confiança, cobertura, fatores, orientação, comparações compatíveis e indicadores com proveniência. Sem data, usa o dia civil no fuso do perfil. Rejeita datas futuras e envia `Cache-Control: no-store`. |
+| `GET` | `/api/dashboard/series?metric=&start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` | Proprietário | Série diária para `readiness`, `sleep_composite`, `hrv_nightly`, `readiness_heart_rate`, `sleep_minutes`, `hrv_ms`, `rhr_bpm`, `steps` e `respiratory_rate_rpm`. Até 366 datas inclusivas. Cada ponto fornece estado, versão, método de medição, valor observado e nota (`value`). |
+| `GET` | `/api/dashboard/insights?date_ref=AAAA-MM-DD&limit=3` | Proprietário | Regras determinísticas versionadas para desvios sustentados de HRV/RHR e déficit de sono 7/14/30 dias, com período e evidências. Retém somente o episódio mais recente por métrica e gera o insight de sono na transição do limite, reduzindo repetição sem estado persistido. `limit` de 1 a 10. Não demonstra causalidade. |
+| `GET` | `/api/dashboard/weekly?week_of=AAAA-MM-DD` | Proprietário | Resumo da semana ISO (segunda a domingo), cobertura e prontidão média apenas entre componentes comparáveis, comparação com a semana anterior somente com pelo menos 4 dias compatíveis em cada período, sono limitado a observações com qualidade elegível e contagens de registros de treino por origem. Retorna `report_markdown` para download manual pela interface; sessões de fontes diferentes ainda não são deduplicadas. Carrega até 60 dias de histórico antes da semana anterior para reproduzir o baseline comparável. Sem data, usa o dia civil do perfil. |
+
+Os quatro endpoints são somente leitura e usam o middleware de autorização existente. Não persistem notas ou insights, não introduzem tabelas e não concedem acesso ao Portal do Personal. Métodos, referências e limites experimentais estão em [HEALTH_SCORING.md](HEALTH_SCORING.md). `observed_at` legado pode ser instante de ingestão, não horário de medição.
+
+A prontidão exige três sinais objetivos elegíveis. A resposta parcial mantém `score: null` e informa `coverage.objective_components`. Os indicadores noturnos usam `missing`, `invalid`, `coverage_unknown`, `insufficient_coverage`, `calibrating`, `target_missing` ou `eligible`. A VFC preserva o registro civil em `hrv_ms`; `hrv_nightly` expõe cobertura temporal e histórico comparável separadamente. A FC da prontidão detalha cada tipo de medição em `cardiovascular`; o contexto AHA depende de protocolo de repouso acordado. O upsert desse protocolo usa o mesmo espaço diário de FC já existente, com o comportamento de substituição de `rhr_bpm`.
 
 ---
 

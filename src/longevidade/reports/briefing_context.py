@@ -1,9 +1,10 @@
 """Seções descritivas compartilhadas pelo resumo para consulta e pelo PDF."""
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import json
 from math import isfinite
 from statistics import mean
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from longevidade.db.repository import LongevityRepository
 from longevidade.reports.lab_selection import ClinicalLabSnapshot
@@ -24,6 +25,35 @@ PHENOAGE_INPUTS = (
     ("wbc_1000ul", "Leucócitos", "mil/µL"),
 )
 ORIGINS = {"patient_lab": "laudo do paciente", "imported": "importado"}
+DEFAULT_TIMEZONE = "America/Sao_Paulo"
+
+
+def _profile_zone(timezone_name: str | None) -> ZoneInfo:
+    try:
+        return ZoneInfo(timezone_name or DEFAULT_TIMEZONE)
+    except (TypeError, ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo(DEFAULT_TIMEZONE)
+
+
+def profile_local_today(profile: dict | None) -> date:
+    """Retorna a data civil do relatório no fuso salvo no perfil."""
+    timezone_name = profile.get("timezone") if isinstance(profile, dict) else None
+    return datetime.now(_profile_zone(timezone_name)).date()
+
+
+def _profile_local_date(value, timezone_name: str | None) -> str:
+    """Converte timestamps UTC do SQLite para a data civil do perfil."""
+    timestamp = str(value or "").strip()
+    if len(timestamp) == 10:
+        return timestamp
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError:
+        return timestamp[:10]
+    # CURRENT_TIMESTAMP do SQLite é UTC, embora não carregue offset.
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(_profile_zone(timezone_name)).date().isoformat()
 
 
 def _date_label(value) -> str:
@@ -63,7 +93,7 @@ def _age_models(repo, phenoage) -> list[str]:
     return lines or ["Sem estimativas registradas."]
 
 
-def _timeline(repo, start: str, end: str) -> list[str]:
+def _timeline(repo, start: str, end: str, timezone_name: str | None) -> list[str]:
     entries = []
     for intervention in repo.get_interventions():
         label = _text(intervention.get("name"))
@@ -76,7 +106,7 @@ def _timeline(repo, start: str, end: str) -> list[str]:
             if start <= day <= end:
                 entries.append((day, f"{action}: {label}" + (f" ({dose})" if dose else "")))
     for change in repo.get_supplement_audit_logs(limit=50):
-        day = str(change.get("created_at") or "")[:10]
+        day = _profile_local_date(change.get("created_at"), timezone_name)
         if start <= day <= end:
             action = _text(change.get("action_type")).lower()
             details = " → ".join(filter(None, (_text(change.get("old_value")), _text(change.get("new_value")))))
@@ -107,6 +137,7 @@ def briefing_context(
     repo: LongevityRepository, rows: list[dict], labs: ClinicalLabSnapshot, today: date,
     questions: list[str] | None = None,
     selected_event_ids: list[str] | None = None,
+    timezone_name: str | None = DEFAULT_TIMEZONE,
 ) -> list[tuple[str, list[str]]]:
     start = (today - timedelta(days=89)).isoformat()
     end = today.isoformat()
@@ -139,7 +170,7 @@ def briefing_context(
         checkin_lines.append("Marcadores mais registrados: " + ", ".join(f"{_text(tag)} ({count})" for tag, count in tags.most_common(5)) + ".")
     sections.append(("Sintomas e check-ins", checkin_lines))
     if selected_event_ids is None:
-        timeline = _timeline(repo, start, end)
+        timeline = _timeline(repo, start, end, timezone_name)
     elif not selected_event_ids:
         timeline = []
     else:

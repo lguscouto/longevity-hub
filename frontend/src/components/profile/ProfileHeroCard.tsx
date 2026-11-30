@@ -23,7 +23,7 @@ export interface ProfileHeroCardProps {
 const GOAL_LABELS: Record<string, { label: string; icon: React.ElementType }> = {
   cardiovascular: { label: 'Saúde Cardiovascular', icon: Heart },
   hypertrophy: { label: 'Hipertrofia & Força', icon: Dumbbell },
-  phenoage: { label: 'Rejuvenescimento Celular', icon: Sparkles },
+  phenoage: { label: 'Acompanhar PhenoAge', icon: Sparkles },
   metabolism: { label: 'Otimização Metabólica', icon: Flame },
   sleep: { label: 'Sono Reparador', icon: Moon },
   default: { label: 'Longevidade Saudável', icon: Zap },

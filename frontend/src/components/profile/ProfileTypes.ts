@@ -16,6 +16,7 @@ export interface BiologicalAgeInfo {
   chronological_age?: number | null;
   age_delta?: number | null;
   pace_of_aging?: number | null;
+  method?: string;
   status?: string;
   record_origin?: string;
 }

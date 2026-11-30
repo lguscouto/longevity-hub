@@ -195,6 +195,22 @@
   }
 }
 
+.sync-progress-indeterminate {
+  animation: sync-progress-indeterminate 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes sync-progress-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-progress-indeterminate {
+    animation: none;
+    transform: translateX(100%);
+  }
+}
+
 .animate-fadeIn,
 .animate-fade-in,
 .animate-in.fade-in {

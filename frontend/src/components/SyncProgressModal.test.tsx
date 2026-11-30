@@ -42,6 +42,27 @@ describe('SyncProgressModal', () => {
     expect(screen.getByText('Sincronizando seus dados...')).toBeInTheDocument()
   })
 
+  it('shows the active source and queued integrations while sync is running', () => {
+    render(
+      <SyncProgressModal
+        isOpen
+        isSyncing
+        syncResult={null}
+        syncProgress={{
+          is_syncing: true,
+          current_source: 'google_health',
+          source_statuses: { zepp: 'completed', google_health: 'running', hevy: 'pending' },
+        }}
+        onClose={() => {}}
+      />,
+    )
+
+    expect(screen.getByText(/Sincronizando Google Health/)).toBeInTheDocument()
+    expect(screen.getByText('Na fila')).toBeInTheDocument()
+    expect(screen.getByText('Concluído')).toBeInTheDocument()
+    expect(screen.getByText('Sincronizando...')).toBeInTheDocument()
+  })
+
   it('renders warning heading and message for 409 conflict results', () => {
     render(
       <SyncProgressModal

@@ -3,7 +3,7 @@ import { PlusCircle } from 'lucide-react'
 
 import { ApiError } from '../lib/api'
 import { formatLocalDateKey } from '../lib/formatters'
-import { Modal, FormField, Input } from './ui'
+import { Checkbox, Modal, FormField, Input } from './ui'
 
 interface ManualEntryModalProps {
   isOpen: boolean
@@ -26,6 +26,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
     vo2_max: 46.5,
     spo2_avg_pct: 98.0 as number | undefined,
     respiratory_rate_rpm: 14.0 as number | undefined,
+    rhr_bpm: undefined as number | undefined,
+    rhr_protocol: undefined as 'awake_resting' | undefined,
   })
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -38,7 +40,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
     setIsSaving(true)
 
     try {
-      await onSaveMetric(formData)
+      const entry = Object.fromEntries(Object.entries(formData).filter(([, value]) => value !== undefined))
+      await onSaveMetric(entry)
       onClose()
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Não foi possível salvar a medição. Confira os dados e tente novamente.')
@@ -66,6 +69,35 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
             onChange={(event) => setFormData({ ...formData, date_ref: event.target.value })}
           />
         </FormField>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField id="manual-entry-rhr" label="Frequência cardíaca em repouso (bpm)" helperText="Registre após alguns minutos sentado ou deitado, em calma.">
+            <Input
+              id="manual-entry-rhr"
+              type="number"
+              min="20"
+              max="250"
+              step="1"
+              inputMode="numeric"
+              value={formData.rhr_bpm ?? ''}
+              onChange={(event) => setFormData({
+                ...formData, rhr_bpm: event.target.value === '' ? undefined : +event.target.value,
+                rhr_protocol: event.target.value === '' ? undefined : formData.rhr_protocol,
+              })}
+            />
+          </FormField>
+          <label htmlFor="manual-entry-rhr-awake" className="flex items-center gap-2 self-center text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+            <Checkbox
+              id="manual-entry-rhr-awake"
+              checked={formData.rhr_protocol === 'awake_resting'}
+              disabled={formData.rhr_bpm == null}
+              onChange={(event) => setFormData({
+                ...formData, rhr_protocol: event.target.checked ? 'awake_resting' : undefined,
+              })}
+            />
+            Medição acordado, em repouso
+          </label>
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <FormField id="manual-entry-systolic" label="Pressão Sistólica (mmHg)">

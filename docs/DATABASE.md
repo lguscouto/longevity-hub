@@ -7,7 +7,7 @@
 ## 1. Motor e Configuração
 
 - **Motor:** SQLite local em `data/longevity.sqlite3` (sobrescrita via `LONGEVIDADE_DB_PATH` em testes/ambientes isolados).
-- **Versionamento:** `PRAGMA user_version = 27` gerenciado por `apply_migrations()` em [migrations.py](file:///e:/hermes/longevidade/src/longevidade/db/migrations.py) e inicializado por `initialize_db()` em [schema.py](file:///e:/hermes/longevidade/src/longevidade/db/schema.py).
+- **Versionamento:** `PRAGMA user_version = 29` gerenciado por `apply_migrations()` em [migrations.py](file:///e:/hermes/longevidade/src/longevidade/db/migrations.py) e inicializado por `initialize_db()` em [schema.py](file:///e:/hermes/longevidade/src/longevidade/db/schema.py).
 - **Trava de versão futura:** se o arquivo SQLite possuir `user_version > max(MIGRATIONS)`, `apply_migrations()` lança `RuntimeError` e recusa abrir sem fazer downgrade.
 - **PRAGMAs aplicados em conexão:**
   - `schema.py` (`_run_full_initialization`): `foreign_keys = ON`, `busy_timeout = 30000`, `journal_mode = WAL`, `synchronous = NORMAL`.
@@ -15,7 +15,7 @@
 
 ---
 
-## 2. Catálogo Completo das 41 Tabelas (`user_version = 27`)
+## 2. Catálogo Completo das 41 Tabelas (`user_version = 29`)
 
 ### 2.1 Perfil e Controle de Acesso
 | Tabela | Chave | Conteúdo e relações principais |
@@ -35,7 +35,7 @@
 | `zepp_reconciliation_log` | `id` (PK) | Auditoria antes/depois e reversão condicional (`reverted_at`) de reconciliações históricas de HRV. |
 | `google_health_sync_state` | `data_type` (PK) | Cursor/estado incremental, contadores e política de retry (`last_successful_sync`, `last_error`, `next_retry`) da Google Health API v4. |
 | `pipeline_run` | `id` (PK) | Histórico sanitizado das execuções de sincronização (`run_at`, `source`, `records_inserted`, `status`, `logs`). |
-| `daily_checkins` | `date_ref` (PK) | Check-in subjetivo diário (energia, humor, estresse, dor, sintomas, doença, álcool, cafeína, horário de dormir, `tags_json`, `notes`). |
+| `daily_checkins` | `date_ref` (PK) | Check-in subjetivo diário (energia, disposição para hoje `readiness_self_score`, qualidade percebida do sono `perceived_sleep_quality`, humor, estresse, dor, sintomas, doença, álcool, cafeína, horário de dormir, `tags_json`, `notes`). As duas notas novas aceitam nulo ou inteiros de 1 a 5; registros anteriores permanecem nulos. |
 | `manual_entries` | `id` (PK) | Estrutura tabular de entradas manuais (`entry_date`, `metric_key`, `value`, `unit`, `notes`). |
 
 ### 2.3 Exames Laboratoriais, Biomarcadores e Idade Biológica
@@ -86,12 +86,32 @@
 | `ai_insights_history` | `id` (PK) | Histórico das interações/análises do copiloto IA. |
 | `ai_reports` | `id` (PK) | Relatórios estruturados de IA (`report_json`, `privacy_mode`, `time_window`, `guardrail_applied`). |
 
+### 2.8 Hub 3.0 — leituras sem persistência derivada
+
+O Hub 3.0 calcula notas sob demanda e não cria cache de notas, histórico de insights ou snapshots. A migração v28 acrescenta os dois campos subjetivos opcionais ao `daily_checkins`; a v29 garante o índice composto `idx_zepp_series_window` para consultas delimitadas de séries Zepp. A v29 não cria tabelas, não reescreve medições nem altera os 41 registros existentes no catálogo de tabelas. Os endpoints novos consultam os dados existentes:
+
+| Dado lido | Fonte existente | Uso |
+|---|---|---|
+| Métricas por dia | `daily_metrics` | Observações diárias e séries por intervalo civil |
+| Qualidade/proveniência por métrica | `daily_metric_quality` | Elegibilidade, origem, método, dispositivo e cobertura |
+| Fuso e metas de perfil | `user_profile` | Data local e meta de duração de sono atual |
+| Disposição e energia percebidas | `daily_checkins` | A disposição nova tem precedência na prontidão; registros legados sem ela usam `energy_score`. Não são somadas duas percepções subjetivas. |
+| Qualidade de sono percebida | `daily_checkins` | Contexto subjetivo exibido; não recebe nota nem substitui dados do wearable |
+| Treinos | tabelas consultadas por `LongevityRepository.get_workouts_summary()` | Resumo semanal de registros por origem; duplicidades entre fontes ainda são explícitas e não deduplicadas |
+| Biomarcadores e avaliações | `lab_results`, `physical_assessments` e APIs existentes | Organização nos pilares e painel de longevidade, sem nova cópia |
+
+As notas e o resumo Markdown exportável são calculados sob demanda. Uma reconsulta histórica pode mudar após correção da proveniência, dos dados ou da meta atual do perfil; não existe hash de entradas nem versão histórica de meta persistidos. GETs não executam migração ou gravação. Persistência imutável de resultados derivados fica para uma etapa futura, após necessidade medida e revisão da política de retenção.
+
+Favoritos de indicadores são preferências locais do navegador em `longevidade_dashboard_preferences_v1`; análises em três fases de intervenções são calculadas sobre `daily_metrics` durante a leitura. Esses recursos não acrescentam tabelas. A v28 acrescenta somente duas colunas opcionais; a v29 acrescenta apenas o índice acima. No banco de benchmark desta revisão, a criação do índice aumentou o arquivo em 178.454.528 bytes (aproximadamente 170,2 MiB); esse valor depende do conteúdo e da configuração física do banco.
+
+Para a prontidão diária, a leitura mantém o intervalo de métricas civis solicitado pela tela, mas limita eventos e séries noturnas ao histórico necessário para baseline e comparações. RMSSD e frequência cardíaca são consultados apenas nas janelas dos episódios de sono encontrados. A consulta usa `idx_zepp_series_window` com limites de `provider`, `data_type` e `start_time`.
+
 ---
 
 ## 3. Regras e Invariantes Garantidos
 
 1. **Preservação de dados brutos em exames:** nunca descartar ou sobrescrever `raw_value` e `raw_unit` em `lab_results`; `value` e `unit` guardam a conversão canônica via `longevidade.metrics.unit_conversion`.
-2. **Proveniência e sobrescrita diária:** gravações em `daily_metrics` não apagam campos com `NULL` e invalidam na mesma transação a qualidade prévia em `daily_metric_quality` dos campos atualizados.
+2. **Proveniência e sobrescrita diária:** gravações em `daily_metrics` não apagam campos com `NULL`; nos caminhos manual e Google, valor e qualidade da observação são gravados na mesma transação. Os campos substituídos invalidam a proveniência prévia e registram a qualidade nova atomicamente. Uma falha não deixa valor sem a proveniência correspondente.
 3. **Sem sentinelas enganosas:** `normalize_daily_metric_row()` no repositório converte sentinelas `0` de sono sem timestamps nem estágios em `None` na leitura.
 4. **Inicialização limpa:** `initialize_db()` cria o esquema e popula apenas `exercise_catalog`, `user_profile (id=1)` e `ai_settings (id=1)`; **nunca** insere suplementos fictícios (`seed_demo_supplements` é exclusivo de testes).
 

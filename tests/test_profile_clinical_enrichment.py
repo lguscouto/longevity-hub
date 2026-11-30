@@ -126,8 +126,9 @@ def test_profile_biological_age_aggregation(client: TestClient):
     assert data["biological_age"]["biological_age"] == 29.4
     assert data["biological_age"]["chronological_age"] == 32.0
     assert data["biological_age"]["age_delta"] == -2.6
-    assert data["biological_age"]["pace_of_aging"] == 0.92
-    assert data["biological_age"]["status"] == "Otimização Celular Favorável"
+    assert data["biological_age"]["pace_of_aging"] is None
+    assert data["biological_age"]["method"] == "PhenoAge"
+    assert data["biological_age"]["status"] == "Estimativa exploratória"
 
 
 def test_profile_golden_metrics_and_whtr_calculation(client: TestClient):

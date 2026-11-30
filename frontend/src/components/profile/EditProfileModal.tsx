@@ -20,7 +20,7 @@ type EditTab = 'basic' | 'medical' | 'lifestyle' | 'goals';
 const LONGEVITY_GOAL_OPTIONS = [
   { id: 'cardiovascular', label: 'Saúde Cardiovascular (ApoB < 70, VO2 Max alto)' },
   { id: 'hypertrophy', label: 'Hipertrofia & Força Muscular (Prevenção de Sarcopenia)' },
-  { id: 'phenoage', label: 'Rejuvenescimento Celular (Redução do PhenoAge)' },
+  { id: 'phenoage', label: 'Acompanhar PhenoAge' },
   { id: 'metabolism', label: 'Sensibilidade à Insulina & Otimização Metabólica' },
   { id: 'sleep', label: 'Sono Profundo & Recuperação Autonômica' },
 ];

@@ -99,6 +99,23 @@ describe('App', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(6)
   })
 
+  it('loads metrics for the selected civil date and reloads when navigating to another day', async () => {
+    renderApp()
+    const metricQueries = () => requestJsonMock.mock.calls
+      .map(([url]) => String(url))
+      .filter(url => url.startsWith('/api/metrics?'))
+      .map(url => new URLSearchParams(url.split('?')[1] ?? ''))
+
+    await waitFor(() => expect(metricQueries().length).toBeGreaterThan(0))
+    const initialCount = metricQueries().length
+    fireEvent.click(screen.getByRole('button', { name: 'Dia Anterior' }))
+
+    await waitFor(() => expect(metricQueries().length).toBeGreaterThan(initialCount))
+    expect(metricQueries().every(query =>
+      query.get('start_date') === query.get('end_date') && !query.has('days'),
+    )).toBe(true)
+  })
+
   it('reports failed CGM loading instead of presenting it as an empty history', async () => {
     const original = requestJsonMock.getMockImplementation()!
     requestJsonMock.mockImplementation((input, init) => String(input) === '/api/cgm/summary'

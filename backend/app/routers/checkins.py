@@ -14,6 +14,8 @@ router = APIRouter(prefix="/api/checkins", tags=["Daily Check-ins"])
 class DailyCheckinInput(BaseModel):
     date_ref: str
     energy_score: Optional[int] = Field(None, ge=1, le=5)
+    readiness_self_score: Optional[int] = Field(None, ge=1, le=5)
+    perceived_sleep_quality: Optional[int] = Field(None, ge=1, le=5)
     mood_score: Optional[int] = Field(None, ge=1, le=5)
     perceived_stress: Optional[int] = Field(None, ge=1, le=5)
     soreness_score: Optional[int] = Field(None, ge=1, le=5)
@@ -33,6 +35,8 @@ def get_daily_checkin(date_ref: str):
     empty_payload = {
         "date_ref": date_ref,
         "energy_score": None,
+        "readiness_self_score": None,
+        "perceived_sleep_quality": None,
         "mood_score": None,
         "perceived_stress": None,
         "soreness_score": None,
@@ -61,7 +65,9 @@ def upsert_daily_checkin(date_ref: str, input_data: DailyCheckinInput):
     db_path = get_db_path()
     initialize_db(db_path)
     repo = LongevityRepository(db_path)
-    repo.upsert_daily_checkin(input_data.model_dump())
+    payload = input_data.model_dump()
+    payload["_provided_fields"] = input_data.model_fields_set
+    repo.upsert_daily_checkin(payload)
 
     return {"status": "ok", "message": "Check-in salvo com sucesso", "date_ref": date_ref}
 

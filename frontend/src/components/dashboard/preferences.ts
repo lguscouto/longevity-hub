@@ -5,6 +5,7 @@ export const DASHBOARD_MODELS = {
   day: 'Dia em foco',
   trends: 'Tendências',
   modular: 'Painel modular',
+  hub3: 'Longevidade Hub 3.0',
 } as const
 
 export const WIDGET_LABELS = {
@@ -22,6 +23,12 @@ export const WIDGET_LABELS = {
   coverage: 'Resumo do período',
   sleepChart: 'Histórico de sono',
   stepsChart: 'Histórico de passos',
+  readiness: 'Prontidão diária',
+  pillars: 'Pilares da saúde',
+  healthmap: 'Calendário de saúde',
+  insights: 'Insights',
+  weekly: 'Resumo semanal',
+  longevity: 'Longevidade',
 } as const
 
 export const TREND_METRICS = {
@@ -31,10 +38,21 @@ export const TREND_METRICS = {
   rhr_bpm: 'Frequência cardíaca de repouso',
 } as const
 
+export const FAVORITE_METRICS = {
+  readiness: 'Prontidão diária',
+  sleep_minutes: 'Sono',
+  hrv_ms: 'VFC · RMSSD',
+  rhr_bpm: 'FC de repouso',
+  respiratory_rate_rpm: 'Frequência respiratória',
+  steps: 'Passos',
+  energy_perceived: 'Disposição',
+} as const
+
 export type DashboardModel = keyof typeof DASHBOARD_MODELS
 export type CustomModel = Exclude<DashboardModel, 'classic'>
 export type WidgetId = keyof typeof WIDGET_LABELS
 export type TrendMetric = keyof typeof TREND_METRICS
+export type FavoriteMetric = keyof typeof FAVORITE_METRICS
 export type WidgetArea = 'main' | 'side' | 'below'
 export type WidgetWidth = 'normal' | 'full'
 
@@ -43,6 +61,7 @@ export type DashboardLayout = { widgets: DashboardWidget[]; trendMetric: TrendMe
 export type DashboardPreferences = {
   active: DashboardModel
   layouts: Record<CustomModel, DashboardLayout>
+  favoriteMetrics: FavoriteMetric[]
 }
 
 export const AREA_LABELS: Record<WidgetArea, string> = {
@@ -54,6 +73,7 @@ export const AREA_LABELS: Record<WidgetArea, string> = {
 export function dashboardAreas(model: CustomModel): WidgetArea[] {
   if (model === 'trends') return ['main', 'side', 'below']
   if (model === 'day') return ['main', 'side']
+  if (model === 'hub3') return ['main']
   return ['main']
 }
 
@@ -67,6 +87,7 @@ export function defaultDashboardLayout(model: CustomModel): DashboardLayout {
     day: { main: ['guidance', 'metrics'], side: ['checkin', 'routine', 'training'] },
     trends: { main: ['chart'], side: ['coverage'], below: ['sleepChart', 'stepsChart'] },
     modular: { main: ['sleep', 'steps', 'glucose', 'checkin'] },
+    hub3: { main: ['readiness', 'pillars', 'healthmap', 'insights', 'weekly', 'longevity', 'checkin'] },
   }
   const widgets = dashboardAreas(model).flatMap(area =>
     (presets[model][area] ?? []).map((id): DashboardWidget => ({ id, area, width: 'normal' })),
@@ -113,12 +134,19 @@ export function readDashboardPreferences(): DashboardPreferences {
   const active = isRecord(stored) && typeof stored.active === 'string' && hasOwn(DASHBOARD_MODELS, stored.active)
     ? stored.active as DashboardModel : 'classic'
   const layouts = isRecord(stored) && isRecord(stored.layouts) ? stored.layouts : {}
+  const favoriteMetrics = isRecord(stored) && Array.isArray(stored.favoriteMetrics)
+    ? [...new Set(stored.favoriteMetrics.filter((metric): metric is FavoriteMetric =>
+      typeof metric === 'string' && hasOwn(FAVORITE_METRICS, metric),
+    ))]
+    : []
   return {
     active,
+    favoriteMetrics,
     layouts: {
       day: parseLayout(layouts.day, 'day'),
       trends: parseLayout(layouts.trends, 'trends'),
       modular: parseLayout(layouts.modular, 'modular'),
+      hub3: parseLayout(layouts.hub3, 'hub3'),
     },
   }
 }

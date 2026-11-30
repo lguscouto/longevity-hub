@@ -187,6 +187,19 @@ export interface BeforeAfterAnalysisResponse {
     days_count: number
     observations_count: number
   }
+  phase_summaries?: Record<'before' | 'during' | 'after', {
+    status: string
+    data_status: string
+    period: {
+      start: string | null
+      end: string | null
+      calendar_days: number
+      observations_count: number
+      coverage_pct: number | null
+    }
+    statistics: { mean: number | null; median: number | null }
+    method: string
+  }>
   metric_comparison?: {
     control_mean: number
     treatment_mean: number

@@ -15,7 +15,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from longevidade.db.repository import LongevityRepository
 from longevidade.reports.doctor_briefing import briefing_goals, briefing_identity
-from longevidade.reports.briefing_context import briefing_context
+from longevidade.reports.briefing_context import briefing_context, profile_local_today
 from longevidade.reports.lab_selection import get_clinical_lab_snapshot
 from longevidade.reports.lab_reference import lab_reference_status
 
@@ -74,7 +74,7 @@ def generate_doctor_briefing_pdf(
 
     elements = []
 
-    today = date.today()
+    today = profile_local_today(user_prof)
 
     # Cabeçalho
     elements.append(Paragraph("🏥 Relatório Clínico Sintético de Longevidade (Doctor Briefing)", title_style))
@@ -183,7 +183,10 @@ def generate_doctor_briefing_pdf(
         for goal in goals:
             elements.append(Paragraph(html.escape(goal), body_style))
 
-    for title, items in briefing_context(repo, daily_90, clinical_snapshot, today, questions, selected_event_ids):
+    for title, items in briefing_context(
+        repo, daily_90, clinical_snapshot, today, questions, selected_event_ids,
+        timezone_name=user_prof.get("timezone"),
+    ):
         elements.append(Paragraph(html.escape(title), h2_style))
         elements.extend(Paragraph(html.escape(item), body_style) for item in items)
 

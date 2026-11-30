@@ -76,6 +76,23 @@ Acesse: **http://127.0.0.1:3000**.
 | `cd frontend && npm run build` | Sucesso; 2.283 módulos transformados; aviso de bundle JS principal acima de 500 kB. |
 | `PYTHONPATH='' .venv/Scripts/python.exe -m pytest -q tests/test_ai_provider.py tests/test_db.py tests/test_n_of_1.py tests/test_phenoage.py` | `6 passed in 4.00s`. |
 
+## Benchmark da prontidão diária (2026-11-29)
+
+O benchmark foi executado contra uma cópia SQLite consistente do banco operacional, sem alterar o banco original. A cópia contém 1.392.092 linhas em `health_data_points`; foi migrada de `user_version=28` para `29`, e `PRAGMA quick_check` retornou `ok`.
+
+| Verificação | Resultado |
+|---|---|
+| `GET /api/dashboard/day?date_ref=2026-11-29`, via FastAPI `TestClient`, incluindo autenticação, execução da rota e serialização JSON | 30 requisições após aquecimento; mediana 0,226 s; p95 por nearest-rank 0,276 s; máximo 0,282 s; resposta HTTP 200 de 13.392 bytes. |
+| Rota executada diretamente contra o banco operacional v29 após o reinício do servidor | 10 leituras; mediana 0,262 s; p95 por nearest-rank 0,311 s; esta medição inclui a rota e o acesso real ao SQLite, mas não a camada ASGI/autenticação. |
+| Equivalência da resposta | O payload serializado foi igual ao da leitura ampla anterior, no mesmo banco copiado e na mesma data. |
+| Linhas granulares consultadas | 122.558 na leitura ampla contra 18.048 com janelas de sono delimitadas (-85,3%); o histórico civil de 90 dias permanece intacto. |
+| Plano SQLite | `SEARCH ... USING INDEX idx_zepp_series_window` com faixa em `provider`, `data_type` e `start_time`. |
+| Custo físico medido no clone | +178.454.528 bytes (~170,2 MiB) para criar o índice. |
+
+A meta p95 de até 1 s foi atendida neste benchmark local de API. Isso não mede renderização no navegador, rede física nem concorrência; o resultado é uma amostra controlada de 30 requisições na cópia local, não uma medição contínua de produção.
+
+As verificações de implementação desta etapa passaram: `23 passed` nos testes direcionados de dashboard, janelas temporais e migrações; Ruff sem apontamentos nos arquivos alterados; `git diff --check` sem erros de whitespace. O build frontend também concluiu com 2.673 módulos transformados; permanece um aviso do Vite para o chunk principal de 526,93 kB.
+
 ## Estratégia de testes
 
 ### Testes seguros no estado atual
@@ -137,10 +154,10 @@ Além dos testes automáticos, confirme manualmente em http://127.0.0.1:8011:
 
 ## Rebuild e tamanho do bundle
 
-O build de produção atual concluiu com:
+O build de produção de 2026-11-29 concluiu com:
 
 ```text
-dist/assets/index-D4HB95vh.js   665.86 kB │ gzip: 179.67 kB
+dist/assets/index-x7Ap0tEa.js   526.93 kB │ gzip: 147.00 kB
 ```
 
 O Vite alertou que o chunk excede 500 kB. Não quebra o build, mas é um candidato futuro a code splitting por aba/modais pesados.

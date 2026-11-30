@@ -957,6 +957,21 @@ MIGRATIONS: Sequence[Migration] = (
             "ALTER TABLE personal_trainer_accounts ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;",
         ),
     ),
+    Migration(
+        version=28,
+        name="subjective_readiness_and_sleep_checkin_fields",
+        statements=(
+            "ALTER TABLE daily_checkins ADD COLUMN readiness_self_score INTEGER CHECK (readiness_self_score IS NULL OR readiness_self_score BETWEEN 1 AND 5);",
+            "ALTER TABLE daily_checkins ADD COLUMN perceived_sleep_quality INTEGER CHECK (perceived_sleep_quality IS NULL OR perceived_sleep_quality BETWEEN 1 AND 5);",
+        ),
+    ),
+    Migration(
+        version=29,
+        name="zepp_series_window_index",
+        statements=(
+            "CREATE INDEX IF NOT EXISTS idx_zepp_series_window ON health_data_points(provider, data_type, start_time, id);",
+        ),
+    ),
 )
 
 
@@ -982,7 +997,7 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
                     except sqlite3.OperationalError as exc:
                         # Permite colunas já existentes se banco baseline for legado ou tabelas ausentes em fixtures sintéticas
                         err_msg = str(exc).lower()
-                        if "duplicate column name" in err_msg or ("no such table" in err_msg and ("daily_metrics" in err_msg or "daily_metric_quality" in err_msg or "health_data_points" in err_msg or "user_profile" in err_msg or "ai_settings" in err_msg or "lab_results" in err_msg)):
+                        if "duplicate column name" in err_msg or ("no such table" in err_msg and ("daily_metrics" in err_msg or "daily_metric_quality" in err_msg or "health_data_points" in err_msg or "user_profile" in err_msg or "ai_settings" in err_msg or "lab_results" in err_msg or "daily_checkins" in err_msg)):
                             continue
                         raise exc
                 conn.execute(f"PRAGMA user_version = {migration.version};")

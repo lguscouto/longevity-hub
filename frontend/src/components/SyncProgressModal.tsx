@@ -41,11 +41,20 @@ export interface SyncResult {
   last_sync?: string
 }
 
+export type SyncSourceKey = 'zepp' | 'google_health' | 'hevy'
+
+export interface SyncProgress {
+  is_syncing: boolean
+  current_source?: SyncSourceKey | 'finalizing' | null
+  source_statuses?: Partial<Record<SyncSourceKey, 'pending' | 'running' | 'completed' | 'partial' | 'error' | 'skipped'>>
+}
+
 export interface SyncProgressModalProps {
   isOpen: boolean
   onClose: () => void
   isSyncing: boolean
   syncResult?: SyncResult | null
+  syncProgress?: SyncProgress | null
   onViewHistory?: () => void
   onReauthenticate?: () => void
   onRetrySync?: () => void
@@ -74,6 +83,7 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
   onClose,
   isSyncing,
   syncResult,
+  syncProgress,
   onViewHistory,
   onReauthenticate,
   onRetrySync,
@@ -116,6 +126,32 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
   const unprocessableTotal =
     (syncResult?.unprocessable_records ?? 0) + zeppSkipped + googleSkipped + hevySkippedCount
   const importedTotal = zeppCount + googleCount + hevyCount
+
+  const sourceProgress = (source: SyncSourceKey, completedLabel: string) => {
+    const status = syncProgress?.source_statuses?.[source]
+    if (syncProgress?.current_source === source || status === 'running') {
+      return { label: 'Sincronizando...', tone: 'text-cyan-600 dark:text-cyan-400 font-semibold animate-pulse' }
+    }
+    if (status === 'pending') {
+      return { label: 'Na fila', tone: 'text-slate-500 dark:text-slate-400 font-medium' }
+    }
+    if (status === 'completed') {
+      return { label: 'Concluído', tone: 'text-emerald-600 dark:text-emerald-400 font-semibold' }
+    }
+    if (status === 'partial') {
+      return { label: 'Concluído com avisos', tone: 'text-amber-600 dark:text-amber-400 font-semibold' }
+    }
+    if (status === 'error') {
+      return { label: 'Falhou', tone: 'text-rose-600 dark:text-rose-400 font-semibold' }
+    }
+    if (status === 'skipped') {
+      return { label: 'Não configurado', tone: 'text-slate-500 dark:text-slate-400 font-medium' }
+    }
+    if (isSyncing) {
+      return { label: 'Aguardando etapa', tone: 'text-slate-500 dark:text-slate-400 font-medium' }
+    }
+    return { label: completedLabel, tone: 'text-emerald-600 dark:text-emerald-400 font-bold' }
+  }
 
   const allWarnings = useMemo(() => {
     const list: string[] = []
@@ -164,6 +200,11 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
   const isSuccess =
     !isSyncing && syncResult?.status === 'ok' && !isPartial && !isExpired && !hasError
 
+  const warningProgress = { label: 'Em andamento', tone: 'text-amber-600 dark:text-amber-400 font-semibold' }
+  const zeppProgress = isWarning ? warningProgress : sourceProgress('zepp', `${zeppCount} registros`)
+  const googleProgress = isWarning ? warningProgress : sourceProgress('google_health', `${googleCount} registros`)
+  const hevyProgress = isWarning ? warningProgress : sourceProgress('hevy', `${hevyCount} treinos`)
+
   const dataCoveredUntil =
     syncResult?.data_covered_until ||
     (typeof syncResult?.zepp === 'object' ? syncResult?.zepp?.data_covered_until : undefined)
@@ -183,7 +224,20 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
   }, [hasError, isDisconnected, isExpired, isPartial, isStale, isSuccess, isSyncing, isWarning])
 
   const description = useMemo(() => {
-    if (isSyncing) return `Atualizando seus dados do Zepp, Google Health e Hevy (${elapsedSeconds}s)`
+    if (isSyncing) {
+      const sourceLabels: Record<NonNullable<SyncProgress['current_source']>, string> = {
+        zepp: 'Coletando dados do Zepp / Amazfit',
+        google_health: 'Sincronizando Google Health',
+        hevy: 'Buscando treinos no Hevy',
+        finalizing: 'Consolidando os resultados',
+      }
+      const stage = syncProgress?.current_source
+        ? sourceLabels[syncProgress.current_source]
+        : syncProgress?.is_syncing === false
+        ? 'Etapas concluídas; aguardando a resposta final do servidor'
+        : 'Conectando ao serviço de sincronização'
+      return `${stage} (${elapsedSeconds}s)`
+    }
     if (isExpired) {
       return (
         syncResult?.message ??
@@ -236,6 +290,8 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
     isSyncing,
     isWarning,
     syncResult?.message,
+    syncProgress?.current_source,
+    syncProgress?.is_syncing,
     unprocessableTotal,
   ])
 
@@ -322,11 +378,16 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
         </p>
       </div>
 
-      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 mb-6 overflow-hidden">
+      <div
+        className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 mb-6 overflow-hidden"
+        role={isSyncing ? 'progressbar' : undefined}
+        aria-label={isSyncing ? 'Progresso da sincronização' : undefined}
+        aria-valuetext={isSyncing ? description : undefined}
+      >
         <div
           className={`h-full transition-all duration-500 ${
             isSyncing
-              ? 'w-3/4 bg-cyan-500 animate-pulse'
+              ? 'sync-progress-indeterminate w-1/3 bg-cyan-500'
               : isSuccess
               ? 'w-full bg-emerald-500'
               : isPartial || isWarning || isStale
@@ -350,18 +411,8 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
             <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>Zepp / Amazfit (sono, frequência cardíaca, passos)</span>
           </div>
-          <span
-            className={
-              isSyncing
-                ? 'text-cyan-600 dark:text-cyan-400 font-semibold animate-pulse'
-                : hasError
-                ? 'text-rose-600 dark:text-rose-400 font-bold'
-                : isWarning
-                ? 'text-amber-600 dark:text-amber-400 font-bold'
-                : 'text-emerald-600 dark:text-emerald-400 font-bold'
-            }
-          >
-            {isSyncing ? 'Processando...' : isWarning ? 'Em andamento' : `${zeppCount} registros`}
+          <span className={zeppProgress.tone}>
+            {zeppProgress.label}
           </span>
         </div>
 
@@ -378,18 +429,8 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
             <Shield className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
             <span>Google Health (passos, sono, frequência cardíaca, peso)</span>
           </div>
-          <span
-            className={
-              isSyncing
-                ? 'text-cyan-600 dark:text-cyan-400 font-semibold animate-pulse'
-                : hasError
-                ? 'text-rose-600 dark:text-rose-400 font-bold'
-                : isWarning
-                ? 'text-amber-600 dark:text-amber-400 font-bold'
-                : 'text-emerald-600 dark:text-emerald-400 font-bold'
-            }
-          >
-            {isSyncing ? 'Processando...' : isWarning ? 'Em andamento' : `${googleCount} registros`}
+          <span className={googleProgress.tone}>
+            {googleProgress.label}
           </span>
         </div>
 
@@ -406,28 +447,12 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
             <Dumbbell className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
             <span>Hevy (musculação, séries, volume)</span>
           </div>
-          <span
-            className={
-              isSyncing
-                ? 'text-cyan-600 dark:text-cyan-400 font-semibold animate-pulse'
-                : hasError || hevyError
-                ? 'text-rose-600 dark:text-rose-400 font-bold'
-                : isWarning
-                ? 'text-amber-600 dark:text-amber-400 font-bold'
-                : hevySkipped
-                ? 'text-slate-500 dark:text-slate-400 font-medium'
-                : 'text-purple-600 dark:text-purple-400 font-bold'
-            }
-          >
-            {isSyncing
-              ? 'Processando...'
-              : isWarning
-              ? 'Em andamento'
+          <span className={hevyProgress.tone}>
+            {hevyError
+              ? 'Falhou'
               : hevySkipped
               ? 'Não configurado'
-              : hevyError
-              ? 'Falha'
-              : `${hevyCount} treinos`}
+              : hevyProgress.label}
           </span>
         </div>
       </div>

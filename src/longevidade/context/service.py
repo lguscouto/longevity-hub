@@ -430,14 +430,15 @@ class TimelineContextService:
         return results
 
     def analyze_before_after_intervention(
-        self, intervention_id: int, days_before: int = 30, days_after: int = 30
+        self, intervention_id: int, days_before: int = 30, days_after: int = 30, days_during: int = 30
     ) -> BeforeAfterAnalysisResponse:
         """Executa a análise Antes vs. Depois com balanço de covariáveis para uma intervenção/suplemento."""
         from longevidade.context.confounders import analyze_before_after_intervention as run_analysis
 
         with self._get_connection() as conn:
             return run_analysis(
-                conn, intervention_id=intervention_id, days_before=days_before, days_after=days_after
+                conn, intervention_id=intervention_id, days_before=days_before,
+                days_after=days_after, days_during=days_during,
             )
 
     def analyze_n_of_1_confounders(self, experiment_id: int) -> ConfounderReport:

@@ -31,6 +31,7 @@ const mockEnrichedProfile: ProfileData = {
     chronological_age: 32.0,
     age_delta: -2.6,
     pace_of_aging: 0.88,
+    method: 'PhenoAge',
     status: 'Otimização Celular Favorável',
   },
 
@@ -66,10 +67,10 @@ describe('ProfilePersonalSection (Fase 2: Hero, Biological Age & Golden Biomarke
     // Metas
     expect(screen.getByText('Saúde Cardiovascular')).toBeInTheDocument();
     expect(screen.getByText('Hipertrofia & Força')).toBeInTheDocument();
-    expect(screen.getByText('Rejuvenescimento Celular')).toBeInTheDocument();
+    expect(screen.getByText('Acompanhar PhenoAge')).toBeInTheDocument();
   });
 
-  it('renders BiologicalAgeSnapshotCard with biological age, delta and pace of aging', () => {
+  it('renders the model estimate and comparison without framing it as rejuvenation or aging speed', () => {
     render(
       <ProfilePersonalSection
         profile={mockEnrichedProfile}
@@ -77,12 +78,24 @@ describe('ProfilePersonalSection (Fase 2: Hero, Biological Age & Golden Biomarke
       />
     );
 
-    expect(screen.getByText(/Idade Biológica Celular \(PhenoAge\)/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Estimativa de idade fenotípica \(PhenoAge\)/ })).toBeInTheDocument();
     expect(screen.getByText('29.4')).toBeInTheDocument();
     expect(screen.getByText('-2.6')).toBeInTheDocument();
-    expect(screen.getAllByText(/Rejuvenescimento/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('0.88x')).toBeInTheDocument();
-    expect(screen.getByText(/Otimização Celular Favorável/)).toBeInTheDocument();
+    expect(screen.getByText('Estimativa exploratória')).toBeInTheDocument();
+    expect(screen.queryByText('0.88x')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Otimização Celular Favorável|Rejuvenescimento Celular|Desgaste celular/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Referência do método' }).getAttribute('href')).toContain('journals.plos.org');
+  });
+
+  it('does not invent a zero-year difference when chronological age is missing', () => {
+    const withoutChronologicalAge: ProfileData = {
+      ...mockEnrichedProfile,
+      chronological_age: undefined,
+      biological_age: { biological_age: 29.4, chronological_age: null, age_delta: null, method: 'PhenoAge' },
+    };
+    render(<ProfilePersonalSection profile={withoutChronologicalAge} onUpdateProfile={vi.fn()} />);
+    expect(screen.getByText('Sem idade cronológica comparável.')).toBeInTheDocument();
+    expect(screen.queryByText('0.0')).not.toBeInTheDocument();
   });
 
   it('renders educational empty state for biological age when no lab data is present', () => {
@@ -99,8 +112,9 @@ describe('ProfilePersonalSection (Fase 2: Hero, Biological Age & Golden Biomarke
     );
 
     expect(screen.getByText('Sem dados de exames')).toBeInTheDocument();
-    expect(screen.getByText(/Como funciona o cálculo da Idade Biológica\?/)).toBeInTheDocument();
-    expect(screen.getByText(/desenvolvido na Universidade de Yale/)).toBeInTheDocument();
+    expect(screen.getByText('Como interpretar PhenoAge?')).toBeInTheDocument();
+    expect(screen.getByText(/não mede diretamente o envelhecimento celular/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Estudo de validação em coorte populacional' }).getAttribute('href')).toContain('journals.plos.org');
   });
 
   it('renders GoldenBiomarkersGrid with VO2 Max, HRV, body fat, WHtR and grip strength', () => {

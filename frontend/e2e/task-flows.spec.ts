@@ -272,6 +272,13 @@ for (const vp of VIEWPORTS) {
       const modal = page.getByRole('dialog');
       await expect(modal).toBeVisible();
       await expect(modal.getByRole('heading', { name: 'Registrar medição' })).toBeVisible();
+      const rhr = modal.getByLabel('Frequência cardíaca em repouso (bpm)');
+      const awakeProtocol = modal.getByLabel('Medição acordado, em repouso');
+      await expect(awakeProtocol).toBeDisabled();
+      await rhr.fill('72');
+      await expect(awakeProtocol).toBeEnabled();
+      await awakeProtocol.check();
+      await expect(awakeProtocol).toBeChecked();
 
       // Close modal
       const closeBtn = page.getByLabel('Fechar modal');

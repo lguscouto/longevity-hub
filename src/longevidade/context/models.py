@@ -270,6 +270,7 @@ class BeforeAfterAnalysisResponse(BaseModel):
     target_metric_name: Optional[str] = None
     control_period: Dict[str, Any]
     treatment_period: Dict[str, Any]
+    phase_summaries: Dict[str, Any] = Field(default_factory=dict)
     metric_comparison: Optional[Dict[str, Any]] = None
     confounder_report: ConfounderReport
 

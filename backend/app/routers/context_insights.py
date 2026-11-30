@@ -202,15 +202,17 @@ def trigger_change_point_detection(
 def get_before_after_intervention(
     intervention_id: int,
     days_before: int = Query(30, ge=7, le=180, description="Dias de histórico para controle pré-intervenção"),
-    days_after: int = Query(30, ge=7, le=180, description="Dias de observação pós-início da intervenção"),
+    days_during: int = Query(30, ge=7, le=180, description="Janela descritiva durante a intervenção"),
+    days_after: int = Query(30, ge=7, le=180, description="Dias de observação após o término registrado"),
 ):
-    """Executa a análise Antes vs. Depois de uma intervenção/suplemento com balanço de confundidores exógenos."""
+    """Compara períodos antes, durante e após; os resumos de cada fase são descritivos."""
     service = _get_service()
     try:
         return service.analyze_before_after_intervention(
             intervention_id=intervention_id,
             days_before=days_before,
             days_after=days_after,
+            days_during=days_during,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))

@@ -2,7 +2,7 @@ import threading
 from datetime import date, datetime, timezone
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 
 from backend.app.config import get_db_path, ZEPP_DATA_DIR, GOOGLE_DATA_DIR, BASE_DIR
 from longevidade.db.schema import initialize_db
@@ -16,10 +16,33 @@ _zepp_sync_lock = threading.Lock()
 _zepp_sync_state: Dict[str, Any] = {
     "is_syncing": False,
     "started_at": None,
+    "current_source": None,
+    "source_statuses": {},
     "last_sync": None,
     "last_status": None,
     "last_error": None,
 }
+
+
+def _set_sync_progress(current_source: Optional[str], **source_statuses: str) -> None:
+    """Publish the current source for the authenticated sync-status endpoint."""
+    statuses = dict(_zepp_sync_state.get("source_statuses") or {})
+    statuses.update(source_statuses)
+    _zepp_sync_state["source_statuses"] = statuses
+    _zepp_sync_state["current_source"] = current_source
+
+
+def _sync_source_status(result: Any) -> str:
+    if not isinstance(result, dict):
+        return "completed"
+    status = str(result.get("status", "")).strip().lower()
+    if status in {"erro", "error"}:
+        return "error"
+    if status in {"aviso", "warning", "partial"}:
+        return "partial"
+    if status == "skipped":
+        return "skipped"
+    return "completed"
 
 
 class DailyMetricInput(BaseModel):
@@ -34,6 +57,7 @@ class DailyMetricInput(BaseModel):
     sleep_start: Optional[str] = None
     sleep_end: Optional[str] = None
     rhr_bpm: Optional[float] = None
+    rhr_protocol: Literal["awake_resting"] | None = None
     avg_hr_bpm: Optional[float] = None
     hrv_ms: Optional[float] = None
     readiness_score: Optional[float] = None
@@ -102,10 +126,13 @@ def get_metrics(
 
 @router.post("")
 def add_or_update_metric(input_data: DailyMetricInput):
+    data = input_data.model_dump(exclude_unset=True)
+    rhr_protocol = data.pop("rhr_protocol", None)
+    if rhr_protocol and (input_data.rhr_bpm is None or not 20 <= input_data.rhr_bpm <= 250):
+        raise HTTPException(422, "O protocolo em repouso acordado requer uma medição válida de FC.")
     db_path = get_db_path()
     initialize_db(db_path)
     repo = LongevityRepository(db_path)
-    data = input_data.model_dump(exclude_unset=True)
     source = str(data.get("source") or "Manual").strip() or "Manual"
     data["source"] = source
     observed_at = datetime.now(timezone.utc).isoformat()
@@ -116,7 +143,7 @@ def add_or_update_metric(input_data: DailyMetricInput):
             "date_ref": input_data.date_ref,
             "metric_key": key,
             "source": source,
-            "method": method,
+            "method": rhr_protocol if key == "rhr_bpm" and rhr_protocol else method,
             "observed_at": observed_at,
             "sample_count": 1,
             "coverage_pct": None,
@@ -126,15 +153,14 @@ def add_or_update_metric(input_data: DailyMetricInput):
         for key, value in data.items()
         if key not in excluded_keys and value is not None
     ]
-    repo.upsert_daily_metric(data)
-    if quality_items:
-        repo.save_daily_metric_quality(quality_items)
+    repo.upsert_daily_metric(data, quality_items=quality_items)
     return {"status": "ok", "message": f"Métrica para {input_data.date_ref} salva com sucesso"}
 
 
 @router.get("/sync/status")
 def get_sync_status():
     status = dict(_zepp_sync_state)
+    status["source_statuses"] = dict(_zepp_sync_state.get("source_statuses") or {})
     if not status.get("last_sync"):
         try:
             db_path = get_db_path()
@@ -189,6 +215,14 @@ def _execute_sync(days: Optional[int] = None, full: bool = False, include_hevy: 
 def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include_hevy: bool = True):
     _zepp_sync_state["is_syncing"] = True
     _zepp_sync_state["started_at"] = datetime.now(timezone.utc).isoformat()
+    _zepp_sync_state["last_status"] = "running"
+    _zepp_sync_state["last_error"] = None
+    _zepp_sync_state["source_statuses"] = {
+        "zepp": "running",
+        "google_health": "pending",
+        "hevy": "pending" if include_hevy else "skipped",
+    }
+    _zepp_sync_state["current_source"] = "zepp"
     try:
         db_path = get_db_path()
         initialize_db(db_path)
@@ -200,28 +234,36 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
         # Não mascarar falha de coleta Zepp como sucesso nem reconciliar fontes
         # secundárias sobre snapshots sabidamente antigos.
         if isinstance(zepp_result, dict) and zepp_result.get("status") == "ERRO":
+            _set_sync_progress("zepp", zepp="error")
             detail = "Não foi possível atualizar os dados do Zepp."
             _zepp_sync_state["last_status"] = "error"
             _zepp_sync_state["last_error"] = detail
             raise HTTPException(status_code=502, detail=detail)
+        _set_sync_progress(
+            "google_health",
+            zepp=_sync_source_status(zepp_result),
+            google_health="running",
+        )
 
         # 2. Importa/Reconcilia dados da Google Health API / Health Connect (Passos, PA, Frequência Cardíaca, Peso, Gordura)
-        try:
-            from longevidade.ingestion.google_health_client import GoogleHealthClient
-            from longevidade.ingestion.google_importer import sync_google_health_api
+        from longevidade.ingestion.google_health_client import GoogleHealthClient
+        from longevidade.ingestion.google_importer import sync_google_health_api
 
-            gh_client = GoogleHealthClient()
-            if gh_client.is_authenticated() and not gh_client.is_reauthentication_required():
-                google_result = sync_google_health_api(repo=repo, days=days or 90, client=gh_client)
-            else:
-                google_result = import_google_health_data(GOOGLE_DATA_DIR, repo)
-        except Exception:
+        gh_client = GoogleHealthClient()
+        if gh_client.is_authenticated() and not gh_client.is_reauthentication_required():
+            google_result = sync_google_health_api(repo=repo, days=days or 90, client=gh_client)
+        else:
             google_result = import_google_health_data(GOOGLE_DATA_DIR, repo)
+        _set_sync_progress(
+            "hevy" if include_hevy else "finalizing",
+            google_health=_sync_source_status(google_result),
+        )
 
         # 3. Importa treinos do Hevy (Musculação, volume e cargas)
         hevy_result = None
         hevy_count = 0
         if include_hevy:
+            _set_sync_progress("hevy", hevy="running")
             try:
                 from longevidade.ingestion.hevy_client import (
                     HevyClient,
@@ -249,6 +291,7 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
                     "records_inserted": 0,
                     "summary": "Não foi possível sincronizar o Hevy.",
                 }
+            _set_sync_progress("finalizing", hevy=_sync_source_status(hevy_result))
 
         zepp_count = (
             zepp_result.get("records_inserted", 0)
@@ -315,13 +358,20 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
         }
     except HTTPException as exc:
         _zepp_sync_state["last_status"] = "error"
+        current_source = _zepp_sync_state.get("current_source")
+        if current_source in {"zepp", "google_health", "hevy"}:
+            _set_sync_progress(current_source, **{current_source: "error"})
         if not _zepp_sync_state.get("last_error"):
             _zepp_sync_state["last_error"] = str(exc.detail)
         raise
     except Exception:
         _zepp_sync_state["last_status"] = "error"
+        current_source = _zepp_sync_state.get("current_source")
+        if current_source in {"zepp", "google_health", "hevy"}:
+            _set_sync_progress(current_source, **{current_source: "error"})
         _zepp_sync_state["last_error"] = 'Falha na sincronização integrada.'
         raise
     finally:
         _zepp_sync_state["is_syncing"] = False
+        _zepp_sync_state["current_source"] = None
 

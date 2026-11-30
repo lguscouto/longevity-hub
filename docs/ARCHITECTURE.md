@@ -8,14 +8,15 @@
 
 ```mermaid
 flowchart LR
-    UI["Frontend SPA<br/>React 19 + Vite 8 + TS + Tailwind 4"] -->|"REST /api/* (Cookies HttpOnly)"| API["Backend FastAPI (:8887)<br/>authorization_middleware + 27 routers"]
+    UI["Frontend SPA<br/>React 19 + Vite 8 + TS + Tailwind 4"] -->|"REST /api/* (Cookies HttpOnly)"| API["Backend FastAPI (:8887)<br/>authorization_middleware + 28 routers"]
     API --> DOM["Core de Domínio<br/>src/longevidade/*"]
     DOM --> REPO["LongevityRepository<br/>(@contextmanager + SQLite WAL)"]
-    REPO --> DB[("data/longevity.sqlite3<br/>user_version = 27 (41 tabelas)")]
+    REPO --> DB[("data/longevity.sqlite3<br/>user_version = 29 (41 tabelas)")]
     DOM --> KEY["Cofre do SO (keyring)<br/>+ .env / ambiente"]
     DOM --> INT["Integrações Internas<br/>Zepp | Google Health v4 | Hevy"]
     DOM --> LLM["Copiloto IA (BYOK)<br/>OpenRouter | OpenAI | Anthropic"]
     CRON["Agendador Windows<br/>Longevidade_DailySync (07h / 21h)"] -->|"file_sync_lock"| DOM
+    UI -->|"dashboard/day · series · insights · weekly"| API
 ```
 
 ---
@@ -45,14 +46,14 @@ longevidade/
 │       ├── access.py                              # Auth do proprietário, middleware de autorização, rate limit, CLI de senha/PIN
 │       ├── personal_access.py                     # CLI administrativa para contas de Personal Trainer
 │       ├── config.py                              # Resolução de diretórios e get_db_path() (LONGEVIDADE_DB_PATH)
-│       └── routers/                               # 27 routers REST por domínio (/api/*)
+│       └── routers/                               # 28 routers REST por domínio (/api/*), incluindo dashboard.py
 ├── src/longevidade/
 │   ├── version.py                                 # Fonte única de verdade da versão (__version__ = "2.5.0")
 │   ├── env.py / backup.py / sync_lock.py          # Carregamento .env, backup atômico ZIP e lock entre processos
-│   ├── db/                                        # schema.py, migrations.py (v1..v27), repository.py
+│   ├── db/                                        # schema.py, migrations.py (v1..v29), repository.py
 │   ├── algorithms/                                # phenoage, phenoage_panel, kdm/calculators, daily_guidance, n_of_1, cgm_metrics, personal_baseline
 │   ├── calculators/                               # kdm_age, energy_and_stress, circadian, cardio_ratios, physiological_targets
-│   ├── metrics/                                   # derived_catalog (67 métricas), engine, unit_conversion, catalog
+│   ├── metrics/                                   # derived_catalog (67 métricas), engine, scoring.py Hub 3.0, unit_conversion, catalog
 │   ├── ingestion/                                 # zepp_importer, zepp_workout_decoder, zepp_strength_catalog, google_importer, google_health_client, hevy_client, lab_parser, lab_normalization, lab_preview_worker
 │   ├── integrations/google_health/                # Cliente v4, OAuth state, registry de DataTypes, webhooks e assinatura ECDSA
 │   ├── context/                                   # Timeline, eventos, backfill, baselines, change_detection, confounders, personal_associations, safe_reconcile
@@ -97,8 +98,19 @@ longevidade/
 
 ### 5.2 Sincronização concorrente (`HTTP` / `Agendada` / `Webhook`)
 1. `scripts/run_scheduled_sync.py` (07:00 e 21:00), `POST /api/metrics/sync/*` ou `POST /api/google-health/webhook` adquirem `file_sync_lock` (`src/longevidade/sync_lock.py`).
-2. Zepp é processado via snapshots com manifesto SHA-256 (`--fetch-only`); Google Health API v4 utiliza estado incremental em `google_health_sync_state` e `health_data_points`.
-3. Gravações em `daily_metrics` preservam valores existentes quando novos campos vêm nulos e invalidam a proveniência prévia dos campos sobrescritos em `daily_metric_quality` na mesma transação.
+2. Zepp, Google Health API v4 e Hevy são executados em sequência no endpoint combinado. O estado em memória expõe `current_source` e `source_statuses` por `GET /api/sync/status`; a requisição principal continua síncrona e não informa percentual nem progresso por registro.
+3. Zepp é processado via snapshots com manifesto SHA-256 (`--fetch-only`); Google Health API v4 utiliza estado incremental em `google_health_sync_state` e `health_data_points`.
+4. Gravações manuais e do Google passam valores e proveniência no mesmo upsert/transação de `daily_metrics`; campos atualizados invalidam a proveniência anterior e registram a qualidade nova atomicamente. Falhas de inicialização/importação da API não são mascaradas como sucesso do importador legado por arquivo.
+
+### 5.3 Dashboard Hub 3.0 (rollout opcional)
+
+1. `frontend/src/components/dashboard/ReadinessPanel.tsx`, `HealthPillars.tsx` e `HubFollowup.tsx` chamam os endpoints `/api/dashboard/*` por `requestJson`; o modelo clássico continua selecionável e padrão. `/api/daily-guidance` também usa `build_daily_readiness`, mantendo a orientação do modelo clássico no mesmo score, baseline e critérios de proveniência.
+2. `backend/app/routers/dashboard.py` resolve a data pelo fuso salvo no perfil, carrega projeções diárias e check-ins por intervalo e proveniência em lote via `LongevityRepository`. Para `/day`, conserva 90 dias de métricas civis e limita a leitura granular noturna ao período necessário para as comparações de prontidão. O resumo semanal compara apenas métodos compatíveis, inclui sono com qualidade elegível, atribui registros à origem e oferece Markdown para download manual; o histórico anterior cobre a janela de baseline da semana comparada. Séries não leem o arquivo operacional de banco diretamente no componente.
+3. `backend/app/readiness_data.py` é a leitura compartilhada pela dashboard, orientação, séries noturnas e prontidão semanal. Ela limita RMSSD e frequência cardíaca às janelas reais dos episódios de sono; `LongevityRepository.get_zepp_series()` executa buscas temporais indexadas por `idx_zepp_series_window`, garantido pela migração v29. O módulo `src/longevidade/metrics/nightly_observations.py` agrupa episódios de sono e amostras das tabelas existentes. `nightly_scoring.py` aplica `health-scoring@2.0.0`. `scoring.py` mantém os indicadores civis e as regras anteriores para reprodução. Insights mantêm regras determinísticas versionadas no router.
+4. Valores sem qualidade verificável permanecem visíveis sem nota. Referências incompatíveis impedem a comparação de prontidão. Respostas são `no-store` e não gravam pontuações, cache, insights ou histórico derivados.
+5. Exames, pressão, SpO₂, VO₂ e composição corporal são organizados nos pilares sem escore agregado. O painel de longevidade reaproveita os componentes existentes de PhenoAge/KDM e os apresenta de forma independente.
+6. O Doctor Briefing usa a data civil do fuso salvo no perfil. Timestamps sem offset das trilhas de auditoria SQLite são interpretados como UTC e convertidos para esse fuso antes de selecionar eventos no período.
+7. Favoritos de indicadores elegíveis ficam nas preferências do navegador; cards favoritados aparecem primeiro. A análise de intervenções mantém a resposta legada e acrescenta resumo descritivo por fase, sem inferir causalidade.
 
 ---
 
@@ -116,6 +128,9 @@ longevidade/
 | 2026-10/11 | Internalização de Zepp e Google Health API v4 no próprio repositório | Eliminar acoplamento frágil com pastas irmãs (`../zepp`, `../google health`) |
 | 2026-11 | Navegação em 6 áreas canônicas com hash routing e frontend estático servido pelo FastAPI | Execução em 1 clique via `run_app.bat` na porta `8887` |
 | 2026-11 | `file_sync_lock` + backup atômico antes de lotes e reconciliações | Evitar corrupção e corrida entre servidor web, webhook e tarefa agendada |
+| 2026-11 | Hub 3.0 como modelo opcional, com pontuação determinística calculada sob demanda e sem migração de banco | Validar cobertura, proveniência e compreensão antes de promover o layout ou persistir resultados derivados |
+| 2026-11-28 | Migração SQLite aditiva v28 para disposição e qualidade de sono percebida no check-in | Separar percepção matinal de energia e contexto subjetivo do sono, preservar clientes legados e deixar ausentes como `NULL` |
+| 2026-11-29 | Migração v29 garante índice composto de séries Zepp; leituras de prontidão consultam somente janelas noturnas necessárias | Reduzir leituras históricas sem alterar a resposta da dashboard; custo medido do índice no banco copiado: ~170,2 MiB |
 
 ---
 

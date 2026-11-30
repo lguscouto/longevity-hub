@@ -47,6 +47,27 @@ describe('PhenoAgeWidget', () => {
     expect(screen.queryByText(/40\.5\s*yrs/i)).not.toBeInTheDocument()
   })
 
+  it('shows the age difference neutrally rather than labeling lower PhenoAge as rejuvenation', () => {
+    render(
+      <PhenoAgeWidget
+        latestRecord={{
+          status: 'complete',
+          pheno_age: 40,
+          chronological_age: 42,
+          age_delta: -2,
+          calculated_at: '2026-07-30',
+        } as any}
+        latestKdmRecord={null as any}
+        onRecalculate={vi.fn()}
+      />,
+    )
+
+    const delta = screen.getByText('-2 anos vs. cronológica')
+    expect(delta).toHaveClass('text-slate-600')
+    expect(delta).not.toHaveClass('text-emerald-600')
+    expect(screen.queryByText(/rejuvenescimento/i)).not.toBeInTheDocument()
+  })
+
   it('calculates from registered clinical labs without injecting example biomarker values', () => {
     const onRecalculate = vi.fn()
 

@@ -11,7 +11,7 @@ from typing import Any, Dict, List
 import numpy as np
 
 from longevidade.db.repository import LongevityRepository
-from longevidade.reports.briefing_context import briefing_context
+from longevidade.reports.briefing_context import briefing_context, profile_local_today
 from longevidade.reports.lab_selection import get_clinical_lab_snapshot
 from longevidade.reports.lab_reference import lab_reference_status
 
@@ -37,7 +37,7 @@ def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None
     user_prof = repo.get_user_profile() or {}
     name, age_str = briefing_identity(user_prof, patient_name, patient_age)
 
-    today = date.today()
+    today = profile_local_today(user_prof)
     daily_90 = repo.get_daily_metrics_between((today - timedelta(days=89)).isoformat(), today.isoformat())
     first_30 = (today - timedelta(days=29)).isoformat()
     daily_30 = [row for row in daily_90 if row["date_ref"] >= first_30]
@@ -145,7 +145,10 @@ def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None
     if goals:
         lines.extend(["", "---", "", "## 3. Objetivos registrados no perfil", ""])
         lines.extend(f"- {goal}" for goal in goals)
-    for title, items in briefing_context(repo, daily_90, clinical_snapshot, today, questions, selected_event_ids):
+    for title, items in briefing_context(
+        repo, daily_90, clinical_snapshot, today, questions, selected_event_ids,
+        timezone_name=user_prof.get("timezone"),
+    ):
         lines.extend(["", f"## {title}", ""])
         lines.extend(f"- {item}" for item in items)
     lines.extend(["", "---", "*Documento gerado automaticamente pelo Longevidade Hub.*"])

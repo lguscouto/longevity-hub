@@ -123,18 +123,15 @@ def sync_google_health_api(
         "hrv_method",
         "hrv_source",
     }
-    all_quality_items: list[Dict[str, Any]] = []
-
     for rec in records:
         if len(rec) > 2:
-            repo.upsert_daily_metric(rec)
-            inserted += 1
             date_ref = rec.get("date_ref")
+            quality_items: list[Dict[str, Any]] = []
             if date_ref:
                 for metric_key, val in rec.items():
                     if metric_key in metadata_keys or val is None:
                         continue
-                    all_quality_items.append({
+                    quality_items.append({
                         "date_ref": date_ref,
                         "metric_key": metric_key,
                         "source": str(rec.get("source") or "GoogleHealthAPI"),
@@ -148,14 +145,10 @@ def sync_google_health_api(
                         "original_reference": "https://health.googleapis.com/v4",
                         "parser_version": "google-health-v4",
                     })
+            repo.upsert_daily_metric(rec, quality_items=quality_items)
+            inserted += 1
         else:
             rejected += 1
-
-    if all_quality_items:
-        try:
-            repo.save_daily_metric_quality(all_quality_items)
-        except Exception:
-            pass
 
     status = "SUCESSO" if not errors else ("AVISO" if inserted > 0 else "ERRO")
     summary = f"Sincronizados {inserted} registros da Google Health API v4 ({len(records)} lidos"
@@ -348,9 +341,30 @@ def import_google_health_data(
 
     records_inserted = 0
     records_rejected = 0
+    observed_at = datetime.now(timezone.utc).isoformat()
+    metadata_keys = {
+        "date_ref", "source", "source_device", "source_platform", "provider",
+        "sleep_start", "sleep_end", "vo2_max_measured_at", "hrv_method", "hrv_source",
+    }
     for dt_str, rec in daily_records.items():
         if len(rec) > 2:
-            repo.upsert_daily_metric(rec)
+            quality_items = [
+                {
+                    "date_ref": dt_str,
+                    "metric_key": metric_key,
+                    "source": str(rec.get("source") or "GoogleHealth"),
+                    "observed_at": observed_at,
+                    "sample_count": 1,
+                    "coverage_pct": None,
+                    "quality_status": "not_verifiable",
+                    "warnings": ["Importação de arquivo sem cobertura de medição verificável."],
+                    "method": "google_health_file_import",
+                    "parser_version": "google-health-file",
+                }
+                for metric_key, value in rec.items()
+                if metric_key not in metadata_keys and value is not None
+            ]
+            repo.upsert_daily_metric(rec, quality_items=quality_items)
             records_inserted += 1
         else:
             records_rejected += 1

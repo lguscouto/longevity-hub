@@ -13,6 +13,16 @@ import {
 import { fetchBeforeAfterIntervention, fetchNOf1Confounders } from './api'
 import type { BeforeAfterAnalysisResponse, ConfounderReport, CovariateItem } from './types'
 
+const PHASE_LABELS = { before: 'Antes', during: 'Durante', after: 'Após' } as const
+const PHASE_STATUS_LABELS: Record<string, string> = {
+  completed: 'Período concluído',
+  ongoing: 'Intervenção em andamento',
+  window_limited: 'Janela limitada para comparação',
+  not_started: 'Período ainda não iniciado',
+  available: 'Período posterior disponível',
+  partial: 'Período posterior parcial',
+}
+
 export interface ConfounderBalanceModalProps {
   isOpen: boolean
   onClose: () => void
@@ -183,6 +193,39 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
                   </span>
                 </div>
               </div>
+
+              {beforeAfterData?.phase_summaries && (
+                <section aria-label="Resultados descritivos por fase" className="space-y-2 rounded-radius-lg border border-slate-200 p-3 dark:border-slate-800">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">Antes, durante e após</h3>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Médias e medianas descritivas de {beforeAfterData.target_metric_name ?? beforeAfterData.target_metric ?? 'métrica selecionada'}; não demonstram causalidade.</p>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {Object.entries(PHASE_LABELS).map(([key, label]) => {
+                      const phase = beforeAfterData.phase_summaries?.[key as keyof typeof PHASE_LABELS]
+                      if (!phase) return null
+                      const numberFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+                      const dates = phase.period.start && phase.period.end
+                        ? `${phase.period.start} até ${phase.period.end}`
+                        : PHASE_STATUS_LABELS[phase.status] ?? 'Janela indisponível'
+                      return (
+                        <div key={key} className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-950/60">
+                          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">{label}</h4>
+                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{dates}</p>
+                          <p className="mt-2 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                            {phase.data_status === 'available' && phase.statistics.mean != null
+                              ? `Média ${numberFormat.format(phase.statistics.mean)} · mediana ${numberFormat.format(phase.statistics.median ?? phase.statistics.mean)}`
+                              : 'Sem observações suficientes'}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{phase.period.observations_count}/{phase.period.calendar_days} dias com observação</p>
+                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{PHASE_STATUS_LABELS[phase.status] ?? phase.status}</p>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">Dados ausentes permanecem lacunas. A comparação é observacional e não atribui mudanças à intervenção.</p>
+                </section>
+              )}
 
               {/* Banner de Viés Explicativo */}
               {report.has_severe_confounding ? (

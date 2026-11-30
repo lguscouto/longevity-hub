@@ -63,7 +63,6 @@ def _load_zepp_step_details() -> Tuple[Dict[str, Dict[str, Any]], List[Dict[str,
     zepp_file = ZEPP_DATA_DIR / "band_data.json"
     if not zepp_file.is_file():
         return {}, []
-
     try:
         stat = zepp_file.stat()
         cache_key = (str(zepp_file.resolve()), stat.st_mtime_ns)
@@ -142,6 +141,25 @@ def _load_zepp_step_details() -> Tuple[Dict[str, Dict[str, Any]], List[Dict[str,
         return details, hourly_profile
     except Exception:
         return {}, []
+
+
+def resolve_daily_step_goal(
+    date_ref: str,
+    details: Dict[str, Dict[str, Any]],
+    *,
+    default_goal: int = 8000,
+) -> Tuple[int, str]:
+    """Resolve the same per-day/default step goal used by the Steps dashboard."""
+    day_details = details.get(date_ref) or {}
+    day_goal = day_details.get("goal")
+    if isinstance(day_goal, (int, float)) and not isinstance(day_goal, bool) and day_goal > 0:
+        return int(day_goal), "Meta diária Zepp"
+    if details:
+        latest_key = max(details)
+        configured_goal = details[latest_key].get("goal")
+        if isinstance(configured_goal, (int, float)) and not isinstance(configured_goal, bool) and configured_goal > 0:
+            return int(configured_goal), "Meta Zepp mais recente"
+    return default_goal, "Meta padrão do aplicativo"
 
 
 def _parse_hourly_steps_payload(raw_value: Any) -> Optional[Dict[str, Any]]:

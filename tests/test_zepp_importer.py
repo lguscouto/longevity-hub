@@ -239,6 +239,7 @@ class TestZeppImporterComDados:
             **_make_zepp_record(data_referencia=day),
             "hrv_rmssd_media_ms": 56.0, "hrv_method": "RMSSD_mean", "hrv_source": "HRVRMSSD/real_data",
             "amostras_hrv_rmssd": 2,
+            "rhr_method": "zepp_readiness_sleep_rhr", "rhr_stream": "readiness",
             "hrv_rmssd_series": [(f"{day}T06:00:00+00:00", 54.0, "watch-9"),
                                  (f"{day}T06:01:00+00:00", 58.0, "watch-9")],
         }
@@ -246,6 +247,7 @@ class TestZeppImporterComDados:
         (data_dir / "metadata.json").write_text(json.dumps({"manifest": "manifest.json"}), encoding="utf-8")
         (data_dir / "manifest.json").write_text(json.dumps({"files": [
             {"filename": "hrv.json", "sha256": "b" * 64},
+            {"filename": "readiness.json", "sha256": "c" * 64},
         ]}), encoding="utf-8")
 
         result = import_zepp_data(data_dir, repo, collect=False, start_date=today, end_date=today)
@@ -256,6 +258,9 @@ class TestZeppImporterComDados:
         assert quality["device_id"] == "watch-9"
         assert quality["original_reference"] == "sha256:" + "b" * 64
         assert quality["parser_version"] == "zepp-daily-v1"
+        rhr_quality = next(item for item in repo.get_daily_metric_quality(day) if item["metric_key"] == "rhr_bpm")
+        assert rhr_quality["method"] == "zepp_readiness_sleep_rhr"
+        assert rhr_quality["original_reference"] == "sha256:" + "c" * 64
 
     def test_aguarda_coleta_da_nuvem_antes_de_ler_snapshots(
         self, repo: LongevityRepository, zepp_env: Path, monkeypatch: pytest.MonkeyPatch

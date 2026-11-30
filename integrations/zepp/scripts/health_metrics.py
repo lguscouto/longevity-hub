@@ -24,6 +24,11 @@ except Exception:
     APP_TIMEZONE = timezone.utc
 
 _DEFAULT_TIMEZONE = APP_TIMEZONE_NAME
+_RHR_METHODS = {
+    "heart_rate": "zepp_heart_rate_resting",
+    "readiness": "zepp_readiness_sleep_rhr",
+    "band_data": "zepp_band_sleep_rhr",
+}
 
 
 _RECORD_KEYS = (
@@ -47,6 +52,8 @@ _RECORD_KEYS = (
     "data_pesagem",
     "imc",
     "fc_repouso_bpm",
+    "rhr_method",
+    "rhr_stream",
     "fc_media_bpm",
     "hrv_sono_ms",
     "hrv_rmssd_media_ms",
@@ -650,6 +657,26 @@ def _readiness_values(payload: dict[str, Any], reference: date) -> tuple[int | f
     )
 
 
+def read_resting_heart_rate_methods(
+    data_dir: Path, days: list[date],
+) -> dict[date, tuple[int | float, str]]:
+    """Corroborate legacy daily values against the retained dedicated streams."""
+    heart_rate, heart_rate_available = _read_json(data_dir, "heart_rate.json")
+    readiness, readiness_available = _read_json(data_dir, "readiness.json")
+    if not heart_rate_available or not readiness_available:
+        return {}
+    results = {}
+    for day in days:
+        resting_hr, _ = _heart_rate_values(heart_rate, day)
+        if resting_hr is not None:
+            results[day] = (resting_hr, _RHR_METHODS["heart_rate"])
+            continue
+        _, _, sleep_rhr = _readiness_values(readiness, day)
+        if sleep_rhr is not None:
+            results[day] = (sleep_rhr, _RHR_METHODS["readiness"])
+    return results
+
+
 def _readiness_components(payload: dict[str, Any], reference: date) -> dict[str, int | float]:
     candidates = _items_for_day(payload, reference)
     if not candidates:
@@ -1089,8 +1116,13 @@ def build_zepp_daily_record(data_dir: str | Path, reference_date: str | date | d
     weight, weighing_date, bmi = _select_weight(payloads["weight"], reference)
     resting_hr, average_hr = _heart_rate_values(payloads["heart_rate"], reference)
     readiness, sleep_hrv, sleep_rhr = _readiness_values(payloads["readiness"], reference)
+    rhr_stream = "readiness" if sleep_rhr is not None else None
     if sleep_rhr is None and adv_band.get("slp_rhr_bpm") is not None:
         sleep_rhr = adv_band["slp_rhr_bpm"]
+        rhr_stream = "band_data"
+    if resting_hr is not None:
+        rhr_stream = "heart_rate"
+    rhr_method = _RHR_METHODS[rhr_stream] if rhr_stream is not None else None
     vo2_details = _vo2_measurement_details(payloads["vo2_max"], reference)
     workout_count, workout_duration = _workout_values(payloads["workout_history"], reference)
     delta_temp_c, temp_score = _temperature_values(payloads["temperature"], reference)
@@ -1186,6 +1218,8 @@ def build_zepp_daily_record(data_dir: str | Path, reference_date: str | date | d
         "data_pesagem": weighing_date,
         "imc": bmi,
         "fc_repouso_bpm": resting_hr,
+        "rhr_method": rhr_method,
+        "rhr_stream": rhr_stream,
         "fc_media_bpm": average_hr,
         "hrv_sono_ms": sleep_hrv,
         "hrv_rmssd_media_ms": hrv_rmssd_avg,

@@ -5,9 +5,10 @@ Agrega dados do SQLite (Perfil, PhenoAge, KDM Age, Wearables, Exames, Razões Ca
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from longevidade.db.repository import LongevityRepository
 from longevidade.calculators.kdm_age import (
@@ -65,10 +66,19 @@ def build_patient_clinical_context(
     compliance_list = repo.get_daily_compliance_history(days=14)
     audit_logs = repo.get_supplement_audit_logs(limit=25)
 
-    today_str = date.today().isoformat()
+    timezone_name = str(profile.get("timezone") or "America/Sao_Paulo")
+    try:
+        user_timezone = ZoneInfo(timezone_name)
+    except ZoneInfoNotFoundError:
+        user_timezone = ZoneInfo("America/Sao_Paulo")
+        timezone_name = "America/Sao_Paulo"
+    today = datetime.now(user_timezone).date()
+    today_str = today.isoformat()
     today_metric = repo.get_daily_metric_by_date(today_str)
-    all_60_metrics = repo.get_daily_metrics(days=60)
-    history_metrics = [m for m in all_60_metrics if m.get("date_ref") and m["date_ref"] < today_str]
+    history_metrics = repo.get_daily_metrics_between(
+        (today - timedelta(days=60)).isoformat(),
+        (today - timedelta(days=1)).isoformat(),
+    )
     resolved_today, rhr_projected = resolve_today_metric_with_rhr_fallback(today_metric, history_metrics)
     guidance_res = generate_daily_guidance(resolved_today, history_metrics)
     energy_res = calculate_energy_bank(resolved_today)

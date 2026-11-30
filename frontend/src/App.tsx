@@ -53,9 +53,12 @@ import {
 } from './lib/dataSemantics'
 import type { PipelineRun } from './components/PipelineStatusPanel'
 import type { SyncState } from './components/ui/SyncStatusBadge'
-import type { SyncResult } from './components/SyncProgressModal'
+import type { SyncProgress, SyncResult } from './components/SyncProgressModal'
 import { DashboardEditor } from './components/dashboard/DashboardEditor'
 import { CustomDashboard } from './components/dashboard/CustomDashboard'
+import { ReadinessPanel } from './components/dashboard/ReadinessPanel'
+import { HealthPillars } from './components/dashboard/HealthPillars'
+import { HealthHeatmap, HubInsights, WeeklySummary } from './components/dashboard/HubFollowup'
 import { calendarRange } from './components/dashboard/dateRange'
 import {
   DASHBOARD_MODELS,
@@ -104,6 +107,9 @@ type DailyMetric = {
   sleep_score?: number | null
   vo2_max?: number | null
   vo2_max_measured_at?: string | null
+  weight_kg?: number | null
+  body_fat_pct?: number | null
+  waist_cm?: number | null
   hrv_method?: string | null
   systolic_bp?: number | null
   diastolic_bp?: number | null
@@ -309,6 +315,7 @@ export default function App({
   const [syncState, setSyncState] = useState<SyncState>('never')
   const [dataCoveredUntil, setDataCoveredUntil] = useState<string | null>(null)
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null)
+  const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null)
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false)
   const [showWorkoutsTable, setShowWorkoutsTable] = useState(false)
 
@@ -348,7 +355,7 @@ export default function App({
     : dashboardPreferences.layouts[dashboardPreferences.active]
   const customWidgetsKey = activeCustomLayout?.widgets.map(widget => widget.id).sort().join(',') ?? ''
   const customNeedsMetricRange = activeCustomLayout?.widgets.some(widget =>
-    ['metrics', 'training', 'sleep', 'steps', 'chart', 'coverage', 'sleepChart', 'stepsChart'].includes(widget.id),
+    ['metrics', 'training', 'sleep', 'steps', 'chart', 'coverage', 'sleepChart', 'stepsChart', 'pillars', 'longevity'].includes(widget.id),
   ) ?? false
   const customDateRange = calendarRange(selectedDate, daysRange)
 
@@ -553,7 +560,7 @@ export default function App({
     try {
       const [requiredData, nextKdmRecord, syncStatus] = await Promise.all([
         Promise.all([
-          requestJson<DailyMetric[]>(`/api/metrics?days=${daysRange}`),
+          requestJson<DailyMetric[]>(`/api/metrics?start_date=${encodeURIComponent(selectedDate)}&end_date=${encodeURIComponent(selectedDate)}`),
           requestJson<any[]>('/api/labs').catch((err) => {
             errorsMap['Exames'] = err?.message || 'Falha ao carregar exames'
             return []
@@ -610,13 +617,16 @@ export default function App({
       setCgmSummaries([])
       setError(caught instanceof ApiError ? caught.message : 'Não foi possível carregar os dados do dashboard.')
     } finally {
-      if (sequence === refreshSequence.current) setLoading(false)
+      if (sequence === refreshSequence.current) {
+        setGuidanceRevision(previous => previous + 1)
+        setLoading(false)
+      }
     }
   }
 
   useEffect(() => {
     void fetchDashboardData()
-  }, [daysRange])
+  }, [selectedDate])
 
   useEffect(() => {
     if (activeTab === 'profile' || activeTab === 'system') {
@@ -624,17 +634,48 @@ export default function App({
     }
   }, [activeTab])
 
+  useEffect(() => {
+    if (!isSyncing) return
+
+    let active = true
+    let requestInFlight = false
+    let observedRunningState = false
+    const pollSyncProgress = async () => {
+      if (requestInFlight) return
+      requestInFlight = true
+      try {
+        const status = await requestJson<SyncProgress & { is_syncing: boolean }>('/api/sync/status')
+        if (!active) return
+        if (status.is_syncing) observedRunningState = true
+        if (status.is_syncing || observedRunningState) setSyncProgress(status)
+      } catch {
+        // A falha no polling não interrompe a sincronização nem a requisição principal.
+      } finally {
+        requestInFlight = false
+      }
+    }
+
+    void pollSyncProgress()
+    const timer = setInterval(() => void pollSyncProgress(), 1500)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [isSyncing])
+
   const handleSyncZepp = async (full: boolean = false) => {
     if (isSyncing || isSyncingGoogle) return
     setIsSyncing(true)
     setSyncState('syncing')
     setSyncResult(null)
+    setSyncProgress(null)
     setIsSyncModalOpen(true)
 
     try {
       const isFull = full === true
       const endpoint = isFull ? '/api/sync/all?full=true' : '/api/sync/all'
       const result = await requestJson<SyncResult>(endpoint, { method: 'POST' })
+      setSyncProgress(null)
       setSyncResult(result)
 
       const zeppCount =
@@ -705,6 +746,7 @@ export default function App({
       }
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
+        setSyncProgress(null)
         setSyncState('syncing')
         setSyncResult({
           status: 'warning',
@@ -716,6 +758,8 @@ export default function App({
           type: 'warning',
         })
       } else {
+        const progress = await requestJson<SyncProgress>('/api/sync/status').catch(() => null)
+        if (progress) setSyncProgress(progress)
         const errMsg = caught instanceof ApiError ? caught.message : 'Falha ao sincronizar as fontes.'
         const isExp = errMsg.toLowerCase().includes('token') || errMsg.toLowerCase().includes('expirad')
         setSyncState(isExp ? 'expired' : 'error')
@@ -755,6 +799,11 @@ export default function App({
     setIsSyncingGoogle(true)
     setSyncState('syncing')
     setSyncResult(null)
+    setSyncProgress({
+      is_syncing: true,
+      current_source: 'google_health',
+      source_statuses: { zepp: 'skipped', google_health: 'running', hevy: 'skipped' },
+    })
     setIsSyncModalOpen(true)
 
     try {
@@ -792,6 +841,7 @@ export default function App({
       })
     } finally {
       setIsSyncingGoogle(false)
+      setSyncProgress(null)
     }
   }
 
@@ -935,6 +985,46 @@ export default function App({
     switch (id) {
       case 'guidance':
         return <DailyGuidanceCard selectedDate={selectedDate} refreshKey={guidanceRevision} presentation="editorial" />
+      case 'readiness':
+        return <ReadinessPanel
+          selectedDate={selectedDate}
+          refreshKey={guidanceRevision}
+          favoriteMetrics={dashboardPreferences.favoriteMetrics}
+          onToggleFavorite={metric => setDashboardPreferences(current => ({
+            ...current,
+            favoriteMetrics: current.favoriteMetrics.includes(metric)
+              ? current.favoriteMetrics.filter(item => item !== metric)
+              : [...current.favoriteMetrics, metric],
+          }))}
+        />
+      case 'pillars':
+        return <HealthPillars
+          metric={customActiveMetric}
+          selectedDate={selectedDate}
+          labs={labs}
+          cgmSummary={cgmSummaries.find(summary => summary.date_ref === selectedDate) ?? null}
+        />
+      case 'healthmap':
+        return <HealthHeatmap selectedDate={selectedDate} onSelectDate={setSelectedDate} refreshKey={guidanceRevision} />
+      case 'insights':
+        return <HubInsights selectedDate={selectedDate} refreshKey={guidanceRevision} />
+      case 'weekly':
+        return <WeeklySummary selectedDate={selectedDate} refreshKey={guidanceRevision} />
+      case 'longevity':
+        return (
+          <section aria-label="Painel de longevidade" className="surface-card space-y-4 rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
+            <header>
+              <h3 className="text-lg font-bold text-slate-950 dark:text-white">Longevidade</h3>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Idades biológicas e medidas relacionadas são exibidas separadamente, com método e data disponíveis.</p>
+            </header>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Idade cronológica</p><p className="mt-1 font-semibold tabular-nums">{profile.chronological_age != null ? `${formatDecimal(profile.chronological_age)} anos` : 'Não informada'}</p></div>
+              <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">VO₂ máximo · {customActiveMetric?.vo2_max_measured_at ?? 'data não informada'}</p><p className="mt-1 font-semibold tabular-nums">{customActiveMetric?.vo2_max != null ? `${formatDecimal(customActiveMetric.vo2_max)} mL/kg/min` : 'Sem registro nesta data'}</p></div>
+              <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Estimativas biológicas</p><p className="mt-1 text-sm text-slate-700 dark:text-slate-300">PhenoAge e KDM têm metodologias e limitações distintas.</p></div>
+            </div>
+            {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} />}
+          </section>
+        )
       case 'metrics':
         return (
           <section aria-label="Indicadores do dia" className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -1108,7 +1198,7 @@ export default function App({
           }
         >
           <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-5 sm:space-y-8">
-            {error && (
+            {error && !(activeTab === 'overview' && activeCustomLayout && customMetricsError === error) && (
               <div role="alert" className="rounded-2xl border border-rose-500/50 bg-rose-500/10 dark:bg-rose-950/40 p-4 text-rose-900 dark:text-rose-100">
                 {error}
               </div>
@@ -1342,7 +1432,10 @@ export default function App({
                 renderWidget={renderCustomWidget}
                 storageError={dashboardStorageError}
                 metricLoadError={customMetricsError}
-                onRetry={() => setCustomMetricsRetry(value => value + 1)}
+                onRetry={() => {
+                  setCustomMetricsRetry(value => value + 1)
+                  void fetchDashboardData()
+                }}
                 onCustomize={() => setIsDashboardEditorOpen(true)}
               />
             )}
@@ -1504,6 +1597,7 @@ export default function App({
                 onClose={() => setIsSyncModalOpen(false)}
                 isSyncing={isSyncing || isSyncingGoogle}
                 syncResult={syncResult}
+                syncProgress={syncProgress}
                 onViewHistory={handleViewPipelineHistory}
                 onReauthenticate={() => setShowGoogleHealthModal(true)}
                 onRetrySync={() => void handleSyncZepp()}

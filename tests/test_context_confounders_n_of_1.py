@@ -4,6 +4,7 @@ Respeita estritamente o AGENTS.md injetando o fixture client: TestClient.
 """
 
 from fastapi.testclient import TestClient
+from datetime import date, timedelta
 
 from longevidade.context.confounders import (
     calculate_continuous_standardized_diff,
@@ -139,8 +140,13 @@ def test_before_after_intervention_analysis(client: TestClient):
                 "rhr_bpm": 62.0,
             },
         )
+    for offset in range(14):
+        after_day = date(2026, 8, 16) + timedelta(days=offset)
+        repo.upsert_daily_metric({"date_ref": after_day.isoformat(), "hrv_ms": 64.0})
 
-    resp = client.get(f"/api/context/before-after/{int_id}?days_before=14&days_after=14")
+    resp = client.get(
+        f"/api/context/before-after/{int_id}?days_before=14&days_during=32&days_after=14"
+    )
     assert resp.status_code == 200
     data = resp.json()
 
@@ -149,6 +155,11 @@ def test_before_after_intervention_analysis(client: TestClient):
     assert data["target_metric"] == "hrv_ms"
     assert data["metric_comparison"] is not None
     assert data["metric_comparison"]["treatment_mean"] > data["metric_comparison"]["control_mean"]
+    assert data["phase_summaries"]["before"]["statistics"]["mean"] == 48
+    assert data["phase_summaries"]["during"]["period"]["observations_count"] == 17
+    assert data["phase_summaries"]["during"]["statistics"]["mean"] == 58
+    assert data["phase_summaries"]["after"]["period"]["observations_count"] == 14
+    assert data["phase_summaries"]["after"]["statistics"]["median"] == 64
     assert "confounder_report" in data
     assert data["confounder_report"]["disclaimer"] is not None
 

@@ -176,3 +176,22 @@ def test_sync_google_health_api_persists_extended_metrics_and_provenance(repo: L
         assert q_full[key]["original_reference"] == "https://health.googleapis.com/v4"
     assert "sleep_start" not in q_map
     assert "sleep_end" not in q_map
+
+
+def test_sync_google_health_metric_and_provenance_roll_back_together(
+    repo: LongevityRepository, tmp_path: Path, monkeypatch,
+):
+    creds = GoogleHealthCredentials(access_token="valid_token")
+    client = GoogleHealthClient(credentials=creds, token_path=tmp_path / "token.json")
+    monkeypatch.setattr(
+        LongevityRepository,
+        "_save_daily_metric_quality",
+        staticmethod(lambda _conn, _items: (_ for _ in ()).throw(RuntimeError("quality write failed"))),
+    )
+    with patch.object(client, "fetch_daily_metrics_summary", return_value=([{
+        "date_ref": "2026-09-11", "source": "GoogleHealthAPI", "steps": 9200,
+    }], [])):
+        with pytest.raises(RuntimeError, match="quality write failed"):
+            sync_google_health_api(repo, days=1, client=client)
+
+    assert repo.get_daily_metric_by_date("2026-09-11") is None

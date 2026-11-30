@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Sparkles, Smile, Activity, Zap, Check } from 'lucide-react'
+import { Sparkles, Smile, Activity, Zap, Check, Battery, Moon, Dumbbell, type LucideIcon } from 'lucide-react'
 import { requestJson } from '../lib/api'
 import { CheckinEvents } from './CheckinEvents'
 
@@ -11,6 +11,8 @@ interface DailyCheckinCardProps {
 interface CheckinState {
   date_ref: string
   energy_score?: number | null
+  readiness_self_score?: number | null
+  perceived_sleep_quality?: number | null
   mood_score?: number | null
   perceived_stress?: number | null
   soreness_score?: number | null
@@ -31,8 +33,11 @@ const AVAILABLE_TAGS = [
 const emptyCheckin = (dateRef: string): CheckinState => ({
   date_ref: dateRef,
   energy_score: null,
+  readiness_self_score: null,
+  perceived_sleep_quality: null,
   mood_score: null,
   perceived_stress: null,
+  soreness_score: null,
   tags: [],
   notes: '',
 })
@@ -43,6 +48,34 @@ const normalizeCheckin = (data: CheckinState, fallbackDate: string): CheckinStat
   date_ref: data?.date_ref || fallbackDate,
   tags: Array.isArray(data?.tags) ? data.tags : [],
 })
+
+type ScoreControlKey = 'energy_score' | 'mood_score' | 'perceived_stress' | 'soreness_score' | 'readiness_self_score' | 'perceived_sleep_quality'
+type ScoreTone = 'amber' | 'emerald' | 'rose' | 'violet' | 'cyan' | 'blue'
+
+const SCORE_CONTROLS: Array<{
+  key: ScoreControlKey
+  label: string
+  icon: LucideIcon
+  tone: ScoreTone
+  low: string
+  high: string
+}> = [
+  { key: 'energy_score', label: 'Energia', icon: Zap, tone: 'amber', low: 'Baixa', high: 'Alta' },
+  { key: 'mood_score', label: 'Humor / ânimo', icon: Smile, tone: 'emerald', low: 'Pior', high: 'Melhor' },
+  { key: 'perceived_stress', label: 'Estresse', icon: Activity, tone: 'rose', low: 'Baixo', high: 'Alto' },
+  { key: 'soreness_score', label: 'Dores musculares', icon: Dumbbell, tone: 'violet', low: 'Nenhuma', high: 'Intensa' },
+  { key: 'readiness_self_score', label: 'Disposição para hoje', icon: Battery, tone: 'cyan', low: 'Baixa', high: 'Alta' },
+  { key: 'perceived_sleep_quality', label: 'Qualidade percebida do sono', icon: Moon, tone: 'blue', low: 'Ruim', high: 'Ótima' },
+]
+
+const SCORE_TONE_CLASSES: Record<ScoreTone, { selected: string; idle: string }> = {
+  amber: { selected: 'bg-amber-500 text-slate-950 border-amber-400', idle: 'hover:border-amber-500/50' },
+  emerald: { selected: 'bg-emerald-500 text-slate-950 border-emerald-400', idle: 'hover:border-emerald-500/50' },
+  rose: { selected: 'bg-rose-500 text-white border-rose-400', idle: 'hover:border-rose-500/50' },
+  violet: { selected: 'bg-violet-500 text-white border-violet-400', idle: 'hover:border-violet-500/50' },
+  cyan: { selected: 'bg-cyan-500 text-slate-950 border-cyan-400', idle: 'hover:border-cyan-500/50' },
+  blue: { selected: 'bg-blue-500 text-white border-blue-400', idle: 'hover:border-blue-500/50' },
+}
 
 export const DailyCheckinCard: React.FC<DailyCheckinCardProps> = ({ selectedDate, onCheckinUpdated }) => {
   const [checkin, setCheckin] = useState<CheckinState>(() => emptyCheckin(selectedDate))
@@ -257,7 +290,7 @@ export const DailyCheckinCard: React.FC<DailyCheckinCardProps> = ({ selectedDate
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Check-in Diário de Percepção (30s)</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Contexto subjetivo de energia, estresse e hábitos</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Energia, disposição, sono percebido, humor, estresse e dores</p>
           </div>
         </div>
 
@@ -285,81 +318,37 @@ export const DailyCheckinCard: React.FC<DailyCheckinCardProps> = ({ selectedDate
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Disposição / Energia */}
-        <div className="space-y-1.5" role="group" aria-label="Energia Percebida">
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
-            <Zap className="h-3.5 w-3.5 text-amber-500" /> Energia Percebida
-          </span>
-          <div className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5].map((level) => (
-              <button
-                key={level}
-                type="button"
-                aria-label={`Energia nível ${level}`}
-                aria-pressed={checkin.energy_score === level}
-                onClick={() => void handleScoreChange('energy_score', level)}
-                className={`flex-1 py-1.5 rounded-radius-md text-xs font-bold border transition ${
-                  checkin.energy_score === level
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
-                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-amber-500/50'
-                }`}
-              >
-                {level}
-              </button>
-            ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {SCORE_CONTROLS.map(({ key, label, icon: Icon, tone, low, high }) => (
+          <div key={key} className="space-y-1.5" role="group" aria-label={label}>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+              <Icon className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" /> {label}
+            </span>
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((level) => {
+                const selected = checkin[key] === level
+                const toneClasses = SCORE_TONE_CLASSES[tone]
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    aria-label={`${label} nível ${level}`}
+                    aria-pressed={selected}
+                    onClick={() => void handleScoreChange(key, level)}
+                    className={`flex-1 py-1.5 rounded-radius-md text-xs font-bold border transition ${
+                      selected
+                        ? `${toneClasses.selected} shadow-sm`
+                        : `bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 ${toneClasses.idle}`
+                    }`}
+                  >
+                    {level}
+                  </button>
+                )
+              })}
+            </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">1 = {low} · 5 = {high}</p>
           </div>
-        </div>
-
-        {/* Humor */}
-        <div className="space-y-1.5" role="group" aria-label="Humor e Ânimo">
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
-            <Smile className="h-3.5 w-3.5 text-emerald-500" /> Humor / Ânimo
-          </span>
-          <div className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5].map((level) => (
-              <button
-                key={level}
-                type="button"
-                aria-label={`Humor nível ${level}`}
-                aria-pressed={checkin.mood_score === level}
-                onClick={() => void handleScoreChange('mood_score', level)}
-                className={`flex-1 py-1.5 rounded-radius-md text-xs font-bold border transition ${
-                  checkin.mood_score === level
-                    ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
-                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-emerald-500/50'
-                }`}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Estresse Subjetivo */}
-        <div className="space-y-1.5" role="group" aria-label="Estresse Mental">
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
-            <Activity className="h-3.5 w-3.5 text-rose-500" /> Estresse Mental
-          </span>
-          <div className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5].map((level) => (
-              <button
-                key={level}
-                type="button"
-                aria-label={`Estresse nível ${level}`}
-                aria-pressed={checkin.perceived_stress === level}
-                onClick={() => void handleScoreChange('perceived_stress', level)}
-                className={`flex-1 py-1.5 rounded-radius-md text-xs font-bold border transition ${
-                  checkin.perceived_stress === level
-                    ? 'bg-rose-500 text-white border-rose-400 shadow-sm'
-                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-rose-500/50'
-                }`}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Tags de Hábitos e Sintomas */}

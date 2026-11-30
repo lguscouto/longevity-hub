@@ -49,14 +49,17 @@ def test_report_routes_use_profile_and_omit_invented_goals(client: TestClient):
 
 
 def test_report_context_and_questions_match_pdf_without_writing(client: TestClient, monkeypatch):
-    from datetime import date, timedelta
+    from datetime import datetime, time, timedelta, timezone
+    from zoneinfo import ZoneInfo
 
     from reportlab import rl_config
     from backend.app.config import get_db_path
+    from longevidade.reports.briefing_context import profile_local_today
 
     monkeypatch.setattr(rl_config, "pageCompression", 0)
     repo = LongevityRepository(get_db_path())
-    today = date.today()
+    repo.upsert_user_profile({"timezone": "America/Sao_Paulo"})
+    today = profile_local_today(repo.get_user_profile())
 
     def day(offset):
         return (today + timedelta(days=offset)).isoformat()
@@ -66,6 +69,16 @@ def test_report_context_and_questions_match_pdf_without_writing(client: TestClie
     repo.upsert_daily_checkin({"date_ref": day(-1), "symptom_severity": 2, "tags": ["Sintoma sintético"]})
     repo.add_intervention({"name": "Intervenção sintética", "category": "Rotina", "start_date": day(-3)})
     repo.add_supplement({"name": "Composto sintético", "dosage": "Dose sintética", "category": "Hormônio"})
+    timezone_name = (repo.get_user_profile() or {}).get("timezone") or "America/Sao_Paulo"
+    local_late_evening = datetime.combine(today, time(23, 30), tzinfo=ZoneInfo(timezone_name))
+    created_at_utc = local_late_evening.astimezone(timezone.utc).replace(tzinfo=None).isoformat(sep=" ")
+    with repo._get_connection() as conn:
+        conn.execute(
+            "UPDATE supplement_audit_logs SET created_at = ? WHERE compound_name = ?",
+            (created_at_utc, "Composto sintético"),
+        )
+        conn.commit()
+    assert created_at_utc[:10] == day(1)
     repo.add_n_of_1_experiment({
         "title": "Experimento sintético", "metric_key": "steps", "control_start": day(-10),
         "control_end": day(-8), "treatment_start": day(-7), "treatment_end": day(-5), "p_value": 0.2,

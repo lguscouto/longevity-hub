@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Activity, Compass, ArrowUpRight, ArrowDownRight, ShieldCheck } from 'lucide-react'
+import { Compass, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { requestJson } from '../lib/api'
 
 interface Factor {
@@ -17,6 +17,8 @@ interface GuidanceResponse {
   factors: Factor[]
   primary_action: string
   limitations: string[]
+  coverage?: { objective_components: number }
+  method_version?: string
 }
 
 interface DailyGuidanceCardProps {
@@ -70,6 +72,9 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
   const guidanceLabel = !guidance.label || /^(unavailable|insufficient_data)$/i.test(guidance.label.trim())
     ? 'Dados insuficientes'
     : guidance.label
+  const coverageText = guidance.method_version === 'health-scoring@2.0.0' && guidance.coverage
+    ? `${guidance.coverage.objective_components} de 3 sinais objetivos elegíveis`
+    : null
 
   if (presentation === 'editorial') {
     return (
@@ -88,6 +93,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
             Dados limitados: {limitationsList.join('; ')}
           </p>
         )}
+        {coverageText && <p className="mt-2 text-xs font-semibold text-slate-600 dark:text-slate-400">{coverageText}</p>}
       </section>
     )
   }
@@ -120,6 +126,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
                 {reasonText}
               </p>
+              {coverageText && <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-400">{coverageText}</p>}
             </div>
           </div>
 

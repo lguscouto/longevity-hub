@@ -46,6 +46,22 @@ describe('preferências de dashboards', () => {
     expect(read.layouts.trends.trendMetric).toBe('sleep_minutes')
   })
 
+  it('migra preferências antigas e oferece a composição do Hub 3.0', () => {
+    localStorage.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify({ active: 'classic', layouts: {} }))
+    const preferences = readDashboardPreferences()
+    expect(preferences.active).toBe('classic')
+    expect(preferences.layouts.hub3.widgets.map(widget => widget.id)).toContain('readiness')
+    expect(defaultDashboardLayout('hub3').widgets.map(widget => widget.id)).toContain('healthmap')
+  })
+
+  it('preserva somente favoritos válidos e remove duplicados', () => {
+    localStorage.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify({
+      active: 'hub3', layouts: {}, favoriteMetrics: ['hrv_ms', 'hrv_ms', 'unknown', 7],
+    }))
+
+    expect(readDashboardPreferences().favoriteMetrics).toEqual(['hrv_ms'])
+  })
+
   it('calcula intervalo inclusivo e mantém lacunas e zero medido', () => {
     expect(calendarRange('2024-03-01', 7)).toEqual({ startDate: '2024-02-24', endDate: '2024-03-01' })
     const points = buildSeries([

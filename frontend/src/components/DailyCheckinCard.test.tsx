@@ -10,7 +10,7 @@ vi.mock('../lib/api', () => ({
 
 type PendingWrite = {
   resolve: () => void
-  body: { energy_score?: number }
+  body: { energy_score?: number; readiness_self_score?: number; perceived_sleep_quality?: number }
 }
 
 const mockedRequestJson = vi.mocked(requestJson)
@@ -18,6 +18,8 @@ const mockedRequestJson = vi.mocked(requestJson)
 const emptyCheckin = (dateRef: string) => ({
   date_ref: dateRef,
   energy_score: null,
+  readiness_self_score: null,
+  perceived_sleep_quality: null,
   mood_score: null,
   perceived_stress: null,
   tags: [],
@@ -42,7 +44,7 @@ describe('DailyCheckinCard autosave', () => {
         return Promise.resolve(emptyCheckin(String(input).split('/').pop() ?? '2026-08-01')) as ReturnType<typeof requestJson>
       }
 
-      const body = JSON.parse(String(init.body)) as { energy_score?: number }
+      const body = JSON.parse(String(init.body)) as PendingWrite['body']
       return new Promise((resolve) => {
         pendingWrites.push({
           body,
@@ -74,6 +76,30 @@ describe('DailyCheckinCard autosave', () => {
 
     expect(pendingWrites).toHaveLength(2)
     expect(pendingWrites[1].body.energy_score).toBe(2)
+  })
+
+  it('collects disposition and perceived sleep quality in the check-in payload', async () => {
+    mockedRequestJson.mockImplementation((input, init) => {
+      if (init?.method !== 'PUT') {
+        return Promise.resolve(emptyCheckin(String(input).split('/').pop() ?? '2026-08-01')) as ReturnType<typeof requestJson>
+      }
+      return Promise.resolve(emptyCheckin('2026-08-01')) as ReturnType<typeof requestJson>
+    })
+
+    render(<DailyCheckinCard selectedDate="2026-08-01" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Disposição para hoje nível 4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Qualidade percebida do sono nível 3' }))
+
+    await act(async () => {
+      vi.advanceTimersByTime(600)
+      await Promise.resolve()
+    })
+
+    const write = mockedRequestJson.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(write).toBeDefined()
+    const body = JSON.parse(String(write?.[1]?.body)) as PendingWrite['body']
+    expect(body.readiness_self_score).toBe(4)
+    expect(body.perceived_sleep_quality).toBe(3)
   })
 
   it('retries a failed save only after an explicit user action', async () => {

@@ -1,10 +1,6 @@
 import React from 'react';
 import {
   Dna,
-  TrendingDown,
-  TrendingUp,
-  Clock,
-  Sparkles,
   Info,
 } from 'lucide-react';
 import { BiologicalAgeInfo } from './ProfileTypes';
@@ -38,7 +34,7 @@ export const BiologicalAgeSnapshotCard: React.FC<BiologicalAgeSnapshotCardProps>
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Idade Biológica & Velocidade de Envelhecimento
+                Estimativas de idade biológica
               </h3>
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 Modelo Phenotypic Age & KDM BioAge
@@ -52,11 +48,14 @@ export const BiologicalAgeSnapshotCard: React.FC<BiologicalAgeSnapshotCardProps>
           <Info className="h-5 w-5 text-indigo-500 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <p className="font-semibold text-slate-800 dark:text-slate-200">
-              Como funciona o cálculo da Idade Biológica?
+              Como interpretar PhenoAge?
             </p>
             <p className="leading-relaxed">
-              O Longevidade Hub utiliza o algoritmo clínico validado <strong>PhenoAge</strong> (desenvolvido na Universidade de Yale), que cruza 9 biomarcadores laboratoriais de sangue (Albumina, Creatinina, Glicose, PCR-us, Linfócitos, VCM, RDW, Fosfatase Alcalina e Leucócitos) para determinar o desgaste fisiológico celular em comparação com a sua idade cronológica.
+              <strong>PhenoAge</strong> é um modelo de idade fenotípica que combina idade cronológica e 9 biomarcadores laboratoriais. Foi desenvolvido e avaliado em coortes populacionais para estudar diferenças de risco de mortalidade entre pessoas; não mede diretamente o envelhecimento celular e não fornece diagnóstico nem previsão clínica individual.
             </p>
+            <a href="https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002718" target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center text-xs font-semibold text-indigo-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300">
+              Estudo de validação em coorte populacional
+            </a>
             <p className="text-slate-500 dark:text-slate-400 pt-1">
               Registre seus exames na aba <em>Exames</em> para visualizar seu relatório biológico completo.
             </p>
@@ -68,9 +67,11 @@ export const BiologicalAgeSnapshotCard: React.FC<BiologicalAgeSnapshotCardProps>
 
   const bioAge = biologicalAge!.biological_age!;
   const chronoAge = biologicalAge!.chronological_age ?? chronologicalAge;
-  const delta = biologicalAge!.age_delta ?? (chronoAge ? Number((bioAge - chronoAge).toFixed(1)) : 0);
-  const isRejuvenated = delta < 0;
-  const pace = biologicalAge!.pace_of_aging;
+  const delta = biologicalAge!.age_delta ?? (chronoAge != null ? Number((bioAge - chronoAge).toFixed(1)) : null);
+  const method = biologicalAge!.method || (biologicalAge!.record_origin === 'kdm' ? 'KDM' : 'PhenoAge');
+  const sourceUrl = method === 'KDM'
+    ? 'https://www.sciencedirect.com/science/article/abs/pii/S0047637405002654'
+    : 'https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002718';
 
   return (
     <div
@@ -86,14 +87,14 @@ export const BiologicalAgeSnapshotCard: React.FC<BiologicalAgeSnapshotCardProps>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Idade Biológica Celular (PhenoAge)
+                Estimativa de idade fenotípica ({method})
               </h3>
-              <StatusBadge variant={isRejuvenated ? 'success' : 'warning'}>
-                {biologicalAge?.status || (isRejuvenated ? 'Otimização Celular' : 'Atenção Preventiva')}
+              <StatusBadge variant="neutral">
+                Estimativa exploratória
               </StatusBadge>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Calculado a partir de 9 biomarcadores clínicos de sangue
+              Método e data do cálculo
               {biologicalAge?.calculated_at && ` • Atualizado em ${biologicalAge.calculated_at.slice(0, 10)}`}
             </p>
           </div>
@@ -105,7 +106,7 @@ export const BiologicalAgeSnapshotCard: React.FC<BiologicalAgeSnapshotCardProps>
         {/* Idade Biológica */}
         <div className="p-4 rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs flex flex-col justify-between">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Idade Biológica Estimada
+            Idade estimada pelo modelo
           </span>
           <div className="my-2">
             <div className="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">
@@ -121,52 +122,30 @@ export const BiologicalAgeSnapshotCard: React.FC<BiologicalAgeSnapshotCardProps>
         {/* Delta Biológico */}
         <div className="p-4 rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs flex flex-col justify-between">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Delta Biológico
+            Diferença para a idade cronológica
           </span>
-          <div className="my-2 flex items-center gap-2">
-            <div
-              className={`text-3xl font-extrabold ${
-                isRejuvenated
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-amber-600 dark:text-amber-400'
-              }`}
-            >
-              {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)}{' '}
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">anos</span>
-            </div>
-            {isRejuvenated ? (
-              <span className="inline-flex items-center text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-radius-md">
-                <TrendingDown className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Rejuvenescimento
-              </span>
-            ) : (
-              <span className="inline-flex items-center text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-radius-md">
-                <TrendingUp className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Aceleração
-              </span>
-            )}
+          <div className="my-2 text-3xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+            {delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}`}{' '}
+            {delta != null && <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">anos</span>}
           </div>
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            {isRejuvenated
-              ? `Seu corpo apresenta reserva fisiológica de ${(Math.abs(delta)).toFixed(1)} anos mais jovem`
-              : 'Desgaste celular acima do cronológico; priorize intervenções de sono e inflamação'}
+            {delta == null ? 'Sem idade cronológica comparável.' : 'Diferença aritmética entre a estimativa do método e a idade cronológica; não representa anos ganhos ou perdidos.'}
           </span>
         </div>
 
-        {/* Velocidade de Envelhecimento */}
+        {/* Contexto metodológico */}
         <div className="p-4 rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Velocidade de Envelhecimento
-          </span>
-          <div className="my-2 flex items-center gap-2">
-            <div className="text-3xl font-extrabold text-slate-900 dark:text-white">
-              {pace !== undefined && pace !== null ? `${pace.toFixed(2)}x` : '1.00x'}
-            </div>
-            <Sparkles className="h-5 w-5 text-indigo-500" aria-hidden="true" />
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Interpretação</span>
+          <div className="my-2 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <Info className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+            Resultado populacional
           </div>
           <span className="text-xs text-slate-600 dark:text-slate-400">
-            {pace !== undefined && pace !== null && pace < 1.0
-              ? `Você envelhece ${Math.round((1 - pace) * 100)}% mais devagar que a média populacional`
-              : 'Ritmo próximo ao padrão cronológico populacional (1.0x)'}
+            Uma medição não define a saúde individual nem a velocidade do envelhecimento. Compare apenas resultados datados e obtidos por métodos e unidades compatíveis.
           </span>
+          <a href={sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-9 items-center text-xs font-semibold text-indigo-700 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300">
+            Referência do método
+          </a>
         </div>
       </div>
     </div>

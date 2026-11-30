@@ -1,6 +1,9 @@
 from datetime import date, timedelta
+import os
+from pathlib import Path
 
 from fastapi.testclient import TestClient
+import pytest
 
 
 def _save_metric(client: TestClient, day: date, **values: object) -> None:
@@ -68,3 +71,39 @@ def test_metrics_interval_validates_boundaries_and_empty_result(client: TestClie
         params={"start_date": start.isoformat(), "end_date": end.isoformat(), "days": 7},
     )
     assert conflicting_parameters.status_code == 422
+
+
+def test_manual_metric_endpoint_returns_matching_provenance(client: TestClient) -> None:
+    day = "2026-11-20"
+    saved = client.post("/api/metrics", json={"date_ref": day, "steps": 7000})
+    assert saved.status_code == 200
+
+    response = client.get("/api/metrics", params={"start_date": day, "end_date": day})
+    assert response.status_code == 200
+    provenance = response.json()[0]["metric_provenance"]["steps"]
+    assert provenance["source"] == "Manual"
+    assert provenance["method"] == "manual_entry"
+    assert provenance["quality_status"] == "high"
+
+
+def test_metric_value_rolls_back_when_quality_persistence_fails(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch,
+):
+    from longevidade.db.repository import LongevityRepository
+
+    repo = LongevityRepository(Path(os.environ["LONGEVIDADE_DB_PATH"]))
+
+    def fail_quality_write(_conn, _items):
+        raise RuntimeError("quality write failed")
+
+    monkeypatch.setattr(LongevityRepository, "_save_daily_metric_quality", staticmethod(fail_quality_write))
+    with pytest.raises(RuntimeError, match="quality write failed"):
+        repo.upsert_daily_metric(
+            {"date_ref": "2026-11-21", "steps": 7000},
+            quality_items=[{
+                "date_ref": "2026-11-21", "metric_key": "steps", "source": "Manual",
+                "quality_status": "high", "method": "manual_entry",
+            }],
+        )
+
+    assert repo.get_daily_metric_by_date("2026-11-21") is None

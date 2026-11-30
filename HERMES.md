@@ -78,9 +78,9 @@ Veja comandos e regras de teste em [docs/development-and-validation.md](docs/dev
 | Área | Implementação atual |
 |---|---|
 | Visão geral | Cartões de passos, RHR, HRV, sono, VO2 máximo e pressão; gráficos de HRV e fases do sono; filtro de 7/30/90 dias; indicação de confiança dos dados. |
-| Orientação & Bateria | Motores determinísticos Daily Guidance e Energy Bank com travas de segurança fail-closed e controle de cobertura. |
+| Orientação & Bateria | Daily Guidance compartilha a prontidão noturna do Hub e explicita o progresso enquanto os sinais estão em calibração. Energy Bank tem critérios próprios de cobertura. |
 | Perfil | Perfil, data de nascimento, altura, meta de peso, IMC, conexão Google e histórico completo de pipelines na parte inferior. |
-| Métricas | Consulta e upsert de métricas diárias; sincronização Zepp + arquivos Google Health. |
+| Métricas | Consulta e upsert de métricas diárias; sincronização combinada Zepp + Google Health + Hevy com consulta da fonte em andamento em `/api/sync/status`. |
 | Zepp | Fluxos, métricas diárias com qualidade/proveniência, séries, alimentação, sono e detalhes esportivos; operação descrita em [docs/integracao-zepp-implementacao.md](docs/integracao-zepp-implementacao.md). |
 | Exames | Inclusão em lote de biomarcadores, catálogo de alvos ótimos de longevidade, histórico por data e exclusão por painel. |
 | PhenoAge | Cálculo e persistência de Morgan Levine PhenoAge (2018) usando 9 marcadores de exames sanguíneos. |

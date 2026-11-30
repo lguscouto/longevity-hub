@@ -141,3 +141,53 @@ def test_v27_adds_auth_sessions_and_removes_hardcoded_trainer_seed(tmp_path):
         assert trainer_count == 0
     finally:
         conn.close()
+
+
+def test_v28_adds_optional_checkin_fields_without_changing_existing_rows():
+    conn = sqlite3.connect(":memory:")
+    try:
+        conn.execute("CREATE TABLE daily_checkins (date_ref TEXT PRIMARY KEY, energy_score INTEGER)")
+        conn.execute("INSERT INTO daily_checkins(date_ref, energy_score) VALUES ('2026-11-27', 4)")
+        conn.execute("PRAGMA user_version = 27")
+
+        assert apply_migrations(conn) == 29
+        row = conn.execute(
+            "SELECT energy_score, readiness_self_score, perceived_sleep_quality FROM daily_checkins WHERE date_ref = '2026-11-27'"
+        ).fetchone()
+        assert row == (4, None, None)
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 29
+
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute("UPDATE daily_checkins SET readiness_self_score = 0 WHERE date_ref = '2026-11-27'")
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute("UPDATE daily_checkins SET perceived_sleep_quality = 6 WHERE date_ref = '2026-11-27'")
+    finally:
+        conn.close()
+
+
+def test_v29_adds_zepp_series_index_to_existing_v28_without_changing_points():
+    conn = sqlite3.connect(":memory:")
+    try:
+        conn.execute("""CREATE TABLE health_data_points (
+            id TEXT PRIMARY KEY, provider TEXT NOT NULL, data_type TEXT NOT NULL,
+            start_time TEXT NOT NULL, end_time TEXT, value REAL
+        )""")
+        conn.execute("CREATE INDEX idx_hdp_provider_type ON health_data_points(provider, data_type)")
+        conn.execute("""INSERT INTO health_data_points
+            (id, provider, data_type, start_time, end_time, value)
+            VALUES ('kept', 'zepp', 'hrv_rmssd.value', '2026-11-28T23:00:00-03:00', '2026-11-28T23:00:00-03:00', 42)""")
+        conn.execute("PRAGMA user_version = 28")
+
+        assert apply_migrations(conn) == 29
+        index = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='index' AND name='idx_zepp_series_window'",
+        ).fetchone()
+        assert index is not None
+        assert "(provider, data_type, start_time, id)" in index[0]
+        assert conn.execute("SELECT id, value FROM health_data_points").fetchall() == [("kept", 42.0)]
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 29
+
+        assert apply_migrations(conn) == 29
+        assert conn.execute("SELECT COUNT(*) FROM health_data_points").fetchone()[0] == 1
+    finally:
+        conn.close()

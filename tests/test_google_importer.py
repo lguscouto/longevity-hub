@@ -131,6 +131,10 @@ class TestGoogleImporterSteps:
         assert steps_dict["2026-07-28"] == 8500
         assert steps_dict["2026-07-29"] == 10200
         assert steps_dict["2026-07-30"] == 7200
+        quality = repo.get_daily_metric_quality_map(["2026-07-28"])["2026-07-28"]["steps"]
+        assert quality["source"] == "GoogleHealth"
+        assert quality["method"] == "google_health_file_import"
+        assert quality["quality_status"] == "not_verifiable"
 
     def test_steps_com_fpVal(self, repo: LongevityRepository, google_data_dir: Path):
         """Testa que fpVal em steps também é lido corretamente."""

@@ -17,6 +17,7 @@ import math
 import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
 
@@ -450,8 +451,11 @@ def analyze_before_after_intervention(
     intervention_id: int,
     days_before: int = 30,
     days_after: int = 30,
+    days_during: int = 30,
 ) -> BeforeAfterAnalysisResponse:
-    """Realiza a análise comparativa Antes vs. Depois de um protocolo/intervenção."""
+    """Resume métricas antes, durante e depois, sem atribuir causalidade à intervenção."""
+    if any(isinstance(value, bool) or not 7 <= value <= 180 for value in (days_before, days_during, days_after)):
+        raise ValueError("As janelas da análise devem ter entre 7 e 180 dias.")
     cur = conn.execute("SELECT * FROM interventions WHERE id = ?;", (intervention_id,))
     row = cur.fetchone()
     if not row:
@@ -464,21 +468,55 @@ def analyze_before_after_intervention(
     from longevidade.context.baselines import ALLOWED_DAILY_METRIC_COLUMNS
     raw_target_metric = (row["target_metric"] or "hrv_ms").strip()
     target_metric = raw_target_metric if raw_target_metric in ALLOWED_DAILY_METRIC_COLUMNS else "hrv_ms"
-
     start_d = _parse_date(start_date)
+    planned_end = _parse_date(end_date) if end_date else None
+    if planned_end and planned_end < start_d:
+        raise ValueError("A data final da intervenção antecede a data inicial.")
+    timezone_row = conn.execute("SELECT timezone FROM user_profile WHERE id = 1;").fetchone()
+    timezone_name = str(timezone_row["timezone"] or "America/Sao_Paulo") if timezone_row else "America/Sao_Paulo"
+    try:
+        local_today = datetime.now(ZoneInfo(timezone_name)).date()
+    except (ZoneInfoNotFoundError, ValueError):
+        timezone_name = "America/Sao_Paulo"
+        local_today = datetime.now(ZoneInfo(timezone_name)).date()
+
     control_start = (start_d - timedelta(days=days_before)).isoformat()
     control_end = (start_d - timedelta(days=1)).isoformat()
 
     treatment_start = start_date
-    if end_date:
-        treat_end_d = min(_parse_date(end_date), start_d + timedelta(days=days_after - 1))
+    if planned_end:
+        treat_end_d = min(planned_end, start_d + timedelta(days=days_after - 1))
     else:
-        # Usa até a data atual ou dias após
-        today = date.today()
-        treat_end_d = min(today, start_d + timedelta(days=days_after - 1))
+        treat_end_d = min(local_today, start_d + timedelta(days=days_after - 1))
         if treat_end_d < start_d:
             treat_end_d = start_d + timedelta(days=days_after - 1)
     treatment_end = treat_end_d.isoformat()
+
+    during_window_end = start_d + timedelta(days=days_during - 1)
+    if planned_end:
+        during_end = min(planned_end, local_today, during_window_end)
+        if local_today < start_d:
+            during_status = "not_started"
+        elif planned_end > local_today:
+            during_status = "ongoing"
+        elif planned_end > during_window_end:
+            during_status = "window_limited"
+        else:
+            during_status = "completed"
+        if planned_end < local_today:
+            after_start = planned_end + timedelta(days=1)
+            after_end = min(local_today, after_start + timedelta(days=days_after - 1))
+            after_status = "available" if after_end >= after_start + timedelta(days=days_after - 1) else "partial"
+        else:
+            after_start = None
+            after_end = None
+            after_status = "not_started"
+    else:
+        during_end = min(local_today, during_window_end)
+        during_status = "not_started" if local_today < start_d else "ongoing"
+        after_start = None
+        after_end = None
+        after_status = "ongoing"
 
     # Busca valores da métrica alvo no banco
     cur = conn.execute(
@@ -488,7 +526,10 @@ def analyze_before_after_intervention(
         WHERE date_ref >= ? AND date_ref <= ? AND {target_metric} IS NOT NULL
         ORDER BY date_ref ASC;
         """,
-        (control_start, treatment_end),
+        (control_start, max(
+            [treat_end_d, during_end]
+            + ([after_end] if after_end else [])
+        ).isoformat()),
     )
     metric_map = {r["date_ref"]: float(r[target_metric]) for r in cur.fetchall()}
 
@@ -509,6 +550,41 @@ def analyze_before_after_intervention(
         intervention_id=intervention_id,
         exclude_intervention_name=name,
     )
+
+    def summarize_phase(
+        phase_start: date | None,
+        phase_end: date | None,
+        status: str,
+    ) -> dict[str, Any]:
+        phase_dates = (
+            _date_range_days(phase_start.isoformat(), phase_end.isoformat())
+            if phase_start is not None and phase_end is not None and phase_start <= phase_end
+            else []
+        )
+        values = [metric_map[day] for day in phase_dates if day in metric_map]
+        calendar_days = len(phase_dates)
+        return {
+            "status": status,
+            "data_status": "available" if values else "insufficient_data",
+            "period": {
+                "start": phase_start.isoformat() if phase_start else None,
+                "end": phase_end.isoformat() if phase_end else None,
+                "calendar_days": calendar_days,
+                "observations_count": len(values),
+                "coverage_pct": round(len(values) / calendar_days * 100, 1) if calendar_days else None,
+            },
+            "statistics": {
+                "mean": round(sum(values) / len(values), 2) if values else None,
+                "median": round(float(np.median(values)), 2) if values else None,
+            },
+            "method": "descriptive_mean_median@1",
+        }
+
+    phase_summaries = {
+        "before": summarize_phase(_parse_date(control_start), _parse_date(control_end), "completed"),
+        "during": summarize_phase(start_d, during_end, during_status),
+        "after": summarize_phase(after_start, after_end, after_status),
+    }
 
     metric_labels = {
         "hrv_ms": "HRV (VFC)",
@@ -540,6 +616,7 @@ def analyze_before_after_intervention(
             "days_count": len(treat_days),
             "observations_count": len(treat_vals),
         },
+        phase_summaries=phase_summaries,
         metric_comparison=stats_res,
         confounder_report=confounder_rep,
     )

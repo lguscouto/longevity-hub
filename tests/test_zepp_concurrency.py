@@ -46,7 +46,14 @@ def test_sync_zepp_concurrency_lock_returns_409(client: TestClient, monkeypatch)
         # Verifica status enquanto sincroniza
         status_res = client.get("/api/metrics/sync/status")
         assert status_res.status_code == 200
-        assert status_res.json()["is_syncing"] is True
+        active_status = status_res.json()
+        assert active_status["is_syncing"] is True
+        assert active_status["current_source"] == "zepp"
+        assert active_status["source_statuses"] == {
+            "zepp": "running",
+            "google_health": "pending",
+            "hevy": "skipped",
+        }
 
         # Segunda chamada deve falhar com HTTP 409 Conflict
         res_conflict = client.post("/api/metrics/sync/zepp")
@@ -71,6 +78,12 @@ def test_sync_zepp_concurrency_lock_returns_409(client: TestClient, monkeypatch)
     final_status = client.get("/api/metrics/sync/status").json()
     assert final_status["is_syncing"] is False
     assert final_status["last_status"] == "success"
+    assert final_status["current_source"] is None
+    assert final_status["source_statuses"] == {
+        "zepp": "completed",
+        "google_health": "completed",
+        "hevy": "skipped",
+    }
 
 
 def test_sync_zepp_lock_released_on_error(client: TestClient, monkeypatch):

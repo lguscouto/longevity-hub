@@ -54,6 +54,13 @@ def test_sync_all_sucesso_com_zepp_google_e_hevy(client: TestClient, monkeypatch
     assert data["google_health_records_imported"] == 5
     assert data["hevy_records_imported"] == 3
     assert data["data_covered_until"] == "2026-10-06 08:00:00"
+    progress = client.get("/api/sync/status").json()
+    assert progress["current_source"] is None
+    assert progress["source_statuses"] == {
+        "zepp": "completed",
+        "google_health": "completed",
+        "hevy": "completed",
+    }
 
 
 def test_sync_all_sem_chave_hevy_pula_com_elegancia(client: TestClient, monkeypatch):

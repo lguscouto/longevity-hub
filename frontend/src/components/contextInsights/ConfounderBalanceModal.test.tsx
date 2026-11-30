@@ -160,6 +160,47 @@ describe('ConfounderBalanceModal', () => {
     expect(screen.getByText('Balanceado')).toBeInTheDocument()
   })
 
+  it('shows descriptive summaries before, during and after an intervention', async () => {
+    requestJsonMock.mockResolvedValueOnce({
+      intervention_id: 3,
+      intervention_name: 'Rotina sintética',
+      category: 'routine',
+      start_date: '2026-08-15',
+      end_date: null,
+      target_metric: 'hrv_ms',
+      target_metric_name: 'VFC RMSSD',
+      control_period: { start: '2026-08-01', end: '2026-08-14', days_count: 14, observations_count: 12 },
+      treatment_period: { start: '2026-08-15', end: '2026-08-28', days_count: 14, observations_count: 10 },
+      phase_summaries: {
+        before: {
+          status: 'completed', data_status: 'available',
+          period: { start: '2026-08-01', end: '2026-08-14', calendar_days: 14, observations_count: 12, coverage_pct: 85.7 },
+          statistics: { mean: 44, median: 43 }, method: 'descriptive_mean_median@1',
+        },
+        during: {
+          status: 'ongoing', data_status: 'available',
+          period: { start: '2026-08-15', end: '2026-08-28', calendar_days: 14, observations_count: 10, coverage_pct: 71.4 },
+          statistics: { mean: 48, median: 47 }, method: 'descriptive_mean_median@1',
+        },
+        after: {
+          status: 'ongoing', data_status: 'insufficient_data',
+          period: { start: null, end: null, calendar_days: 0, observations_count: 0, coverage_pct: null },
+          statistics: { mean: null, median: null }, method: 'descriptive_mean_median@1',
+        },
+      },
+      metric_comparison: null,
+      confounder_report: mockBalancedReport,
+    })
+
+    render(<ConfounderBalanceModal isOpen onClose={vi.fn()} interventionId={3} interventionName="Rotina sintética" />)
+
+    expect(await screen.findByRole('region', { name: 'Resultados descritivos por fase' })).toBeInTheDocument()
+    expect(screen.getByText('Média 44 · mediana 43')).toBeInTheDocument()
+    expect(screen.getByText('Média 48 · mediana 47')).toBeInTheDocument()
+    expect(screen.getByText('Sem observações suficientes')).toBeInTheDocument()
+    expect(screen.getByText(/não atribui mudanças à intervenção/)).toBeInTheDocument()
+  })
+
   it('triggers onClose when close button is clicked', async () => {
     const user = userEvent.setup()
     const handleClose = vi.fn()

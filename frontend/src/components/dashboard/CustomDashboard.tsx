@@ -56,7 +56,9 @@ export function CustomDashboard({
     ? 'dashboard-theme-day'
     : model === 'trends'
       ? 'dashboard-theme-trends'
-      : 'dashboard-theme-modular'
+      : model === 'hub3'
+        ? 'dashboard-theme-day'
+        : 'dashboard-theme-modular'
   const headingStyle = model === 'day'
     ? 'text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white'
     : model === 'trends'
@@ -112,6 +114,7 @@ export function CustomDashboard({
           {model === 'day' && 'Orientação, sinais do dia e contexto em uma leitura rápida.'}
           {model === 'trends' && 'Compare suas medições no período selecionado; datas sem registro permanecem como lacunas.'}
           {model === 'modular' && 'Indicadores e ferramentas organizados em cartões que você pode ajustar.'}
+          {model === 'hub3' && 'Leitura experimental da prontidão, indicadores agrupados e evolução com cobertura explícita.'}
         </p>
       </header>
 
@@ -156,6 +159,11 @@ export function CustomDashboard({
             <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">{renderArea('below')}</div>
           </section>
         </div>
+      ) : model === 'hub3' ? (
+        <section aria-label="Dashboard de saúde">
+          <h3 className="sr-only">Painel Longevidade Hub 3.0</h3>
+          <div className="min-w-0 space-y-5">{renderArea('main')}</div>
+        </section>
       ) : (
         <section aria-label="Widgets do painel modular">
           <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">{renderArea('main')}</div>

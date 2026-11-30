@@ -52,6 +52,18 @@ Itens do ciclo de profissionalização e hardening:
 - [x] **Qualidade contínua e automação:** configurados `ruff`, `eslint` e checagens de lint/typecheck no CI (`.github/workflows/ci.yml`).
 - [ ] **Dívidas incrementais contínuas:** reduzir gradualmente o baseline do Design System (`audit-baseline.json`), eliminar colunas textuais legadas de API keys em `ai_settings` e limpar warnings legados de lint.
 
+### 5.1 Hub 3.0 — rollout incremental e opcional
+
+Esta implementação acrescenta **Hub 3.0** como modelo selecionável, sem substituir o modelo atual, mudar a versão unificada `2.5.0` ou promover pontuações experimentais a escalas clínicas.
+
+- **P0 concluído nesta entrega:** corrige a seleção do histórico da orientação diária para consultar `D−60…D−1`; o construtor do contexto da IA usa a data civil do perfil.
+- **P1 em piloto:** prontidão noturna `health-scoring@2.0.0` com baselines e confiança separados. Sono usa duração, tempo acordado, sono profundo e REM. VFC e FC usam séries comparáveis. A prontidão geral depende dos três sinais objetivos, com disposição e regularidade exibidas como contexto.
+- **P2 disponível no modelo opcional:** painel de prontidão, comparações compatíveis, fatores, sparklines, detalhe de método/proveniência e quatro pilares sem nota agregada.
+- **P3 inicial:** calendário mensal/anual de cinco séries, insights determinísticos de HRV/RHR com supressão de repetições, déficit de sono 7/14/30, resumo semanal comparável com Markdown para download manual e check-in existente. Os pontos do calendário abrem o mesmo dia no restante do painel.
+- **Reuso P4:** apresenta o painel de longevidade, análise descritiva antes/durante/após intervenções e favoritos dos indicadores elegíveis do Hub, sem combinar PhenoAge, KDM ou biomarcadores em uma nota comum.
+
+Continuam fora do escopo da pontuação experimental a regularidade, a qualidade percebida do sono, SpO₂, pressão arterial, VO₂, laboratórios e composição corporal. O check-in da migração v28 fornece disposição autorreferida e qualidade percebida do sono como registros opcionais. As metodologias, critérios e fontes do piloto estão documentados em [HEALTH_SCORING.md](HEALTH_SCORING.md).
+
 ---
 
 ## 6. O que NÃO entra (Anti-Escopo)

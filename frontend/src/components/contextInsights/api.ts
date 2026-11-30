@@ -105,10 +105,12 @@ export async function fetchBeforeAfterIntervention(
   interventionId: number,
   daysBefore = 30,
   daysAfter = 30,
+  daysDuring = 30,
 ): Promise<BeforeAfterAnalysisResponse> {
   const params = new URLSearchParams({
     days_before: String(daysBefore),
     days_after: String(daysAfter),
+    days_during: String(daysDuring),
   })
   return requestJson<BeforeAfterAnalysisResponse>(`/api/context/before-after/${interventionId}?${params.toString()}`)
 }

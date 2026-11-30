@@ -22,6 +22,7 @@ from backend.app.routers import (
     compliance,
     context_insights,
     correlations,
+    dashboard,
     daily_guidance,
     energy_circadian,
     google_health,
@@ -167,6 +168,7 @@ app.include_router(owner_router)
 app.include_router(quality.router)
 app.include_router(checkins.router)
 app.include_router(daily_guidance.router)
+app.include_router(dashboard.router)
 app.include_router(energy_circadian.router)
 app.include_router(correlations.router)
 app.include_router(workouts.router)

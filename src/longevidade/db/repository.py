@@ -436,17 +436,16 @@ class LongevityRepository:
                     age_delta = round(float(r["age_delta"]), 1) if r.get("age_delta") is not None else None
                     chrono_age = round(float(r["chronological_age"]), 1) if r.get("chronological_age") is not None else None
                     pheno_age = round(float(r["pheno_age"]), 1) if r.get("pheno_age") is not None else None
-                    pace = None
-                    if chrono_age and chrono_age > 0 and pheno_age is not None:
-                        pace = round(pheno_age / chrono_age, 2)
-                    status = "Otimização Celular Favorável" if age_delta is not None and age_delta <= 0 else "Atenção Preventiva"
                     return {
                         "calculated_at": r.get("calculated_at"),
                         "biological_age": pheno_age,
                         "chronological_age": chrono_age,
                         "age_delta": age_delta,
-                        "pace_of_aging": pace,
-                        "status": status,
+                        # PhenoAge / chronological age is not an aging velocity.
+                        # A longitudinal rate needs comparable, dated repeated tests.
+                        "pace_of_aging": None,
+                        "method": "PhenoAge",
+                        "status": "Estimativa exploratória",
                         "record_origin": r.get("record_origin", "unverified"),
                     }
             except Exception:
@@ -466,15 +465,14 @@ class LongevityRepository:
                     kdm_delta = round(float(r["kdm_delta"]), 1) if r.get("kdm_delta") is not None else None
                     chrono_age = round(float(r["chronological_age"]), 1) if r.get("chronological_age") is not None else None
                     kdm_age = round(float(r["kdm_age"]), 1) if r.get("kdm_age") is not None else None
-                    pace = round(kdm_age / chrono_age, 2) if chrono_age and chrono_age > 0 and kdm_age is not None else None
-                    status = "Otimização Celular Favorável" if kdm_delta is not None and kdm_delta <= 0 else "Atenção Preventiva"
                     return {
                         "calculated_at": r.get("calculated_at"),
                         "biological_age": kdm_age,
                         "chronological_age": chrono_age,
                         "age_delta": kdm_delta,
-                        "pace_of_aging": pace,
-                        "status": status,
+                        "pace_of_aging": None,
+                        "method": "KDM",
+                        "status": "Estimativa exploratória",
                         "record_origin": "kdm",
                     }
             except Exception:
@@ -702,7 +700,7 @@ class LongevityRepository:
             return result
 
     def get_daily_metric_quality_map(
-        self, date_refs: List[str]
+        self, date_refs: List[str], *, include_reference: bool = False
     ) -> Dict[str, Dict[str, Dict[str, Any]]]:
         """Retorna mapa {date_ref: {metric_key: provenance}} em consulta em lote."""
         unique_dates = [d for d in dict.fromkeys(str(r) for r in date_refs if r)]
@@ -731,6 +729,8 @@ class LongevityRepository:
                         "method": row_dict.get("method"),
                         "device_id": row_dict.get("device_id"),
                     }
+                    if include_reference:
+                        result[day_key][metric_key]["original_reference"] = row_dict.get("original_reference")
         return result
 
     # --- LAB RESULTS ---
@@ -2586,7 +2586,43 @@ class LongevityRepository:
         *,
         resolution: str = "raw",
         cursor: tuple[str, str] | str | None = None,
+        time_windows: List[tuple[str, str]] | None = None,
     ) -> List[Dict[str, Any]]:
+        windows = None
+        if time_windows is not None:
+            if resolution != "raw":
+                raise ValueError("Intervalos explícitos são suportados somente na resolução raw.")
+            if len(time_windows) > 400:
+                raise ValueError("A consulta excede o limite seguro de intervalos temporais.")
+            parsed_windows = []
+            for start, end in time_windows:
+                if not isinstance(start, str) or not isinstance(end, str) or start >= end:
+                    raise ValueError("Cada intervalo temporal deve ter início e fim válidos.")
+                try:
+                    start_at = datetime.fromisoformat(start.replace("Z", "+00:00"))
+                    end_at = datetime.fromisoformat(end.replace("Z", "+00:00"))
+                except ValueError as exc:
+                    raise ValueError("Cada intervalo deve usar timestamps ISO 8601 válidos.") from exc
+                if start_at.tzinfo is None or end_at.tzinfo is None or start_at >= end_at:
+                    raise ValueError("Cada intervalo deve conter timestamps com fuso e duração positiva.")
+                parsed_windows.append((start_at, end_at, start, end))
+            parsed_windows.sort(key=lambda item: item[0])
+            windows = []
+            for start_at, end_at, start, end in parsed_windows:
+                if windows and start_at <= windows[-1][1]:
+                    previous_start, previous_end, previous_start_text, previous_end_text = windows[-1]
+                    windows[-1] = (
+                        previous_start,
+                        max(previous_end, end_at),
+                        previous_start_text,
+                        end if end_at > previous_end else previous_end_text,
+                    )
+                else:
+                    windows.append((start_at, end_at, start, end))
+            windows = [(start, end) for _, _, start, end in windows]
+            if not windows:
+                return []
+
         with self._get_connection() as conn:
             if resolution in {"hour", "day"}:
                 bucket = "substr(start_time,1,13)" if resolution == "hour" else "substr(start_time,1,10)"
@@ -2601,7 +2637,7 @@ class LongevityRepository:
                     HAVING (? IS NULL OR {bucket} > ?)
                     ORDER BY start_time LIMIT ?
                 """, (data_type, start_time, end_time, after, after, limit)).fetchall()
-            else:
+            elif windows is None:
                 after_time, after_id = cursor if isinstance(cursor, tuple) else (None, None)
                 rows = conn.execute("""
                     SELECT id,provider,data_type,source,start_time,end_time,recorded_at,value,unit,raw_json
@@ -2609,6 +2645,20 @@ class LongevityRepository:
                       AND (? IS NULL OR start_time>? OR (start_time=? AND id>?))
                     ORDER BY start_time,id LIMIT ?
                 """, (data_type, start_time, end_time, after_time, after_time, after_time, after_id, limit)).fetchall()
+            else:
+                after_time, after_id = cursor if isinstance(cursor, tuple) else (None, None)
+                range_values = ",".join("(?,?)" for _ in windows)
+                range_params = tuple(value for window in windows for value in window)
+                rows = conn.execute(f"""
+                    WITH requested_windows(start_time,end_time) AS (VALUES {range_values})
+                    SELECT p.id,p.provider,p.data_type,p.source,p.start_time,p.end_time,p.recorded_at,p.value,p.unit,p.raw_json
+                    FROM requested_windows AS w
+                    CROSS JOIN health_data_points AS p INDEXED BY idx_zepp_series_window
+                    WHERE p.provider='zepp' AND p.data_type=?
+                      AND p.start_time>=w.start_time AND p.start_time<w.end_time
+                      AND (? IS NULL OR p.start_time>? OR (p.start_time=? AND p.id>?))
+                    ORDER BY p.start_time,p.id LIMIT ?
+                """, (*range_params, data_type, after_time, after_time, after_time, after_id, limit)).fetchall()
         return [dict(row) for row in rows]
 
     def get_zepp_events(self, event_type: str, start_time: str, end_time: str, limit: int = 1000) -> List[Dict[str, Any]]:
@@ -2644,11 +2694,13 @@ class LongevityRepository:
         """Cria ou atualiza um registro de check-in diário."""
         sql = """
         INSERT INTO daily_checkins (
-            date_ref, energy_score, mood_score, perceived_stress, soreness_score, pain_score,
+            date_ref, energy_score, readiness_self_score, perceived_sleep_quality, mood_score, perceived_stress, soreness_score, pain_score,
             symptom_severity, illness, alcohol_units, caffeine_last_at, bedtime_target_met, notes, tags_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(date_ref) DO UPDATE SET
             energy_score = excluded.energy_score,
+            readiness_self_score = CASE WHEN ? THEN excluded.readiness_self_score ELSE daily_checkins.readiness_self_score END,
+            perceived_sleep_quality = CASE WHEN ? THEN excluded.perceived_sleep_quality ELSE daily_checkins.perceived_sleep_quality END,
             mood_score = excluded.mood_score,
             perceived_stress = excluded.perceived_stress,
             soreness_score = excluded.soreness_score,
@@ -2664,9 +2716,15 @@ class LongevityRepository:
         """
         tags = data.get("tags")
         tags_json = data.get("tags_json") if data.get("tags_json") is not None else json.dumps(tags or [])
+        provided_fields = data.get("_provided_fields")
+        if provided_fields is None:
+            provided_fields = data.keys()
+        provided_fields = set(provided_fields)
         values = (
             data["date_ref"],
             data.get("energy_score"),
+            data.get("readiness_self_score"),
+            data.get("perceived_sleep_quality"),
             data.get("mood_score"),
             data.get("perceived_stress"),
             data.get("soreness_score"),
@@ -2678,6 +2736,8 @@ class LongevityRepository:
             data.get("bedtime_target_met"),
             data.get("notes"),
             tags_json,
+            int("readiness_self_score" in provided_fields),
+            int("perceived_sleep_quality" in provided_fields),
         )
         with self._get_connection() as conn:
             conn.execute(sql, values)
@@ -2694,6 +2754,18 @@ class LongevityRepository:
                 item["tags"] = json.loads(item.get("tags_json") or "[]")
                 result.append(item)
             return result
+
+    def get_daily_checkins_between(self, start_date: str, end_date: str) -> List[Dict[str, Any]]:
+        """Lista check-ins dentro de um intervalo civil sem carregar campos fora do período."""
+        sql = "SELECT * FROM daily_checkins WHERE date_ref BETWEEN ? AND ? ORDER BY date_ref;"
+        with self._get_connection() as conn:
+            rows = conn.execute(sql, (start_date, end_date)).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            item["tags"] = json.loads(item.get("tags_json") or "[]")
+            result.append(item)
+        return result
 
     # --- AUTH SESSIONS ---
     def create_auth_session(

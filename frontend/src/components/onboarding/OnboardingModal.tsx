@@ -40,7 +40,7 @@ type PrivacyMode = 'minimal' | 'full'
 const LONGEVITY_GOAL_OPTIONS = [
   { id: 'cardiovascular', label: 'Saúde Cardiovascular & VO₂ Max', desc: 'ApoB reduzido e maior capacidade aeróbica' },
   { id: 'hypertrophy', label: 'Hipertrofia & Força Muscular', desc: 'Prevenção de sarcopenia e massa magra' },
-  { id: 'phenoage', label: 'Rejuvenescimento Celular (PhenoAge)', desc: 'Desaceleração da idade biológica' },
+  { id: 'phenoage', label: 'Acompanhar PhenoAge', desc: 'Ver uma estimativa populacional baseada em idade e biomarcadores laboratoriais' },
   { id: 'metabolism', label: 'Sensibilidade à Insulina', desc: 'Controle glicêmico e flexibilidade metabólica' },
   { id: 'sleep', label: 'Otimização do Sono & HRV', desc: 'Recuperação do sistema nervoso autônomo' },
 ]

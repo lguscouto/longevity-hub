@@ -27,6 +27,7 @@ from typing import Any, Dict
 from zoneinfo import ZoneInfo
 
 from longevidade.metrics.catalog import METRICS_CATALOG
+from longevidade.metrics.nightly_observations import zepp_rmssd_device
 
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.zepp_workout_decoder import (
@@ -110,6 +111,8 @@ def _metric_device_id(record: dict[str, Any], metric_key: str) -> str | None:
         series_key = "heart_rate_event_series"
     samples = record.get(series_key) if series_key else None
     devices = {str(sample[2]) for sample in samples if isinstance(sample, (tuple, list)) and len(sample) > 2 and sample[2] is not None} if isinstance(samples, list) else set()
+    if metric_key == "hrv_ms":
+        devices = {zepp_rmssd_device(device) for device in devices}
     return next(iter(devices)) if len(devices) == 1 else None
 
 
@@ -902,7 +905,7 @@ def _structured_payload_events(data_dir: Path, filename: str, event_type: str) -
 
 def _has_importable_daily_value(record: dict[str, Any]) -> bool:
     """Accept a day only when a supported metric or non-empty series exists."""
-    metadata = {"data_referencia", "status_dados", "hrv_method", "hrv_source", "vo2_max_measured_at", "vo2_max_modality", "data_pesagem"}
+    metadata = {"data_referencia", "status_dados", "hrv_method", "hrv_source", "rhr_method", "rhr_stream", "vo2_max_measured_at", "vo2_max_modality", "data_pesagem"}
     count_fields = {"amostras_hrv_rmssd", "amostras_spo2", "amostras_estresse", "amostras_temperatura",
                     "all_day_stress_samples", "treinos_zepp_qtd"}
 
@@ -1346,6 +1349,9 @@ def import_zepp_data(
                             source_stream = "readiness"
                         if mkey == "hrv_ms":
                             method = rec.get("hrv_method")
+                        elif mkey == "rhr_bpm" and rec.get("rhr_method"):
+                            method = rec["rhr_method"]
+                            source_stream = rec["rhr_stream"]
                         elif mkey == "vo2_max" and rec.get("vo2_max_modality") in ("run", "walking"):
                             method = f"zepp_vo2_{rec['vo2_max_modality']}"
                         else:
