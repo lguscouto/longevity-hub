@@ -48,7 +48,7 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `GET` | `/api/version` | Proprietário | `{ "version": "2.5.0", "system": "Longevidade Hub" }` |
 | `GET` | `/api/pipeline-runs` | Proprietário | Histórico sanitizado de execuções de sincronização (`?limit=20`) |
 | `GET` | `/api/quality/daily` | Proprietário | Diagnóstico de qualidade e cobertura observacional diária |
-| `GET` | `/api/daily-guidance?date_ref=AAAA-MM-DD` | Proprietário | Usa `health-scoring@2.0.0` com a mesma qualidade, baseline e componentes de `/api/dashboard/day`. Rejeita datas futuras no fuso do perfil. `Cache-Control: no-store`. |
+| `GET` | `/api/daily-guidance?date_ref=AAAA-MM-DD` | Proprietário | Usa `health-scoring@2.1.0` com a mesma qualidade, baseline, curva de duração e ajuste de histórico de sono de `/api/dashboard/day`. Rejeita datas futuras no fuso do perfil. `Cache-Control: no-store`. |
 | `GET` | `/api/energy-circadian` | Proprietário | Energy Bank e janelas circadianas |
 | `GET` | `/api/correlations` | Proprietário | Correlações longitudinais |
 
@@ -176,7 +176,7 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 ### 3.8 Dashboard Hub 3.0
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|
-| `GET` | `/api/dashboard/day?date_ref=AAAA-MM-DD` | Proprietário | Prontidão experimental, componentes, confiança, cobertura, fatores, orientação, comparações compatíveis e indicadores com proveniência. Sem data, usa o dia civil no fuso do perfil. Rejeita datas futuras e envia `Cache-Control: no-store`. |
+| `GET` | `/api/dashboard/day?date_ref=AAAA-MM-DD` | Proprietário | Prontidão experimental `health-scoring@2.1.0`, componentes, confiança, cobertura, fatores, orientação e `sleep_history` rastreável (noites observadas, pesos e penalidade); inclui comparações compatíveis e indicadores com proveniência. Sem data, usa o dia civil no fuso do perfil. Rejeita datas futuras e envia `Cache-Control: no-store`. |
 | `GET` | `/api/dashboard/series?metric=&start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` | Proprietário | Série diária para `readiness`, `sleep_composite`, `hrv_nightly`, `readiness_heart_rate`, `sleep_minutes`, `hrv_ms`, `rhr_bpm`, `steps` e `respiratory_rate_rpm`. Até 366 datas inclusivas. Cada ponto fornece estado, versão, método de medição, valor observado e nota (`value`). |
 | `GET` | `/api/dashboard/insights?date_ref=AAAA-MM-DD&limit=3` | Proprietário | Regras determinísticas versionadas para desvios sustentados de HRV/RHR e déficit de sono 7/14/30 dias, com período e evidências. Retém somente o episódio mais recente por métrica e gera o insight de sono na transição do limite, reduzindo repetição sem estado persistido. `limit` de 1 a 10. Não demonstra causalidade. |
 | `GET` | `/api/dashboard/weekly?week_of=AAAA-MM-DD` | Proprietário | Resumo da semana ISO (segunda a domingo), cobertura e prontidão média apenas entre componentes comparáveis, comparação com a semana anterior somente com pelo menos 4 dias compatíveis em cada período, sono limitado a observações com qualidade elegível e contagens de registros de treino por origem. Retorna `report_markdown` para download manual pela interface; sessões de fontes diferentes ainda não são deduplicadas. Carrega até 60 dias de histórico antes da semana anterior para reproduzir o baseline comparável. Sem data, usa o dia civil do perfil. |

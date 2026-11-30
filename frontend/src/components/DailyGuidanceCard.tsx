@@ -5,7 +5,7 @@ import { requestJson } from '../lib/api'
 interface Factor {
   metric: string
   label: string
-  change_pct: number
+  change_pct?: number
   impact: 'positive' | 'negative' | 'neutral'
 }
 
@@ -72,7 +72,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
   const guidanceLabel = !guidance.label || /^(unavailable|insufficient_data)$/i.test(guidance.label.trim())
     ? 'Dados insuficientes'
     : guidance.label
-  const coverageText = guidance.method_version === 'health-scoring@2.0.0' && guidance.coverage
+  const coverageText = guidance.method_version?.startsWith('health-scoring@2.') && guidance.coverage
     ? `${guidance.coverage.objective_components} de 3 sinais objetivos elegíveis`
     : null
 
@@ -151,7 +151,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
                 }`}
               >
                 {factor.impact === 'negative' ? <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
-                {factor.label} {Number.isFinite(factor.change_pct) && factor.change_pct !== 0 && `(${factor.change_pct > 0 ? '+' : ''}${factor.change_pct}%)`}
+                {factor.label} {typeof factor.change_pct === 'number' && Number.isFinite(factor.change_pct) && factor.change_pct !== 0 && `(${factor.change_pct > 0 ? '+' : ''}${factor.change_pct}%)`}
               </span>
             ))}
           </div>
@@ -219,7 +219,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
               }`}
             >
               {factor.impact === 'negative' ? <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
-              {factor.label} {Number.isFinite(factor.change_pct) && factor.change_pct !== 0 && `(${factor.change_pct > 0 ? '+' : ''}${factor.change_pct}%)`}
+              {factor.label} {typeof factor.change_pct === 'number' && Number.isFinite(factor.change_pct) && factor.change_pct !== 0 && `(${factor.change_pct > 0 ? '+' : ''}${factor.change_pct}%)`}
             </span>
           ))}
         </div>

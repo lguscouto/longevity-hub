@@ -1,4 +1,4 @@
-"""Versioned readiness with fixed weights for three comparable objective signals."""
+"""Versioned readiness with fixed weights and decaying recent sleep debt."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -18,9 +18,11 @@ from longevidade.metrics.scoring import (
 )
 
 
-NIGHTLY_SCORING_VERSION = "health-scoring@2.0.0"
+NIGHTLY_SCORING_VERSION = "health-scoring@2.1.0"
 SLEEP_WEIGHTS = {"duration": 0.50, "continuity": 0.30, "deep": 0.10, "rem": 0.10}
 OBJECTIVE_WEIGHTS = {"sleep_composite": 35 / 90, "hrv_nightly": 30 / 90, "readiness_heart_rate": 25 / 90}
+SLEEP_HISTORY_WINDOW_NIGHTS = 3
+SLEEP_HISTORY_MAX_PENALTY = 8.0
 STATUS_TEXT = {
     "missing": "Sem medição nesta data",
     "invalid": "Medição inválida ou fontes conflitantes",
@@ -96,6 +98,17 @@ def _stage_result(night: dict, history: list[dict], day: date, stage: str) -> di
     }
 
 
+def _sleep_duration_score(total_minutes: float | None, target_hours: float | None) -> float | None:
+    if total_minutes is None or target_hours is None or not 4 <= target_hours <= 14:
+        return None
+    ratio = min(max(0.0, total_minutes / (target_hours * 60)), 1.0)
+    linear_score = 85 * ratio
+    # A small shortfall remains gradual; severe shortfalls below 80% of target
+    # receive a nonlinear dose-response penalty. This is an experimental Hub
+    # heuristic, not a clinical threshold or a published vendor formula.
+    return linear_score if ratio >= 0.80 else linear_score * (ratio / 0.80) ** 2
+
+
 def _score_sleep(row: dict, history: list[dict], day: date, target: float | None, adult_age: int | None) -> dict:
     night = row.get("sleep_night")
     if not night:
@@ -105,12 +118,12 @@ def _score_sleep(row: dict, history: list[dict], day: date, target: float | None
                           source=provenance.get("source"), method=provenance.get("method"))
     total, awake = night["sleep_minutes"], night["waso_minutes"]
     target_valid = target is not None and 4 <= target <= 14
-    duration = 85 * min(total / (target * 60), 1) if total is not None and target_valid else None
+    duration = _sleep_duration_score(total, target) if target_valid else None
     continuity = None if awake is None else max(0.0, 100 - 0.75 * min(awake, 20) - 1.25 * max(0, awake - 20))
     parts = {
         "duration": {"value": total, "score": duration, "status": (
             "missing" if total is None else "eligible" if duration is not None else "target_missing"
-        )},
+        ), "formula": "acute_short_sleep_curve@1"},
         "continuity": {"value": awake, "score": continuity, "status": "eligible" if continuity is not None else "missing"},
         "deep": _stage_result(night, history, day, "deep"),
         "rem": _stage_result(night, history, day, "rem"),
@@ -125,7 +138,7 @@ def _score_sleep(row: dict, history: list[dict], day: date, target: float | None
     result = _result_v2(
         "sleep_composite", "Sono", total, "min", status=missing[0] if missing else "eligible",
         score=score, confidence=_confidence_label(confidence), confidence_index=confidence,
-        source="Zepp", method="zepp_sleep_composite@1",
+        source="Zepp", method="zepp_sleep_composite@2",
         reference={"type": "personal_target", "value": target * 60, "unit": "min"} if target_valid else None,
     )
     result.update({
@@ -145,6 +158,63 @@ def _score_sleep(row: dict, history: list[dict], day: date, target: float | None
         },
     })
     return result
+
+
+def _sleep_history_adjustment(history: list[dict], day: date, target_hours: float | None) -> dict:
+    """Score only the two prior calendar nights; the current night is scored once."""
+    if target_hours is None or not 4 <= target_hours <= 14:
+        return {
+            "status": "target_missing", "method": "sleep_debt_decay@1",
+            "window_nights": SLEEP_HISTORY_WINDOW_NIGHTS, "prior_days": SLEEP_HISTORY_WINDOW_NIGHTS - 1,
+            "observed_nights": 0, "short_nights": 0, "consecutive_short_nights": 0,
+            "weighted_deficit_minutes": 0, "penalty_points": 0.0,
+            "current_night_excluded": True, "observations": [],
+        }
+
+    target_minutes = target_hours * 60
+    indexed = {str(row.get("date_ref")): row for row in history if row.get("date_ref")}
+    by_age: dict[int, dict] = {}
+    observations = []
+    weighted_deficit = 0.0
+    for age in range(1, SLEEP_HISTORY_WINDOW_NIGHTS):
+        expected_day = day - timedelta(days=age)
+        row = indexed.get(expected_day.isoformat()) or {}
+        night = row.get("sleep_night") or {}
+        minutes = _finite_number(night.get("sleep_minutes"))
+        if minutes is None or not 0 < minutes <= 1080:
+            continue
+        deficit = max(0.0, target_minutes - minutes)
+        weight = (SLEEP_HISTORY_WINDOW_NIGHTS - age) / SLEEP_HISTORY_WINDOW_NIGHTS
+        by_age[age] = {"minutes": minutes, "deficit_minutes": deficit}
+        weighted_deficit += deficit * weight
+        observations.append({
+            "date_ref": expected_day.isoformat(), "sleep_minutes": round(minutes, 1),
+            "days_before_date": age, "deficit_minutes": round(deficit, 1), "weight": round(weight, 6),
+        })
+
+    consecutive_short = 0
+    for age in range(1, SLEEP_HISTORY_WINDOW_NIGHTS):
+        observation = by_age.get(age)
+        if observation is None or observation["deficit_minutes"] <= 0:
+            break
+        consecutive_short += 1
+
+    penalty = round(min(SLEEP_HISTORY_MAX_PENALTY, weighted_deficit / 60), 2)
+    return {
+        "status": "available" if observations else "no_observations",
+        "method": "sleep_debt_decay@1",
+        "window_nights": SLEEP_HISTORY_WINDOW_NIGHTS,
+        "prior_days": SLEEP_HISTORY_WINDOW_NIGHTS - 1,
+        "target_minutes": round(target_minutes),
+        "observed_nights": len(observations),
+        "short_nights": sum(item["deficit_minutes"] > 0 for item in by_age.values()),
+        "consecutive_short_nights": consecutive_short,
+        "weighted_deficit_minutes": round(weighted_deficit, 1),
+        "penalty_points": penalty,
+        "max_penalty_points": SLEEP_HISTORY_MAX_PENALTY,
+        "current_night_excluded": True,
+        "observations": observations,
+    }
 
 
 def heart_observations(row: dict) -> dict[str, dict]:
@@ -308,7 +378,9 @@ def build_nightly_readiness(
         for key, weight in OBJECTIVE_WEIGHTS.items() if indicators[key]["score"] is not None
     ]
     complete = len(components) == len(OBJECTIVE_WEIGHTS)
-    score = math.floor(sum(c["weight"] * c["score"] for c in components) + 0.5) if complete else None
+    sleep_history = _sleep_history_adjustment(history, date_ref, target)
+    weighted_score = sum(c["weight"] * c["score"] for c in components)
+    score = math.floor(max(0.0, weighted_score - sleep_history["penalty_points"]) + 0.5) if complete else None
     confidence = min(c["confidence_index"] for c in components) if complete else 0
     classification = classify_score(score)
     factors = []
@@ -338,10 +410,50 @@ def build_nightly_readiness(
             "change_pct": indicator.get("delta_pct"),
         })
     sleep_duration = indicators["sleep_composite"].get("sleep_components", {}).get("duration", {})
+    current_sleep_minutes = _finite_number(sleep_duration.get("value"))
+    sleep_target_minutes = target * 60 if target is not None and 4 <= target <= 14 else None
+    current_sleep_below_target = (
+        current_sleep_minutes is not None and sleep_target_minutes is not None
+        and current_sleep_minutes < sleep_target_minutes
+    )
+    penalty_text = f"{sleep_history['penalty_points']:.2f}".replace(".", ",")
+    if complete and sleep_history["penalty_points"] > 0:
+        short_nights = sleep_history["short_nights"]
+        night_label = "noite" if short_nights == 1 else "noites"
+        factors.append({
+            "metric": "sleep_history",
+            "label": f"Déficit de sono recente ({short_nights} {night_label} abaixo da meta)",
+            "contribution": -sleep_history["penalty_points"],
+            "impact": "negative",
+            "change_pct": None,
+        })
+
     if score is None:
         action = "Consulte os sinais disponíveis enquanto a prontidão está em calibração."
-    elif sleep_duration.get("score", 85) < 75:
-        action = "O sono ficou abaixo da sua meta. Considere reservar mais tempo para dormir e adaptar a intensidade das atividades à sua disposição."
+    elif current_sleep_below_target and sleep_history["consecutive_short_nights"] > 0:
+        streak = sleep_history["consecutive_short_nights"] + 1
+        streak_label = "noite consecutiva" if streak == 1 else "noites consecutivas"
+        action = (
+            f"Foram observadas {streak} {streak_label} abaixo da sua meta de sono. "
+            f"O histórico recente reduz a prontidão em {penalty_text} pontos. "
+            "Priorize uma oportunidade adequada de sono e ajuste as atividades conforme sua disposição."
+        )
+    elif current_sleep_below_target and sleep_history["penalty_points"] > 0:
+        observed_night_label = "noite registrada" if sleep_history["observed_nights"] == 1 else "noites registradas"
+        short_night_verb = "ficou" if sleep_history["short_nights"] == 1 else "ficaram"
+        action = (
+            f"A duração do sono ficou abaixo da meta. Nos últimos {SLEEP_HISTORY_WINDOW_NIGHTS} dias, "
+            f"{sleep_history['short_nights']} de {sleep_history['observed_nights']} {observed_night_label} "
+            f"{short_night_verb} abaixo da meta; esse histórico reduz a prontidão em {penalty_text} pontos. "
+            "Reserve mais tempo para dormir e ajuste as atividades conforme sua disposição."
+        )
+    elif current_sleep_below_target:
+        action = "A duração do sono ficou abaixo da sua meta. Considere reservar mais tempo para dormir e adaptar a intensidade das atividades à sua disposição."
+    elif sleep_history["penalty_points"] > 0:
+        action = (
+            f"A noite atual atingiu sua meta de sono. O déficit de noites anteriores ainda reduz a prontidão em "
+            f"{penalty_text} pontos; esse efeito diminui nos próximos dias se as noites seguintes também atingirem a meta."
+        )
     elif any(factor["impact"] == "negative" for factor in factors):
         action = "Considere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias."
     else:
@@ -354,6 +466,7 @@ def build_nightly_readiness(
         "coverage": {"objective_components": len(components), "objective_weight": round(sum(c["weight"] for c in components), 4),
                      "status": "complete" if complete else "partial" if components else "insufficient"},
         "components": components, "indicators": indicators, "factors": factors,
+        "sleep_history": sleep_history,
         "limitations": [
             f"{indicators[key]['label']}: {STATUS_TEXT.get(indicators[key]['status'], indicators[key]['status'])}."
             for key in OBJECTIVE_WEIGHTS if indicators[key]["score"] is None

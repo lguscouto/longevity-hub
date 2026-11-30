@@ -368,7 +368,9 @@ def test_weekly_summary_compares_compatible_weeks_and_exports_auditable_data(
     from backend.app.routers import dashboard
 
     profile_timezone = "America/Sao_Paulo"
-    today = datetime.now(ZoneInfo(profile_timezone)).date()
+    # Keep a complete seven-day week so this test doesn't become date-sensitive
+    # when the real test runner happens to execute on a Monday.
+    today = date(2026, 11, 29)
     monday = today - timedelta(days=today.weekday())
     previous_history_available = []
     repo.upsert_user_profile({"timezone": profile_timezone})
@@ -392,6 +394,8 @@ def test_weekly_summary_compares_compatible_weeks_and_exports_auditable_data(
         "id": "weekly-test-zepp-1", "workout_date": today.isoformat(),
         "source": "Zepp", "duration_min": 30,
     }])
+
+    monkeypatch.setattr(dashboard, "_local_date", lambda _profile: (today, profile_timezone))
 
     def readiness_for_day(selected_day, *_args, **_kwargs):
         rows_by_date = _args[0]

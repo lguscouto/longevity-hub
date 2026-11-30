@@ -86,6 +86,36 @@ describe('dashboard Longevidade Hub 3.0', () => {
     expect(onToggleFavorite).toHaveBeenCalledWith('readiness')
   })
 
+  it('mantém a apresentação noturna para a versão 2.1 e explica o débito de sono recente', async () => {
+    vi.mocked(requestJson).mockResolvedValueOnce({
+      date_ref: '2026-11-30', score: 68, label: 'Regular', classification: 'Regular',
+      state: 'moderate', confidence: 'moderate', confidence_index: 70,
+      method_version: 'health-scoring@2.1.0',
+      primary_action: 'A noite atual atingiu sua meta de sono. O déficit de noites anteriores ainda reduz a prontidão em 2,24 pontos.',
+      factors: [{ metric: 'sleep_history', label: 'Déficit de sono recente (1 noite abaixo da meta)', impact: 'negative', contribution: -2.24 }],
+      limitations: [],
+      components: [
+        { metric_key: 'sleep_composite', weight: 35 / 90, score: 46 },
+        { metric_key: 'hrv_nightly', weight: 30 / 90, score: 85 },
+        { metric_key: 'readiness_heart_rate', weight: 25 / 90, score: 85 },
+      ],
+      coverage: { objective_components: 3, objective_weight: 1, status: 'complete' },
+      comparisons: { previous_day: { score: 67, delta: 1 }, previous_7_days: { average: null, days_with_score: 0, delta: null } },
+      indicators: {
+        sleep_composite: { metric_key: 'sleep_composite', label: 'Sono', value: 420, unit: 'min', score: 46, classification: 'Baixa', status: 'eligible', confidence: 'medium' },
+        hrv_nightly: { metric_key: 'hrv_nightly', label: 'VFC · RMSSD noturno', value: 42, unit: 'ms', score: 85, classification: 'Boa', status: 'eligible', confidence: 'medium' },
+        readiness_heart_rate: { metric_key: 'readiness_heart_rate', label: 'FC média na janela de sono', value: 62, unit: 'bpm', score: 85, classification: 'Boa', status: 'eligible', confidence: 'medium' },
+      },
+    })
+
+    render(<ReadinessPanel selectedDate="2026-11-30" />)
+
+    expect(await screen.findByRole('heading', { name: 'Regular' })).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Pontuação de Sono' })).toBeInTheDocument()
+    expect(screen.getByText(/Atenção: Déficit de sono recente/)).toBeInTheDocument()
+    expect(screen.getByText(/reduz a prontidão em 2,24 pontos/)).toBeInTheDocument()
+  })
+
   it('distingue dia sem observação de um valor presente sem nota no calendário', async () => {
     vi.mocked(requestJson).mockResolvedValueOnce({
       label: 'Prontidão diária',

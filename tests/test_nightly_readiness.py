@@ -5,7 +5,12 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from longevidade.metrics.nightly_observations import add_night_series, sleep_nights
-from longevidade.metrics.nightly_scoring import OBJECTIVE_WEIGHTS, build_nightly_readiness, score_nightly_indicator
+from longevidade.metrics.nightly_scoring import (
+    NIGHTLY_SCORING_VERSION,
+    OBJECTIVE_WEIGHTS,
+    build_nightly_readiness,
+    score_nightly_indicator,
+)
 
 
 TODAY = date(2026, 6, 12)
@@ -161,6 +166,75 @@ def test_sleep_continuity_reduces_the_score_and_a_missing_stage_has_no_zero_or_r
     assert incomplete["sleep_components"]["duration"]["score"] == 85
     assert incomplete["sleep_components"]["rem"]["status"] == "missing"
     assert incomplete["score"] is None
+
+
+def test_short_sleep_curve_caps_readiness_below_70_and_recent_debt_fades_after_recovery():
+    history = _history(25)
+    short_night = _row(TODAY)
+    short_night["sleep_night"].update({
+        "sleep_minutes": 218, "deep_minutes": 52, "rem_minutes": 33, "waso_minutes": 41,
+    })
+
+    isolated_short = build_nightly_readiness(short_night, history, None, date_ref=TODAY, sleep_target_hours=7)
+
+    duration = isolated_short["indicators"]["sleep_composite"]["sleep_components"]["duration"]
+    assert NIGHTLY_SCORING_VERSION == "health-scoring@2.1.0"
+    assert duration["score"] == pytest.approx(18.57, abs=0.02)
+    assert isolated_short["score"] <= 69
+    assert isolated_short["sleep_history"]["penalty_points"] == 0
+
+    repeated_short_history = _history(25)
+    for item in repeated_short_history[:2]:
+        item["sleep_night"].update({
+            "sleep_minutes": 218, "deep_minutes": 52, "rem_minutes": 33, "waso_minutes": 41,
+        })
+    short = build_nightly_readiness(
+        short_night, repeated_short_history, None, date_ref=TODAY, sleep_target_hours=7,
+    )
+    assert short["sleep_history"]["window_nights"] == 3
+    assert short["sleep_history"]["observed_nights"] == 2
+    assert short["sleep_history"]["short_nights"] == 2
+    assert short["sleep_history"]["consecutive_short_nights"] == 2
+    assert short["score"] < 70
+    assert any(factor["metric"] == "sleep_history" and factor["impact"] == "negative" for factor in short["factors"])
+    assert "3 noites consecutivas" in short["primary_action"]
+
+    recovery_rows = [short_night, *repeated_short_history]
+    recovery_scores = []
+    for offset in (1, 2, 3):
+        recovery_day = TODAY + timedelta(days=offset)
+        recovery_night = _row(recovery_day)
+        recovered = build_nightly_readiness(
+            recovery_night, recovery_rows, None, date_ref=recovery_day, sleep_target_hours=7,
+        )
+        recovery_scores.append(recovered["score"])
+        recovery_rows = [recovery_night, *recovery_rows]
+
+    assert recovery_scores[0] > short["score"]
+    assert recovery_scores[0] < recovery_scores[1] < recovery_scores[2]
+    assert "atingiu sua meta" in build_nightly_readiness(
+        _row(TODAY + timedelta(days=1)), [short_night, *repeated_short_history], None,
+        date_ref=TODAY + timedelta(days=1), sleep_target_hours=7,
+    )["primary_action"]
+
+
+def test_sleep_history_does_not_bridge_a_missing_night_as_a_consecutive_streak():
+    history = _history(25)
+    history[0].pop("sleep_night")
+    history[1]["sleep_night"].update({
+        "sleep_minutes": 218, "deep_minutes": 52, "rem_minutes": 33, "waso_minutes": 41,
+    })
+    current = _row(TODAY)
+    current["sleep_night"].update({
+        "sleep_minutes": 218, "deep_minutes": 52, "rem_minutes": 33, "waso_minutes": 41,
+    })
+
+    result = build_nightly_readiness(current, history, None, date_ref=TODAY, sleep_target_hours=7)
+
+    assert result["sleep_history"]["observed_nights"] == 1
+    assert result["sleep_history"]["short_nights"] == 1
+    assert result["sleep_history"]["consecutive_short_nights"] == 0
+    assert "consecutivas" not in result["primary_action"]
 
 
 def test_aasm_duration_context_is_limited_to_known_adult_age_range():

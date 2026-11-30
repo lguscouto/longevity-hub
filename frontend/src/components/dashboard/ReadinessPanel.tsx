@@ -14,7 +14,7 @@ type Baseline = {
   required_recent_days?: number
   kind?: 'principal' | 'provisional'
 }
-type SleepPart = { value: number | null; score: number | null; weight: number; status: string; share_pct?: number; baseline?: Baseline }
+type SleepPart = { value: number | null; score: number | null; weight: number; status: string; share_pct?: number; baseline?: Baseline; formula?: string }
 type Indicator = {
   metric_key: string
   label: string
@@ -122,7 +122,7 @@ const METHOD_EXPLANATIONS: Record<string, string> = {
   respiratory_rate_rpm: 'Variação em relação à mediana pessoal por desvio robusto; a nota permanece experimental.',
   steps: 'Aderência à meta diária de passos resolvida pelo mesmo critério da área Passos; não representa uma escala clínica.',
   energy_perceived: 'Escala subjetiva do check-in de energia convertida de 1–5 para 0–100.',
-  sleep_composite: 'Duração, continuidade, sono profundo e REM vêm do mesmo episódio. Profundo e REM são estimativas comparadas ao histórico do mesmo relógio.',
+  sleep_composite: 'O composto usa duração (50%), continuidade (30%), sono profundo (10%) e REM (10%). Para r = duração/meta, a nota de duração é 85×r quando r≥0,80 e 85×r×(r/0,80)² abaixo disso. É uma heurística experimental do Hub, sem validação clínica.',
   hrv_nightly: 'Mediana do RMSSD das janelas do episódio de sono, comparada a noites do mesmo dispositivo. A cobertura descreve onde houve amostras.',
   readiness_heart_rate: 'O cálculo compara a FC com o histórico do mesmo método. A média noturna, a estimativa Zepp e o repouso acordado têm referências pessoais próprias.',
 }
@@ -318,7 +318,7 @@ function MetricTile({
           {provenance.signal_quality === 'unknown' && <><dt>Qualidade fisiológica</dt><dd className="text-right">Sem metadados verificáveis</dd></>}
         </dl>
         <NightlyContext indicator={indicator} />
-        <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{indicator.metric_key === 'energy_perceived' && indicator.method_version === 'health-scoring@2.0.0' ? 'A disposição do check-in complementa a leitura dos três sinais objetivos.' : METHOD_EXPLANATIONS[indicator.metric_key] ?? 'Pontuação experimental calculada no Hub.'}</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{indicator.metric_key === 'energy_perceived' && indicator.method_version?.startsWith('health-scoring@2.') ? 'A disposição do check-in complementa a leitura dos três sinais objetivos.' : METHOD_EXPLANATIONS[indicator.metric_key] ?? 'Pontuação experimental calculada no Hub.'}</p>
         {canLoadSeries && <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h5 className="text-xs font-semibold text-slate-800 dark:text-slate-200">Série diária e nota</h5>
@@ -375,7 +375,7 @@ export function ReadinessPanel({
   if (!payload) return null
 
   const score = payload.score
-  const nightly = payload.method_version === 'health-scoring@2.0.0'
+  const nightly = payload.method_version?.startsWith('health-scoring@2.') ?? false
   const circumference = 2 * Math.PI * 42
   const offset = score == null ? circumference : circumference * (1 - score / 100)
   const comparison = payload.comparisons
