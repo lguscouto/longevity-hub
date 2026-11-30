@@ -1,7 +1,7 @@
 {
   "version": "2.5.0",
   "platform": "linux",
-  "generated_at": "2026-11-28T22:19:51.860Z",
+  "generated_at": "2026-11-30T13:24:41.000Z",
   "reduced_motion": true,
   "canonical_viewports": [
     {
@@ -353,7 +353,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_1280x800_dark_normal.png",
-      "captured_at": "2026-11-28T22:19:38.637Z"
+      "captured_at": "2026-11-30T13:24:23.000Z"
     },
     {
       "id": "overview_1280x800_light_normal",
@@ -455,7 +455,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_1280x800_light_normal.png",
-      "captured_at": "2026-11-28T22:19:51.734Z"
+      "captured_at": "2026-11-30T13:24:38.000Z"
     }
   ]
 }

@@ -142,7 +142,7 @@ def test_readiness_is_partial_when_two_objective_signals_are_eligible():
     assert result["coverage"]["objective_components"] == 2
     assert result["confidence"] == "medium"
     assert result["coverage"]["status"] == "partial"
-    assert sum(READINESS_WEIGHTS.values()) == 1
+    assert sum(READINESS_WEIGHTS.values()) == pytest.approx(1.0)
     assert result["indicators"]["sleep_minutes"]["score"] is None
     assert result["indicators"]["hrv_ms"]["score"] is not None
     assert result["indicators"]["rhr_bpm"]["score"] is not None
