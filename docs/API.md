@@ -82,6 +82,21 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `POST` | `/api/google-health/sync` | Proprietário | Dispara sincronização Google Health API v4 (`dailyRollUp` / `reconcile`) |
 | `POST` | `/api/google-health/webhook` | Público* | Recebe 1–99 notificações coalescidas ou `DELETE` (exige segredo/assinatura ECDSA) |
 
+#### Catálogo Google Health — corrida e telemetria v4beta
+
+`exercise` é uma sessão da API estável `v4`. `exercise.metricsSummary` pode trazer médias da sessão. O objeto opcional `mobilityMetrics` reúne as métricas de dinâmica das corridas avançadas. [Esquema do resumo da sessão](https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints#MetricsSummary).
+
+| Métrica | Campo em `exercise.metricsSummary` (`v4`) | Série independente (`v4beta`) e campo da amostra |
+|---|---|---|
+| Velocidade (mm/s) | `averageSpeedMillimetersPerSecond` | `speed` → `millimetersPerSecond` |
+| Cadência (passos/min) | `mobilityMetrics.avgCadenceStepsPerMinute` | `step-cadence` → `stepsPerMinute` |
+| Comprimento da passada (mm) | `mobilityMetrics.avgStrideLengthMillimeters` | `stride-length` → `millimeters` |
+| Oscilação vertical (mm) | `mobilityMetrics.avgVerticalOscillationMillimeters` | `running-vertical-oscillation` → `millimeters` |
+
+As quatro séries são coleções de leitura com amostras datadas por `sampleTime`. Podem ser consultadas na janela da sessão via `list` ou `reconcile`, com autorização de leitura `activity_and_fitness.readonly`. A existência de um campo no resumo e a disponibilidade da série dependem da cobertura da origem. [Guia de treinos do Google Health](https://developers.google.com/health/data-types/workouts#speed-and-running-dynamics).
+
+O Hub opera em `v4` com o conjunto atual de permissões OAuth. A entrada `heart-rate-notification` da beta descreve eventos de alerta de FC alta ou baixa e fica fora do cálculo de prontidão. [Notas de versão do Google Health](https://developers.google.com/health/release-notes).
+
 ### 3.4 Exames Laboratoriais, Biomarcadores Derivados, PhenoAge e KDM
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|

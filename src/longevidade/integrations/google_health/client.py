@@ -1639,12 +1639,15 @@ class GoogleHealthClient:
         end_time: Optional[datetime] = None,
         page_size: int = 1000,
         chunk_days: Optional[int] = None,
+        data_source_family: Optional[str] = None,
     ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
-        """Busca dataPoints com paginação transparente, filtro server-side e validação defensiva."""
+        """Busca dataPoints com paginação e filtros opcionais de tempo e família de origem."""
         url = f"{GOOGLE_HEALTH_BASE_URL}/users/me/dataTypes/{data_type}/dataPoints"
         max_page_size = GoogleHealthDataTypeRegistry.get_max_page_size(data_type, default=10000)
         effective_page_size = max(1, min(int(page_size), max_page_size))
         params: Dict[str, Any] = {"pageSize": effective_page_size}
+        if data_source_family and data_type not in ("sleep", "food", "food-measurement-unit"):
+            params["dataSourceFamily"] = data_source_family
 
         try:
             server_filter = build_server_filter(start_time, end_time, data_type=data_type)
@@ -1665,7 +1668,7 @@ class GoogleHealthClient:
             data, err = self._get_json(url, call_params)
             if err and ("INVALID_DATA_POINT_FILTER" in err or "INVALID_ARGUMENT" in err) and "filter" in call_params:
                 logger.warning(
-                    "Filtro server-side rejeitado pela Google Health API para %s (%s). Retentando sem filtro com validação client-side.",
+                    "Retentando listagem de %s sem o filtro temporal, com validação local (%s).",
                     data_type,
                     err,
                 )
@@ -1697,9 +1700,17 @@ class GoogleHealthClient:
         start_time: Optional[datetime] = None,
         end_time: Optional[datetime] = None,
         page_size: int = 1000,
+        data_source_family: Optional[str] = None,
     ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
-        """Listagem canônica de dataPoints (alias para fetch_data_points com filtro server-side)."""
-        return self.fetch_data_points(data_type, start_time=start_time, end_time=end_time, page_size=page_size)
+        """Listagem canônica de dataPoints (alias para fetch_data_points)."""
+        source_filter = {"data_source_family": data_source_family} if data_source_family else {}
+        return self.fetch_data_points(
+            data_type,
+            start_time=start_time,
+            end_time=end_time,
+            page_size=page_size,
+            **source_filter,
+        )
 
     def reconcile(
         self,

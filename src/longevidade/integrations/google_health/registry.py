@@ -298,7 +298,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         status="embedded_in_exercise",
         unit="steps_per_minute",
         metric_fields=["cadence_spm"],
-        description="Cadência de passos por minuto (subcampo de exercise.metricsSummary.mobilityMetrics, não é endpoint standalone).",
+        description="Cadência média no resumo de exercise (v4). A série step-cadence pertence à v4beta.",
         time_model="none",
     ),
     "stride-length": DataTypeConfig(
@@ -313,7 +313,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         status="embedded_in_exercise",
         unit="meters",
         metric_fields=["stride_length_m"],
-        description="Comprimento médio da passada (subcampo de exercise.metricsSummary.mobilityMetrics, não é endpoint standalone).",
+        description="Comprimento médio da passada no resumo de exercise (v4). A série stride-length pertence à v4beta.",
         time_model="none",
     ),
     "activity-level": DataTypeConfig(

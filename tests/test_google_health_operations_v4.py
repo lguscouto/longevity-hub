@@ -2,6 +2,7 @@
 Suíte de testes para operações REST v4 da Google Health API (P1.1, P1.2, P1.3 Codex).
 
 Cobre:
+- list (família de origem, paginação e fallback temporal)
 - reconcile (com e sem dataSourceFamily, filtros e paginação)
 - rollUp (POST JSON, body, windowSize, dataSourceFamily, parsing e erros)
 - dailyRollUp (POST JSON, range civilTime, windowSizeDays, dataSourceFamily e parsing)
@@ -16,6 +17,8 @@ from longevidade.integrations.google_health.client import (
     GoogleHealthCredentials,
 )
 
+SOURCE_FAMILY = "users/me/dataSourceFamilies/test-source"
+
 
 @pytest.fixture
 def client_instance():
@@ -26,6 +29,67 @@ def client_instance():
         refresh_token="ref_token",
     )
     return GoogleHealthClient(credentials=creds)
+
+
+def test_list_without_source_family(client_instance: GoogleHealthClient):
+    with patch.object(client_instance, "_get_json", return_value=({"dataPoints": []}, None)) as mock_get:
+        assert client_instance.list("steps", page_size=100) == ([], None)
+
+    mock_get.assert_called_once_with(
+        "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints", {"pageSize": 100}
+    )
+
+
+def test_list_source_family_pagination(client_instance: GoogleHealthClient):
+    first, second = {"id": "p1"}, {"id": "p2"}
+    pages = [({"dataPoints": [first], "nextPageToken": "next"}, None), ({"dataPoints": [second]}, None)]
+    with patch.object(client_instance, "_get_json", side_effect=pages) as mock_get:
+        assert client_instance.list("steps", data_source_family=SOURCE_FAMILY) == ([first, second], None)
+
+    assert [call.args[1] for call in mock_get.call_args_list] == [
+        {"pageSize": 1000, "dataSourceFamily": SOURCE_FAMILY},
+        {"pageSize": 1000, "dataSourceFamily": SOURCE_FAMILY, "pageToken": "next"},
+    ]
+
+
+@pytest.mark.parametrize("data_type", ["sleep", "food", "food-measurement-unit"])
+def test_list_omits_source_family_for_unsupported_types(client_instance: GoogleHealthClient, data_type: str):
+    with patch.object(client_instance, "_get_json", return_value=({"dataPoints": []}, None)) as mock_get:
+        assert client_instance.list(data_type, data_source_family=SOURCE_FAMILY) == ([], None)
+
+    mock_get.assert_called_once()
+    assert "dataSourceFamily" not in mock_get.call_args.args[1]
+
+
+def test_list_temporal_fallback_keeps_source_family(client_instance: GoogleHealthClient):
+    start = datetime(2026, 9, 1, tzinfo=timezone.utc)
+    inside = {"startTime": "2026-09-01T12:00:00Z"}
+    outside = {"startTime": "2026-08-31T12:00:00Z"}
+    responses = [
+        (None, "HTTP 400 INVALID_DATA_POINT_FILTER"),
+        ({"dataPoints": [inside, outside], "nextPageToken": "next"}, None),
+        ({"dataPoints": []}, None),
+    ]
+    with patch.object(client_instance, "_get_json", side_effect=responses) as mock_get:
+        assert client_instance.list("steps", start_time=start, data_source_family=SOURCE_FAMILY) == ([inside], None)
+
+    base_params = {"pageSize": 1000, "dataSourceFamily": SOURCE_FAMILY}
+    assert [call.args[1] for call in mock_get.call_args_list] == [
+        {**base_params, "filter": 'steps.interval.start_time >= "2026-09-01T00:00:00Z"'},
+        base_params,
+        {**base_params, "pageToken": "next"},
+    ]
+
+
+def test_fetch_data_points_surfaces_rejected_source_family(client_instance: GoogleHealthClient):
+    error = "HTTP 400 INVALID_ARGUMENT: dataSourceFamily"
+    start = datetime(2026, 9, 1, tzinfo=timezone.utc)
+    with patch.object(client_instance, "_get_json", return_value=(None, error)) as mock_get:
+        assert client_instance.fetch_data_points(
+            "steps", start_time=start, data_source_family=SOURCE_FAMILY
+        ) == ([], error)
+
+    assert [call.args[1]["dataSourceFamily"] for call in mock_get.call_args_list] == [SOURCE_FAMILY, SOURCE_FAMILY]
 
 
 # ── P1.1: Reconcile Tests ─────────────────────────────────────────────
