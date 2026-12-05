@@ -204,7 +204,7 @@ export const AssessmentDetails: React.FC<AssessmentDetailsProps> = ({
                   onClick={() => onDeletePhoto({ assessmentId: selectedAssessment.id, photoId: photo.id })}
                   icon={Trash2}
                   aria-label="Excluir foto"
-                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity"
                 />
 
                 <div className="p-2.5 bg-slate-50 dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between border-t border-slate-200 dark:border-slate-800">
