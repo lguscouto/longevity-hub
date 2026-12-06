@@ -86,6 +86,23 @@ def test_manual_metric_endpoint_returns_matching_provenance(client: TestClient) 
     assert provenance["quality_status"] == "high"
 
 
+def test_pressure_only_preserves_weight_and_provenance(client: TestClient) -> None:
+    day = date(2026, 11, 20)
+    params = {"start_date": day.isoformat(), "end_date": day.isoformat()}
+    _save_metric(client, day, weight_kg=81.3, source="Zepp")
+    before = client.get("/api/metrics", params=params).json()[0]
+
+    _save_metric(client, day, systolic_bp=118, diastolic_bp=76)
+
+    after = client.get("/api/metrics", params=params).json()[0]
+    assert (after["systolic_bp"], after["diastolic_bp"]) == (118, 76)
+    assert after["weight_kg"] == before["weight_kg"] == 81.3
+    quality = after["metric_provenance"]
+    assert quality["weight_kg"]["source"] == "Zepp"
+    assert quality["weight_kg"] == before["metric_provenance"]["weight_kg"]
+    assert quality["systolic_bp"]["source"] == quality["diastolic_bp"]["source"] == "Manual"
+
+
 def test_metric_value_rolls_back_when_quality_persistence_fails(
     client: TestClient, monkeypatch: pytest.MonkeyPatch,
 ):

@@ -247,6 +247,27 @@ const mockApi = async (page: Page) => {
   });
 };
 
+for (const width of [375, 1280]) {
+  for (const theme of ['light', 'dark']) {
+    test(`Salvar somente a pressão — ${width}px, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.addInitScript(value => localStorage.setItem('longevity-hub-theme', value), theme);
+      await mockApi(page);
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Registrar medição manual' }).click();
+      const modal = page.getByRole('dialog', { name: 'Registrar medição' });
+      const day = await modal.getByLabel('Data da medição').inputValue();
+      await modal.getByLabel('Pressão Sistólica (mmHg)').fill('118');
+      await modal.getByLabel('Pressão Diastólica (mmHg)').fill('76');
+      const post = page.waitForRequest(request =>
+        request.method() === 'POST' && new URL(request.url()).pathname === '/api/metrics');
+      await modal.getByRole('button', { name: 'Salvar Registro' }).click();
+      expect((await post).postDataJSON()).toEqual({ date_ref: day, systolic_bp: 118, diastolic_bp: 76 });
+      await expect(modal).toBeHidden();
+    });
+  }
+}
+
 const VIEWPORTS = [
   { name: 'iPhone SE', width: 375, height: 667 },
   { name: 'iPhone 14', width: 390, height: 844 },

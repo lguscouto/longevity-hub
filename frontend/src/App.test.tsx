@@ -154,8 +154,12 @@ describe('App', () => {
 
     await user.clear(screen.getByLabelText('Data da medição'))
     await user.type(screen.getByLabelText('Data da medição'), '2026-07-29')
-    await user.clear(screen.getByLabelText('Peso (kg)'))
+    expect(within(dialog).getAllByRole('spinbutton').every(input => (input as HTMLInputElement).value === '')).toBe(true)
+    expect(screen.getByRole('button', { name: /salvar registro/i })).toBeDisabled()
     await user.type(screen.getByLabelText('Peso (kg)'), '72.5')
+    await user.clear(screen.getByLabelText('Peso (kg)'))
+    await user.type(screen.getByLabelText('Pressão Sistólica (mmHg)'), '118')
+    await user.type(screen.getByLabelText('Pressão Diastólica (mmHg)'), '76')
 
     await user.click(screen.getByRole('button', { name: /salvar registro/i }))
 
@@ -168,6 +172,8 @@ describe('App', () => {
       )
     })
 
+    const post = requestJsonMock.mock.calls.find(([url, init]) => url === '/api/metrics' && init?.method === 'POST')
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ date_ref: '2026-07-29', systolic_bp: 118, diastolic_bp: 76 })
     expect(requestJsonMock.mock.calls.some(([url]) => url === '/api/metrics/manual')).toBe(false)
     expect(screen.getByRole('dialog', { name: /registrar medição/i })).toBe(dialog)
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível salvar o registro.')

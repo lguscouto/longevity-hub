@@ -16,19 +16,20 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
   onClose,
   onSaveMetric,
 }) => {
-  const [formData, setFormData] = useState({
-    date_ref: formatLocalDateKey(),
-    systolic_bp: 120,
-    diastolic_bp: 78,
-    waist_cm: 82,
-    grip_strength_kg: 48,
-    weight_kg: 74.5,
-    vo2_max: 46.5,
-    spo2_avg_pct: 98.0 as number | undefined,
-    respiratory_rate_rpm: 14.0 as number | undefined,
-    rhr_bpm: undefined as number | undefined,
-    rhr_protocol: undefined as 'awake_resting' | undefined,
+  const [dateRef, setDateRef] = useState(() => formatLocalDateKey())
+  const [measurements, setMeasurements] = useState({
+    systolic_bp: '',
+    diastolic_bp: '',
+    waist_cm: '',
+    grip_strength_kg: '',
+    weight_kg: '',
+    vo2_max: '',
+    spo2_avg_pct: '',
+    respiratory_rate_rpm: '',
+    rhr_bpm: '',
   })
+  const [awakeResting, setAwakeResting] = useState(false)
+  const filledMeasurements = Object.entries(measurements).filter(([, value]) => value !== '')
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -36,12 +37,16 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (!filledMeasurements.length) return
     setError(null)
     setIsSaving(true)
 
     try {
-      const entry = Object.fromEntries(Object.entries(formData).filter(([, value]) => value !== undefined))
-      await onSaveMetric(entry)
+      await onSaveMetric({
+        date_ref: dateRef,
+        ...Object.fromEntries(filledMeasurements.map(([key, value]) => [key, Number(value)])),
+        ...(awakeResting && measurements.rhr_bpm && { rhr_protocol: 'awake_resting' }),
+      })
       onClose()
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Não foi possível salvar a medição. Confira os dados e tente novamente.')
@@ -65,8 +70,9 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
           <Input
             id="manual-entry-date"
             type="date"
-            value={formData.date_ref}
-            onChange={(event) => setFormData({ ...formData, date_ref: event.target.value })}
+            required
+            value={dateRef}
+            onChange={(event) => setDateRef(event.target.value)}
           />
         </FormField>
 
@@ -79,21 +85,19 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               max="250"
               step="1"
               inputMode="numeric"
-              value={formData.rhr_bpm ?? ''}
-              onChange={(event) => setFormData({
-                ...formData, rhr_bpm: event.target.value === '' ? undefined : +event.target.value,
-                rhr_protocol: event.target.value === '' ? undefined : formData.rhr_protocol,
-              })}
+              value={measurements.rhr_bpm}
+              onChange={(event) => {
+                setMeasurements({ ...measurements, rhr_bpm: event.target.value })
+                if (!event.target.value) setAwakeResting(false)
+              }}
             />
           </FormField>
           <label htmlFor="manual-entry-rhr-awake" className="flex items-center gap-2 self-center text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <Checkbox
               id="manual-entry-rhr-awake"
-              checked={formData.rhr_protocol === 'awake_resting'}
-              disabled={formData.rhr_bpm == null}
-              onChange={(event) => setFormData({
-                ...formData, rhr_protocol: event.target.checked ? 'awake_resting' : undefined,
-              })}
+              checked={awakeResting}
+              disabled={!measurements.rhr_bpm}
+              onChange={(event) => setAwakeResting(event.target.checked)}
             />
             Medição acordado, em repouso
           </label>
@@ -105,8 +109,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               id="manual-entry-systolic"
               type="number"
               inputMode="decimal"
-              value={formData.systolic_bp}
-              onChange={(event) => setFormData({ ...formData, systolic_bp: +event.target.value })}
+              value={measurements.systolic_bp}
+              onChange={(event) => setMeasurements({ ...measurements, systolic_bp: event.target.value })}
             />
           </FormField>
           <FormField id="manual-entry-diastolic" label="Pressão Diastólica (mmHg)">
@@ -114,8 +118,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               id="manual-entry-diastolic"
               type="number"
               inputMode="decimal"
-              value={formData.diastolic_bp}
-              onChange={(event) => setFormData({ ...formData, diastolic_bp: +event.target.value })}
+              value={measurements.diastolic_bp}
+              onChange={(event) => setMeasurements({ ...measurements, diastolic_bp: event.target.value })}
             />
           </FormField>
         </div>
@@ -127,8 +131,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               type="number"
               step="0.5"
               inputMode="decimal"
-              value={formData.waist_cm}
-              onChange={(event) => setFormData({ ...formData, waist_cm: +event.target.value })}
+              value={measurements.waist_cm}
+              onChange={(event) => setMeasurements({ ...measurements, waist_cm: event.target.value })}
             />
           </FormField>
           <FormField id="manual-entry-grip" label="Força de preensão (kg)">
@@ -137,8 +141,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               type="number"
               step="0.5"
               inputMode="decimal"
-              value={formData.grip_strength_kg}
-              onChange={(event) => setFormData({ ...formData, grip_strength_kg: +event.target.value })}
+              value={measurements.grip_strength_kg}
+              onChange={(event) => setMeasurements({ ...measurements, grip_strength_kg: event.target.value })}
             />
           </FormField>
         </div>
@@ -150,8 +154,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               type="number"
               step="0.1"
               inputMode="decimal"
-              value={formData.weight_kg}
-              onChange={(event) => setFormData({ ...formData, weight_kg: +event.target.value })}
+              value={measurements.weight_kg}
+              onChange={(event) => setMeasurements({ ...measurements, weight_kg: event.target.value })}
             />
           </FormField>
           <FormField id="manual-entry-vo2" label="VO₂ máx. estimado">
@@ -160,8 +164,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               type="number"
               step="0.1"
               inputMode="decimal"
-              value={formData.vo2_max}
-              onChange={(event) => setFormData({ ...formData, vo2_max: +event.target.value })}
+              value={measurements.vo2_max}
+              onChange={(event) => setMeasurements({ ...measurements, vo2_max: event.target.value })}
             />
           </FormField>
         </div>
@@ -174,7 +178,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               step="0.1"
               inputMode="decimal"
               placeholder="Ex: 98.5"
-              onChange={(event) => setFormData({ ...formData, spo2_avg_pct: +event.target.value })}
+              value={measurements.spo2_avg_pct}
+              onChange={(event) => setMeasurements({ ...measurements, spo2_avg_pct: event.target.value })}
             />
           </FormField>
           <FormField id="manual-entry-resp" label="Frequência respiratória (rpm)">
@@ -184,7 +189,8 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
               step="0.5"
               inputMode="decimal"
               placeholder="Ex: 14"
-              onChange={(event) => setFormData({ ...formData, respiratory_rate_rpm: +event.target.value })}
+              value={measurements.respiratory_rate_rpm}
+              onChange={(event) => setMeasurements({ ...measurements, respiratory_rate_rpm: event.target.value })}
             />
           </FormField>
         </div>
@@ -195,7 +201,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
           <button type="button" onClick={onClose} className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold border border-slate-200 dark:border-slate-700 transition text-center min-h-[44px]">
             Cancelar
           </button>
-          <button type="submit" className="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow-md text-center min-h-[44px]" disabled={isSaving}>
+          <button type="submit" className="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow-md text-center min-h-[44px]" disabled={isSaving || !filledMeasurements.length}>
             {isSaving ? 'Salvando…' : 'Salvar Registro'}
           </button>
         </div>
