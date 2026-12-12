@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import numpy as np
 
 from longevidade.algorithms.n_of_1 import analyze_n_of_1
+from longevidade.context.experiments import experiment_bounds
 from longevidade.context.models import (
     BeforeAfterAnalysisResponse,
     ConfounderReport,
@@ -38,6 +39,15 @@ METHODOLOGICAL_DISCLAIMER = (
 def _parse_date(d_str: str) -> date:
     """Converte string YYYY-MM-DD em objeto date."""
     return datetime.strptime(d_str[:10], "%Y-%m-%d").date()
+
+
+def _profile_today(conn: sqlite3.Connection) -> date:
+    row = conn.execute("SELECT timezone FROM user_profile WHERE id = 1;").fetchone()
+    name = str(row["timezone"] or "America/Sao_Paulo") if row else "America/Sao_Paulo"
+    try:
+        return datetime.now(ZoneInfo(name)).date()
+    except (ZoneInfoNotFoundError, ValueError):
+        return datetime.now(ZoneInfo("America/Sao_Paulo")).date()
 
 
 def _date_range_days(start_str: str, end_str: str) -> List[str]:
@@ -419,10 +429,12 @@ def calculate_covariate_balance(
             f"A melhora ou alteração nas métricas não pode ser atribuída exclusivamente ao protocolo "
             f"testado devido a variações simultâneas em fatores exógenos."
         )
+    elif imbalanced_count:
+        warning_summary = "Houve diferenças nos fatores registrados. Elas podem influenciar a comparação entre os períodos."
     else:
         warning_summary = (
-            "Covariáveis balanceadas: não foram detectadas distorções exógenas expressivas "
-            "(álcool, treino, rotina de fim de semana e suplementação concomitante) entre os períodos comparados."
+            "Os registros disponíveis não mostraram diferenças expressivas nos fatores comparados. "
+            "A cobertura de álcool, treino, sono e suplementação pode estar incompleta."
         )
 
     return ConfounderReport(
@@ -472,13 +484,7 @@ def analyze_before_after_intervention(
     planned_end = _parse_date(end_date) if end_date else None
     if planned_end and planned_end < start_d:
         raise ValueError("A data final da intervenção antecede a data inicial.")
-    timezone_row = conn.execute("SELECT timezone FROM user_profile WHERE id = 1;").fetchone()
-    timezone_name = str(timezone_row["timezone"] or "America/Sao_Paulo") if timezone_row else "America/Sao_Paulo"
-    try:
-        local_today = datetime.now(ZoneInfo(timezone_name)).date()
-    except (ZoneInfoNotFoundError, ValueError):
-        timezone_name = "America/Sao_Paulo"
-        local_today = datetime.now(ZoneInfo(timezone_name)).date()
+    local_today = _profile_today(conn)
 
     control_start = (start_d - timedelta(days=days_before)).isoformat()
     control_end = (start_d - timedelta(days=1)).isoformat()
@@ -632,16 +638,25 @@ def analyze_n_of_1_confounders(
     if not row:
         raise ValueError(f"Experimento N-of-1 com ID {experiment_id} não encontrado.")
 
-    ctrl_start = row["control_start"]
-    ctrl_end = row["control_end"]
-    treat_start = row["treatment_start"]
-    treat_end = row["treatment_end"]
+    bounds = experiment_bounds(dict(row))
+    today = _profile_today(conn)
+    if not bounds or any(start > today for start, _ in bounds.values()):
+        message = ("Os períodos registrados são inválidos ou se sobrepõem." if not bounds
+                   else "A comparação de fatores fica disponível depois que os dois períodos começam.")
+        return ConfounderReport(
+            experiment_id=experiment_id,
+            control_period={"start": row["control_start"], "end": row["control_end"], "days": None},
+            treatment_period={"start": row["treatment_start"], "end": row["treatment_end"], "days": None},
+            warning_summary=message, disclaimer=METHODOLOGICAL_DISCLAIMER,
+        )
+    ctrl_start, ctrl_end = bounds["control"]
+    treat_start, treat_end = bounds["treatment"]
 
     return calculate_covariate_balance(
         conn=conn,
-        control_start=ctrl_start,
-        control_end=ctrl_end,
-        treatment_start=treat_start,
-        treatment_end=treat_end,
+        control_start=ctrl_start.isoformat(),
+        control_end=min(ctrl_end, today).isoformat(),
+        treatment_start=treat_start.isoformat(),
+        treatment_end=min(treat_end, today).isoformat(),
         experiment_id=experiment_id,
     )

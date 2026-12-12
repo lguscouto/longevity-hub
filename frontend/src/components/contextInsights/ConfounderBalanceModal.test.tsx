@@ -141,13 +141,13 @@ describe('ConfounderBalanceModal', () => {
 
     // Verifica badges de desequilíbrio e balanceado
     expect(screen.getAllByText('Desequilibrado').length).toBe(2)
-    expect(screen.getByText('Balanceado')).toBeInTheDocument()
+    expect(screen.getByText('Sem diferença destacada')).toBeInTheDocument()
 
     // Verifica salvaguarda clínica
     expect(screen.getByText(/Como interpretar este resultado/i)).toBeInTheDocument()
   })
 
-  it('renders balanced state when has_severe_confounding is false', async () => {
+  it('shows the limits of the available records when there are no highlighted differences', () => {
     render(
       <ConfounderBalanceModal
         isOpen={true}
@@ -156,8 +156,8 @@ describe('ConfounderBalanceModal', () => {
       />
     )
 
-    expect(screen.getByText(/Poucos fatores que podem influenciar o resultado foram encontrados/i)).toBeInTheDocument()
-    expect(screen.getByText('Balanceado')).toBeInTheDocument()
+    expect(screen.getByText(mockBalancedReport.warning_summary)).toBeInTheDocument()
+    expect(screen.getByText('Sem diferença destacada')).toBeInTheDocument()
   })
 
   it('shows descriptive summaries before, during and after an intervention', async () => {

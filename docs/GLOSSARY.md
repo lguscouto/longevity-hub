@@ -98,10 +98,9 @@ Este documento estabelece as definições de microcopy clínica padronizadas par
 
 ## 5. Metodologia Analítica e Ciência de Dados
 
-### N-of-1 (Ensaio Clínico Pessoal)
-- **O que é?** Metodologia científica rigorosa onde um único indivíduo é seu próprio controle, comparando períodos de intervenção (ex: introdução de um suplemento ou rotina de treino) contra períodos de controle.
-- **Por que importa?** A biologia de cada indivíduo é única. Estudos populacionais médios nem sempre se aplicam a todos. O N-of-1 permite validar causalidade real no organismo do usuário.
-- **Direção Ótima:** Maior rigor estatístico e controle de variáveis de confusão.
+### Experimento pessoal (N-of-1)
+
+No Hub, compara duas janelas de observações da mesma pessoa. A série, a cobertura e a diferença entre as médias ajudam a perceber mudanças nos dados. A comparação é exploratória e pode refletir tendência temporal, mudança na forma de medir e outros fatores registrados no mesmo período. [Método e limites](importacao-laudos-e-exportacao.md#histórico-e-experimentos)
 
 ### Taxa Respiratória Noturna (rpm)
 - **O que é?** Quantidade de ciclos respiratórios (inspiração/expiração) por minuto durante o sono profundo.

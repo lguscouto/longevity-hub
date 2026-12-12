@@ -52,7 +52,7 @@
 | `cgm_readings` | `id` (PK) | Leituras individuais de glicose (`timestamp` com índice único `idx_cgm_readings_ts`, `glucose_mgdl`, `device_id`). |
 | `cgm_daily_summary` | `date_ref` (PK) | Resumo diário derivado (`mean_glucose`, `glucose_sd`, `cv_pct`, `time_in_range_pct`, `time_above_range_pct`, `time_below_range_pct`, `total_readings`). |
 | `interventions` | `id` (PK) | Intervenções longitudinais (`name`, `category`, `start_date`, `end_date`, `dosage`, `target_metric`, `is_active`). |
-| `n_of_1_experiments` | `id` (PK) | Experimentos A/B pessoais (janelas controle/tratamento, médias, `cohens_d`, `p_value`, `statistically_significant`, `status`, `notes`). |
+| `n_of_1_experiments` | `id` (PK) | Janelas A/B pessoais, status e notas. Médias e estatísticas gravadas são retratos da criação. Consultas e resumo para consulta recalculam com as medições atuais. Estimativas indisponíveis são gravadas como `NULL` em novos experimentos. |
 | `protocol_compliance` | `date_ref` (PK) | 4 pilares booleanos (`sleep_schedule_ok`, `supplements_ok`, `exercise_ok`, `fasting_window_ok`) e `compliance_score`. |
 | `supplement_stack` | `id` (PK) | Pilha ativa/histórica de suplementos e hormônios (`name`, `dosage`, `category`, `frequency`, `timing`, `start_date`, `is_active`). |
 | `supplement_logs` | `id` (PK) | Tomada diária; **FK** `supplement_id → supplement_stack(id) ON DELETE CASCADE`. |

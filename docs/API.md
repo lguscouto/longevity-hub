@@ -137,7 +137,7 @@ O Hub opera em `v4` com o conjunto atual de permissões OAuth. A entrada `heart-
 | `GET` | `/api/cgm/export-csv` | Proprietário | Download CSV separado por `;` |
 | `GET`, `POST` | `/api/interventions` | Proprietário | Lista ou cria intervenções longitudinais |
 | `PUT`, `DELETE` | `/api/interventions/{intervention_id}` | Proprietário | Atualiza ou remove intervenção |
-| `GET`, `POST` | `/api/n-of-1` | Proprietário | Lista ou cria experimento N-of-1 (Welch *t*, *Cohen's d*, *p-value*, aderência, mudanças simultâneas) |
+| `GET`, `POST` | `/api/n-of-1` | Proprietário | Lista ou cria experimento N-of-1 com séries, médias observadas, cobertura, aderência e estimativa exploratória quando elegível |
 | `GET`, `POST` | `/api/supplements` | Proprietário | Lista pilha ativa ou cadastra suplemento/hormônio (+ catálogo opcional) |
 | `POST`, `PUT` | `/api/supplements/update` | Proprietário | Atualiza composto e grava trilha em `supplement_audit_logs` |
 | `GET` | `/api/supplements/audit-logs` | Proprietário | Histórico de alterações na pilha |
@@ -149,6 +149,10 @@ O Hub opera em `v4` com o conjunto atual de permissões OAuth. A entrada `heart-
 | `DELETE` | `/api/supplements/{supplement_id}` \| `POST /api/supplements/delete` | Proprietário | Remove composto com auditoria |
 | `POST` | `/api/compliance` | Proprietário | Registra os 4 pilares diários (`0..100%`) |
 | `GET` | `/api/compliance/history` | Proprietário | Histórico de conformidade |
+
+O `GET /api/n-of-1` recalcula cada experimento a partir dos registros diários atuais, sem gravar no banco. Para cada período, retorna `*_series` com pontos em ordem civil (`date_ref`, `value`, `source`, `method`) e os campos `*_elapsed_days`, `*_observations`, `*_missing`, `*_excluded` e `*_coverage_pct`. Os prefixos são `control` e `treatment`. O denominador inclui os dias decorridos no fuso do perfil. Períodos futuros têm zero dias decorridos e cobertura `null`. A média de um período sem observação é `null`. A diferença observada `diff_mean` é intervenção menos controle quando ambas as médias existem. `diff_pct` exige média de controle diferente de zero.
+
+`inference.status` distingue `exploratory` e `unavailable`. Quando indisponível, `inference.reason` e `inference.message` explicam o motivo e `cohens_d`, `p_value`, `statistically_significant`, `effect_interpretation` e `inference.method` são `null`. O `POST` retorna a mesma cobertura no nível superior e o mesmo cálculo em `stats`, inclusive com poucos dados. `saved` e `id` continuam indicando a gravação. Com menos de três observações em qualquer período, `status` é `insufficient_data` e apenas `save_incomplete: true` autoriza salvar. Janelas invertidas ou sobrepostas continuam rejeitadas. [Método e limites](importacao-laudos-e-exportacao.md#histórico-e-experimentos)
 
 ### 3.6 Treinos e Avaliações Físicas
 | Método | Caminho | Quem | Finalidade |
@@ -185,7 +189,7 @@ O Hub opera em `v4` com o conjunto atual de permissões OAuth. A entrada `heart-
 | `GET`, `POST` | `/api/context/associations` \| `/api/context/associations/recompute` | Proprietário | Consulta ou recalcula `personal_associations` |
 | `GET`, `POST` | `/api/context/change-points` \| `/api/context/change-points/detect` | Proprietário | Lista ou detecta `metric_change_points` |
 | `GET` | `/api/context/before-after/{intervention_id}?days_before=30&days_during=30&days_after=30` | Proprietário | Mantém os campos legados da comparação e acrescenta médias, medianas e cobertura descritivas para antes/durante/após. Janelas entre 7 e 180 dias; o período posterior só aparece após o fim registrado. Não demonstra causalidade. |
-| `GET` | `/api/context/n-of-1/{experiment_id}/confounders` | Proprietário | Balanço de confundidores para experimento N-of-1 |
+| `GET` | `/api/context/n-of-1/{experiment_id}/confounders` | Proprietário | Fatores de influência registrados nos dias decorridos do experimento N-of-1 |
 | `POST` | `/api/context/confounders/balance` | Proprietário | Análise customizada de confundidores |
 | `POST` | `/api/ai/context-preview` | Proprietário | Prévia local com provedor, modelo, privacidade, `user_prompt`, `system_prompt` e `review_hash` temporário |
 | `GET`, `POST` | `/api/ai/settings` | Proprietário | Lê/grava provedor, modelo, `privacy_mode` (`minimal`/`full`) e chaves no cofre (retorno mascarado) |

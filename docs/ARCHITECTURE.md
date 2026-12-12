@@ -122,6 +122,10 @@ O diálogo compartilhado pede a prévia local para chat, insights, suplementos e
 
 O resultado é entregue na resposta imediata. No modo mínimo, os registros de histórico e relatórios armazenam metadados e textos fixos. Erros do provedor saem por mensagens genéricas. [API](API.md#37-timeline-context-insights-copiloto-ia-e-relatórios) · [Segurança](SECURITY.md#4-validação-dados-de-saúde-e-ia)
 
+### 5.5 Comparação de períodos em experimentos pessoais
+
+`context/experiments.py` lê valores diários e qualidade por métrica no mesmo snapshot SQLite para cada experimento. A API e o resumo para consulta (Markdown e PDF) compartilham essa leitura e o cálculo de `algorithms/n_of_1.py`. A camada descritiva produz séries e cobertura. A estimativa Welch/d de Cohen segue os critérios de disponibilidade documentados. O endpoint de fatores de influência descreve diferenças nos registros contextuais dos dias decorridos, sem ajustar a estimativa. [Método e limites](importacao-laudos-e-exportacao.md#histórico-e-experimentos)
+
 ---
 
 ## 6. Ambientes, Versionamento e Decisões

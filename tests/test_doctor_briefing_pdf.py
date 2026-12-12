@@ -80,8 +80,10 @@ def test_report_context_and_questions_match_pdf_without_writing(client: TestClie
         conn.commit()
     assert created_at_utc[:10] == day(1)
     repo.add_n_of_1_experiment({
-        "title": "Experimento sintético", "metric_key": "steps", "control_start": day(-10),
-        "control_end": day(-8), "treatment_start": day(-7), "treatment_end": day(-5), "p_value": 0.2,
+        "title": "Experimento sintético", "metric_key": "steps", "control_start": day(-89),
+        "control_end": day(-29), "treatment_start": day(-6), "treatment_end": day(0),
+        "control_mean": 999, "treatment_mean": 999, "cohens_d": 10, "p_value": 0,
+        "notes": 'n_of_1_details_v1:{"simultaneous_changes": "Mudança de rotina sintética"}',
     })
     repo.save_kdm_record({"calculated_at": day(-1), "chronological_age": 40, "kdm_age": 39,
                          "kdm_delta": -1, "biomarkers_used": ["Peso"]})
@@ -100,16 +102,21 @@ def test_report_context_and_questions_match_pdf_without_writing(client: TestClie
         "4/90 dias", "Zepp", "7 dias: média 5000.0 passos (2/7 dias)",
         "30 dias: média 4000.0 passos (3/30 dias)", "90 dias: média 3250.0 passos (4/90 dias)",
         "Sintoma sintético", "Intervenção sintética", "Composto sintético",
-        "Experimento sintético", "Confiança limitada", "KDM de", "Peso",
+        "Experimento sintético", "Estimativa indisponível", "2/61 dias com observação",
+        "2/7 dias com observação", "+3500 passos", "Mudança de rotina sintética", "KDM de", "Peso",
         "PhenoAge de", "Glicose: 90 mg/dL", "Como revisar meu sono?",
     ):
         assert snippet in markdown
+    assert "999 passos" not in markdown
+    assert "Estimativa exploratória" not in markdown
 
     pdf = client.post("/api/reports/doctor-briefing/pdf", json=body)
     assert pdf.status_code == 200
     assert pdf.headers["cache-control"] == "no-store"
     assert b"Como revisar meu sono?" in pdf.content
     assert b"4/90 dias" in pdf.content
+    assert b"Estimativa indispon" in pdf.content
+    assert b"+3500 passos" in pdf.content
     assert client.post("/api/reports/doctor-briefing/pdf", json={"questions": ["x" * 301]}).status_code == 422
     with repo._get_connection() as conn:
         assert list(conn.iterdump()) == before

@@ -145,12 +145,12 @@ export interface ConfounderReport {
   control_period: {
     start: string
     end: string
-    days: number
+    days: number | null
   }
   treatment_period: {
     start: string
     end: string
-    days: number
+    days: number | null
   }
   covariates: CovariateItem[]
   has_severe_confounding: boolean
@@ -201,14 +201,14 @@ export interface BeforeAfterAnalysisResponse {
     method: string
   }>
   metric_comparison?: {
-    control_mean: number
-    treatment_mean: number
-    diff_mean: number
-    diff_pct: number
-    cohens_d: number
-    p_value: number
-    statistically_significant: boolean
-    effect_interpretation: string
+    control_mean: number | null
+    treatment_mean: number | null
+    diff_mean: number | null
+    diff_pct: number | null
+    cohens_d: number | null
+    p_value: number | null
+    statistically_significant: boolean | null
+    effect_interpretation: string | null
   } | null
   confounder_report: ConfounderReport
 }

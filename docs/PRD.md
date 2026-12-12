@@ -39,7 +39,7 @@ As 6 áreas canônicas da aplicação já implementadas:
   - Biomarcadores Derivados (`biomarkers`): **67 métricas** em 7 módulos (PhenoAge 2018, Light/GOLD BioAge, KDM Age, HOMA-IR/TyG/METS-IR, índices inflamatórios, esteatose/FIB-4, lipídico/renal CKD-EPI 2021, adiposidade).
   - Sono (`sleep`), Passos (`steps`), Linha do Tempo clínica + Context Insights (`timeline`) e Avaliações Físicas com fotos corporais por ângulo (`physical-assessments`).
 - **Treinos (`workouts`):** sincronização Zepp + Hevy, séries/repetições, catálogo de 1.300+ exercícios com pareamento semântico e acesso ao Portal do Personal.
-- **Intervenções (`interventions`):** pilha de suplementos/hormônios com catálogo customizável, registro diário, trilha de auditoria e experimentos estatísticos *N-of-1* (Welch *t*, *Cohen's d*, *p-value*, controle de confundidores).
+- **Intervenções (`interventions`):** pilha de suplementos/hormônios com catálogo customizável, registro diário, trilha de auditoria e experimentos pessoais *N-of-1*. A comparação mostra séries, cobertura, diferença observada e fatores de influência registrados. A estimativa de Welch e o d de Cohen, quando elegíveis, são exploratórios.
 - **IA e Copiloto (`ai`):** provedores BYOK (`OpenRouter`, `OpenAI`, `Anthropic`), revisão obrigatória e temporária para chat, análise, suplementos e síntese externa, modos `minimal` e `full` e relatórios estruturados. O histórico de novos envios em modo mínimo guarda apenas metadados.
 - **Perfil (`profile`):** perfil clínico/estilo de vida, conexão Google Health API v4 (OAuth 2.0 + Webhooks), credenciais Zepp/Hevy, histórico de pipelines/diagnóstico e gestão de **Acessos** (`access` — contas do Portal do Personal e link compartilhável `#personal`).
 

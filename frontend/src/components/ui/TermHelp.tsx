@@ -100,10 +100,10 @@ export const GLOSSARY_TERMS: Record<string, GlossaryDefinition> = {
     optimalTarget: 'Faixa ideal: 1h a 2h por noite (20% a 25%)',
   },
   nof1: {
-    title: 'N-of-1 (Ensaio Pessoal Controlado)',
-    shortDescription: 'Metodologia científica onde o próprio indivíduo testa intervenções contra períodos de controle.',
-    whyItMatters: 'Permite validar se um protocolo de longevidade funciona especificamente na sua biologia individual.',
-    optimalTarget: 'Rigor experimental e consistência de dados',
+    title: 'Experimento pessoal (N-of-1)',
+    shortDescription: 'O Hub compara duas janelas de observações da mesma pessoa.',
+    whyItMatters: 'Mostra se uma mudança coincidiu com diferenças nas medições. A comparação é exploratória.',
+    optimalTarget: 'Conferir a cobertura e outras mudanças no mesmo período',
   },
   respiratory_rate: {
     title: 'Taxa Respiratória Noturna (rpm)',

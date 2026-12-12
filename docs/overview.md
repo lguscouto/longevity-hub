@@ -12,7 +12,7 @@ O **Longevidade Hub** é uma plataforma local, privada e autônoma de **intelig�
 ### Objetivos Principais:
 1. **Centralização de Dados Clínicos e Wearables**: Agregação de dados diários de wearables (**Zepp/Amazfit** e **Google Health / Health Connect**), exames laboratoriais de sangue, sensores de glicemia contínua (CGM), e registros de suplementos/hormônios.
 2. **Cálculo de Biomarcadores de Idade Biológica**: Algoritmos matemáticos determinísticos em Python para cálculo do **PhenoAge** (9 biomarcadores laboratoriais) e **KDM Biological Age**.
-3. **Validação Científica de Intervenções (N-of-1)**: Motor estatístico para testes *N-of-1* pessoais utilizando estatística inferencial (teste *t* de Welch, *Cohen's d* para tamanho do efeito e valor-*p*).
+3. **Experimentos pessoais (N-of-1)** com séries diárias, cobertura dos períodos, diferença observada e estatísticas exploratórias quando elegíveis.
 4. **Assistente Clínico Inteligente (Copiloto de IA)**: Integração com provedores de modelos de linguagem (OpenAI, Anthropic, OpenRouter) com privacidade configurável para análise de dados e geração de resumos médicos (*Doctor Briefing*).
 5. **Autonomia Local e Privacidade**: Execução 100% local no computador do usuário, com banco de dados SQLite local (`longevity.sqlite3`) e conectores integrados sem dependências de pastas externas no sistema operacional.
 
@@ -64,9 +64,9 @@ graph TD
 - Cálculo automático de médias diárias, variabilidade da glicemia e tempo na faixa (*Time in Range*).
 - Exportação de resumos em CSV.
 
-### 🔬 Experimentos Pessoais (N-of-1 Tests)
-- Registro de testes A/B pessoais (ex: Testar suplemento X vs período Controle Y).
-- Comparação estatística entre fases de baseline e intervenção com cálculo de teste *t* de Welch, efeito *Cohen's d* e significância estatística (*p-value*).
+### 🔬 Experimentos pessoais (N-of-1)
+- Registro de hipótese, janelas de controle e intervenção, aderência e mudanças simultâneas.
+- Comparação observacional com cobertura, séries e estimativa exploratória quando elegível. [Método e limites](importacao-laudos-e-exportacao.md#histórico-e-experimentos)
 
 ### 💊 Suplementos & Hormônios (Protocol Stack)
 - Gerenciamento de protocolo diário de suplementação e terapias hormonais.

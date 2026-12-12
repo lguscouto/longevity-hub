@@ -74,7 +74,7 @@ def test_n_of_1_confounders_balanced_vs_imbalanced(client: TestClient):
 
     assert bal_data["experiment_id"] == exp_id
     assert bal_data["has_severe_confounding"] is False
-    assert "Covariáveis balanceadas" in bal_data["warning_summary"]
+    assert "A cobertura de álcool, treino, sono e suplementação pode estar incompleta" in bal_data["warning_summary"]
     assert "não confirma causalidade" in bal_data["disclaimer"]
 
     # 4. Introduz alteração exógena acentuada no período de intervenção (4 eventos de álcool)

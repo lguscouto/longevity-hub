@@ -249,6 +249,55 @@ const mockApi = async (page: Page) => {
 
 for (const width of [375, 1280]) {
   for (const theme of ['light', 'dark']) {
+    test(`Experimento com lacuna e série constante — ${width}px, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.addInitScript(value => localStorage.setItem('longevity-hub-theme', value), theme);
+      await mockApi(page);
+      await page.route('**/api/n-of-1', route => route.fulfill({ json: [{
+        id: 5, title: 'Experimento sintético', metric_key: 'steps',
+        control_start: '2025-01-01', control_end: '2025-01-04',
+        treatment_start: '2025-01-05', treatment_end: '2025-01-07',
+        control_mean: 0, treatment_mean: 4, diff_mean: 4,
+        control_observations: 3, control_elapsed_days: 4, control_missing: 1, control_coverage_pct: 75,
+        treatment_observations: 3, treatment_elapsed_days: 3, treatment_missing: 0, treatment_coverage_pct: 100,
+        control_series: ['01', '03', '04'].map(day => ({ date_ref: `2025-01-${day}`, value: 0, source: 'Zepp' })),
+        treatment_series: ['05', '06', '07'].map(day => ({ date_ref: `2025-01-${day}`, value: 4, source: 'Zepp' })),
+        inference: {
+          status: 'unavailable', message: 'Pelo menos um período tem valores constantes.',
+          limitation: 'A comparação entre períodos não ajusta a dependência entre dias.',
+        },
+      }] }));
+      await page.route('**/api/context/n-of-1/5/confounders', route => route.fulfill({ json: {
+        experiment_id: 5,
+        control_period: { start: '2025-01-01', end: '2025-01-04', days: 4 },
+        treatment_period: { start: '2025-01-05', end: '2025-01-07', days: 3 },
+        covariates: [], has_severe_confounding: false, imbalanced_factors_count: 0,
+        warning_summary: 'A cobertura dos fatores registrados pode estar incompleta.',
+        disclaimer: 'A comparação é observacional.',
+      } }));
+      await page.goto('/#n-of-1');
+      await expect(page.getByRole('heading', { name: 'Experimento sintético' })).toBeVisible();
+      await expect(page.getByText('+4', { exact: true })).toBeVisible();
+      await expect(page.getByText('3/4 dias com observação (75%) · 1 sem dados')).toBeVisible();
+      await expect(page.getByText('Pelo menos um período tem valores constantes.')).toBeVisible();
+      await expect(page.getByText(/d de Cohen/)).toHaveCount(0);
+      const series = page.getByText('Séries por dia', { exact: true });
+      await series.focus();
+      await series.press('Enter');
+      const controlTable = page.getByRole('table', { name: 'Medições diárias de controle' });
+      await expect(controlTable.getByText('03/01/2025')).toBeVisible();
+      await expect(controlTable.getByText('02/01/2025')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.getByRole('button', { name: 'Fatores de influência registrados' }).click();
+      await expect(page.getByText('A cobertura dos fatores registrados pode estar incompleta.')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: 'Fatores de influência registrados' })).toBeFocused();
+    });
+  }
+}
+
+for (const width of [375, 1280]) {
+  for (const theme of ['light', 'dark']) {
     test(`Salvar somente a pressão — ${width}px, ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.addInitScript(value => localStorage.setItem('longevity-hub-theme', value), theme);

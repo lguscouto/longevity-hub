@@ -1,86 +1,113 @@
-"""
-Motor de Estatística para Experimentos N-of-1 (A/B Testing em Saúde).
-Compara métricas entre período de controle (14 dias) e tratamento (14 dias).
-Calcula d de Cohen (tamanho de efeito) e p-value (teste t).
-"""
+"""Descriptive comparisons and guarded exploratory statistics for two periods."""
 
 from __future__ import annotations
 
 import math
+from statistics import mean
 from typing import Sequence
+
 import numpy as np
 from scipy import stats
 
 
+INFERENCE_METHOD = "welch_cohen_exploratory@2"
+INFERENCE_LIMITATION = (
+    "A comparação entre períodos não ajusta a dependência entre dias nem outros fatores "
+    "e não permite atribuir a mudança à intervenção."
+)
+UNAVAILABLE_MESSAGES = {
+    "insufficient_observations": "São necessárias pelo menos 3 observações em cada período.",
+    "zero_variance": "Pelo menos um período tem valores constantes.",
+    "incompatible_observations": "Há observações com qualidade insuficiente ou diferenças conhecidas de fonte, método ou dispositivo.",
+    "temporal_trend": "Pelo menos um período apresenta tendência contínua ao longo dos dias observados.",
+    "invalid_periods": "Os períodos registrados são inválidos ou se sobrepõem.",
+    "numerical_failure": "Os valores disponíveis não permitiram calcular uma estimativa estável.",
+}
+
+
+def is_observation(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _monotonic_trend(values: list[float]) -> bool:
+    if len(set(values)) < 3:
+        return False
+    return all(a <= b for a, b in zip(values, values[1:])) or all(a >= b for a, b in zip(values, values[1:]))
+
+
 def analyze_n_of_1(
-    control_values: Sequence[float],
-    treatment_values: Sequence[float]
-) -> dict[str, float | bool | str]:
-    """Compara estatisticamente dois períodos de observação N-of-1.
-
-    Retorna:
-    - control_mean: Média da métrica no período de controle
-    - treatment_mean: Média no período de intervenção
-    - diff_mean: Diferença absoluta (tratamento - controle)
-    - diff_pct: Variabilidade percentual (%)
-    - cohens_d: Tamanho do efeito (Cohen's d)
-    - p_value: Valor p do teste t bicaudal
-    - statistically_significant: True se p < 0.05
-    - effect_interpretation: 'Desprezível', 'Pequeno', 'Médio', 'Grande'
-    """
-    c = np.array([x for x in control_values if x is not None and not math.isnan(x)], dtype=float)
-    t = np.array([x for x in treatment_values if x is not None and not math.isnan(x)], dtype=float)
-
-    if len(c) < 3 or len(t) < 3:
-        return {
-            "control_mean": round(float(np.mean(c)), 2) if len(c) > 0 else 0.0,
-            "treatment_mean": round(float(np.mean(t)), 2) if len(t) > 0 else 0.0,
-            "diff_mean": 0.0,
-            "diff_pct": 0.0,
-            "cohens_d": 0.0,
-            "p_value": 1.0,
-            "statistically_significant": False,
-            "effect_interpretation": "Amostras insuficientes (< 3 observações)",
-        }
-
-    c_mean = float(np.mean(c))
-    t_mean = float(np.mean(t))
-    c_std = float(np.std(c, ddof=1))
-    t_std = float(np.std(t, ddof=1))
-
-    diff_mean = t_mean - c_mean
-    diff_pct = (diff_mean / c_mean * 100.0) if c_mean != 0 else 0.0
-
-    # Desvio padrão pooled
-    n_c, n_t = len(c), len(t)
-    s_pooled = math.sqrt(((n_c - 1) * c_std**2 + (n_t - 1) * t_std**2) / (n_c + n_t - 2)) if (n_c + n_t - 2) > 0 else 0.0
-    if s_pooled > 1e-12:
-        cohens_d = diff_mean / s_pooled
-        t_stat, p_val = stats.ttest_ind(t, c, equal_var=False)
-        p_val_float = float(p_val)
-        if math.isnan(p_val_float):
-            p_val_float = 1.0 if abs(diff_mean) < 1e-12 else 0.0
-    else:
-        cohens_d = 0.0 if abs(diff_mean) < 1e-12 else math.copysign(10.0, diff_mean)
-        p_val_float = 1.0 if abs(diff_mean) < 1e-12 else 0.0
-
-    abs_d = abs(cohens_d)
-    if abs_d < 0.2:
-        interp = "Desprezível"
-    elif abs_d < 0.5:
-        interp = "Pequeno"
-    elif abs_d < 0.8:
-        interp = "Médio"
-    else:
-        interp = "Grande"
-
-    return {
-        "control_mean": round(c_mean, 2),
-        "treatment_mean": round(t_mean, 2),
-        "diff_mean": round(diff_mean, 2),
-        "diff_pct": round(diff_pct, 2),
-        "cohens_d": round(cohens_d, 2),
-        "p_value": round(p_val_float, 4),
-        "statistically_significant": bool(p_val_float < 0.05),
-        "effect_interpretation": interp,
+    control_values: Sequence[float | None],
+    treatment_values: Sequence[float | None],
+    *,
+    blocked_reason: str | None = None,
+) -> dict:
+    """Summarize ordered observations, then evaluate eligibility for Welch and Cohen."""
+    control = [float(value) for value in control_values if value is not None and is_observation(value)]
+    treatment = [float(value) for value in treatment_values if value is not None and is_observation(value)]
+    control_mean = mean(control) if control else None
+    treatment_mean = mean(treatment) if treatment else None
+    diff = None if control_mean is None or treatment_mean is None else treatment_mean - control_mean
+    diff_pct = diff / control_mean * 100 if diff is not None and control_mean else None
+    result = {
+        "control_mean": control_mean,
+        "treatment_mean": treatment_mean,
+        "diff_mean": diff if is_observation(diff) else None,
+        "diff_pct": diff_pct if is_observation(diff_pct) else None,
+        "cohens_d": None,
+        "p_value": None,
+        "statistically_significant": None,
+        "effect_interpretation": None,
     }
+
+    reason = blocked_reason
+    if reason is None:
+        if any(value is not None and not is_observation(value) for value in (*control_values, *treatment_values)):
+            reason = "incompatible_observations"
+        elif min(len(control), len(treatment)) < 3:
+            reason = "insufficient_observations"
+        elif len(set(control)) == 1 or len(set(treatment)) == 1:
+            reason = "zero_variance"
+        elif _monotonic_trend(control) or _monotonic_trend(treatment):
+            reason = "temporal_trend"
+        elif result["diff_mean"] is None:
+            reason = "numerical_failure"
+
+    if reason is None:
+        with np.errstate(over="ignore", under="ignore", invalid="ignore", divide="ignore"):
+            c_var, t_var = np.var(control, ddof=1), np.var(treatment, ddof=1)
+            degrees = len(control) + len(treatment) - 2
+            pooled_var = c_var * ((len(control) - 1) / degrees) + t_var * ((len(treatment) - 1) / degrees)
+        if not math.isfinite(pooled_var) or min(c_var, t_var, pooled_var) <= 0:
+            reason = "numerical_failure"
+        else:
+            with np.errstate(over="ignore", under="ignore", invalid="ignore", divide="ignore"):
+                effect = float(diff / math.sqrt(pooled_var))
+                test = stats.ttest_ind_from_stats(
+                    treatment_mean, math.sqrt(t_var), len(treatment),
+                    control_mean, math.sqrt(c_var), len(control),
+                    equal_var=False,
+                )
+                p_value = float(test.pvalue)
+            if not math.isfinite(effect) or not math.isfinite(test.statistic) or not 0 <= p_value <= 1:
+                reason = "numerical_failure"
+            else:
+                magnitude = abs(effect)
+                result.update(
+                    cohens_d=effect,
+                    p_value=p_value,
+                    statistically_significant=p_value < 0.05,
+                    effect_interpretation=next(
+                        label for bound, label in (
+                            (0.2, "Desprezível"), (0.5, "Pequeno"), (0.8, "Médio"), (math.inf, "Grande"),
+                        ) if magnitude < bound
+                    ),
+                )
+
+    result["inference"] = {
+        "status": "unavailable" if reason else "exploratory",
+        "reason": reason,
+        "message": UNAVAILABLE_MESSAGES[reason] if reason else None,
+        "method": None if reason else INFERENCE_METHOD,
+        "limitation": INFERENCE_LIMITATION,
+    }
+    return result

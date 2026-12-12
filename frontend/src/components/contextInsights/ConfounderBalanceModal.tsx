@@ -2,13 +2,9 @@ import React, { useEffect, useState } from 'react'
 import { Modal } from '../ui'
 import {
   AlertTriangle,
-  CheckCircle2,
-  HelpCircle,
   Info,
   Scale,
   ShieldAlert,
-  Sparkles,
-  X,
 } from 'lucide-react'
 import { fetchBeforeAfterIntervention, fetchNOf1Confounders } from './api'
 import type { BeforeAfterAnalysisResponse, ConfounderReport, CovariateItem } from './types'
@@ -181,7 +177,8 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
                     Período de Controle
                   </span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 block">
-                    {report.control_period.start} até {report.control_period.end} ({report.control_period.days} dias)
+                    {report.control_period.start} até {report.control_period.end}
+                    {report.control_period.days != null && ` (${report.control_period.days} dias)`}
                   </span>
                 </div>
                 <div className="p-3 rounded-2xl bg-violet-500/5 dark:bg-violet-950/30 border border-violet-500/20">
@@ -189,7 +186,8 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
                     Período de Intervenção
                   </span>
                   <span className="font-semibold text-violet-900 dark:text-violet-200 mt-0.5 block">
-                    {report.treatment_period.start} até {report.treatment_period.end} ({report.treatment_period.days} dias)
+                    {report.treatment_period.start} até {report.treatment_period.end}
+                    {report.treatment_period.days != null && ` (${report.treatment_period.days} dias)`}
                   </span>
                 </div>
               </div>
@@ -228,7 +226,7 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
               )}
 
               {/* Banner de Viés Explicativo */}
-              {report.has_severe_confounding ? (
+              {report.imbalanced_factors_count > 0 ? (
                 <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 space-y-1.5">
                   <div className="flex items-center gap-2 font-bold text-xs sm:text-sm text-amber-800 dark:text-amber-400">
                     <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -239,11 +237,7 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 space-y-1.5">
-                  <div className="flex items-center gap-2 font-bold text-xs sm:text-sm text-emerald-800 dark:text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span>Poucos fatores que podem influenciar o resultado foram encontrados.</span>
-                  </div>
+                <div className="rounded-radius-lg border border-border-subtle bg-surface-elevated p-4">
                   <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                     {report.warning_summary}
                   </p>
@@ -251,14 +245,11 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
               )}
 
               {/* Tabela de Balanço de Covariáveis */}
-              <div className="space-y-2">
+              {report.covariates.length > 0 && <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     Detalhamento dos fatores de influência
                   </h3>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    Critério de Desequilíbrio: |d| ≥ 0.30 ou |Δ%| ≥ 20%
-                  </span>
                 </div>
 
                 <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -325,8 +316,8 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
                                   <AlertTriangle className="h-3 w-3" /> Desequilibrado
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                                  <CheckCircle2 className="h-3 w-3" /> Balanceado
+                                <span className="text-content-secondary">
+                                  Sem diferença destacada
                                 </span>
                               )}
                             </td>
@@ -336,7 +327,7 @@ export const ConfounderBalanceModal: React.FC<ConfounderBalanceModalProps> = ({
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </div>}
 
               {/* Salvaguarda Clínica / Aviso Metodológico */}
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-2.5">

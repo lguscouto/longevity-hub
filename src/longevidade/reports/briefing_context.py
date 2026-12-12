@@ -6,6 +6,7 @@ from math import isfinite
 from statistics import mean
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from longevidade.context.experiments import UNKNOWN_ORIGIN, evaluate_experiment, experiment_details
 from longevidade.db.repository import LongevityRepository
 from longevidade.reports.lab_selection import ClinicalLabSnapshot
 
@@ -115,22 +116,55 @@ def _timeline(repo, start: str, end: str, timezone_name: str | None) -> list[str
     return [f"{_date_label(day)} — {label}" for day, label in sorted(entries, reverse=True)[:15]]
 
 
-def _experiments(repo, start: str, end: str) -> list[str]:
+def _experiments(repo, start: str, today: date) -> list[str]:
     lines = []
     for experiment in repo.get_n_of_1_experiments():
-        if experiment["treatment_start"] > end or experiment["treatment_end"] < start:
+        if experiment["treatment_start"] > today.isoformat() or experiment["treatment_end"] < start:
             continue
-        p_value = experiment.get("p_value")
-        evidence = f"p={p_value:g}. Confiança limitada para interpretação individual" if _numeric(p_value) else "Confiança indeterminada, sem estatística registrada"
-        control = experiment.get("control_mean")
-        treatment = experiment.get("treatment_mean")
-        if _numeric(control) and _numeric(treatment):
-            label = next((label for key, label, _ in METRICS if key == experiment["metric_key"]), experiment["metric_key"])
-            evidence = f"{label}: média {control:g} no controle e {treatment:g} na intervenção. {evidence}"
-        lines.append(f"{_text(experiment['title'])} ({_date_label(experiment['treatment_start'])} a {_date_label(experiment['treatment_end'])}). {evidence}.")
+        stats, coverage = evaluate_experiment(repo, experiment, today)
+        label, unit = next(
+            ((label, unit) for key, label, unit in METRICS if key == experiment["metric_key"]),
+            (experiment["metric_key"], ""),
+        )
+        summary = [f"{_text(experiment['title'])} · {label}."]
+        for key, name in (("control", "Controle"), ("treatment", "Intervenção")):
+            window = f"{_date_label(experiment[f'{key}_start'])} a {_date_label(experiment[f'{key}_end'])}"
+            elapsed = coverage[f"{key}_elapsed_days"]
+            observed = coverage[f"{key}_observations"]
+            value = stats[f"{key}_mean"]
+            reading = f"média {_experiment_value(value)} {unit}".rstrip() if value is not None else "sem média"
+            days = f"{observed}/{elapsed} dias com observação" if elapsed else "cobertura indisponível"
+            excluded = coverage[f"{key}_excluded"]
+            qualifier = f", {excluded} excluídos" if excluded else ""
+            summary.append(f"{name} ({window}): {days}{qualifier}, {reading}.")
+        if stats["diff_mean"] is not None:
+            difference = _experiment_value(stats["diff_mean"], signed=True)
+            summary.append(f"Diferença observada (intervenção − controle): {difference} {unit}".rstrip() + ".")
+        inference = stats["inference"]
+        if inference["status"] == "exploratory":
+            p_value = stats["p_value"]
+            p_label = "p < 0,0001" if p_value < 0.0001 else f"p = {p_value:.4f}".replace(".", ",")
+            effect = _experiment_value(stats["cohens_d"])
+            summary.append(f"Estimativa exploratória (Welch, {p_label}, d de Cohen = {effect}).")
+        else:
+            summary.append(f"Estimativa indisponível. {inference['message']}")
+        details = experiment_details(experiment)
+        for key, name in (("adherence", "Aderência informada"), ("simultaneous_changes", "Mudanças simultâneas")):
+            if value := _text(details[key]):
+                summary.append(f"{name}: {value}.")
+        if coverage["unknown_origin_observations"]:
+            summary.append(UNKNOWN_ORIGIN)
+        summary.append(inference["limitation"])
+        lines.append(" ".join(summary))
         if len(lines) == 5:
             break
     return lines
+
+
+def _experiment_value(value: float, *, signed: bool = False) -> str:
+    rounded = round(value, 2) or 0.0
+    formatted = f"{rounded:+.2f}" if signed and rounded else f"{rounded:.2f}"
+    return formatted.rstrip("0").rstrip(".").replace(".", ",")
 
 
 def briefing_context(
@@ -180,7 +214,7 @@ def briefing_context(
         timeline = [f"{_date_label(row['date_ref'])} — {_text(row['title'])} ({_text(row['source']) or 'origem indisponível'})" + (f" — {_text(row['description'])}" if row['description'] else '') for row in events]
     sections.append(("Eventos selecionados" if selected_event_ids is not None else "Linha do tempo de intervenções",
                      timeline or (["Nenhum evento selecionado."] if selected_event_ids is not None else ["Sem mudanças registradas no período."])))
-    experiments = _experiments(repo, start, end)
+    experiments = _experiments(repo, start, today)
     sections.append(("Experimentos N-of-1", experiments or ["Sem experimentos registrados no período."]))
     if questions := [_text(question) for question in (questions or []) if _text(question)]:
         sections.append(("Perguntas para a consulta", questions))

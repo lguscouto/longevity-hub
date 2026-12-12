@@ -86,7 +86,7 @@ Veja comandos e regras de teste em [docs/development-and-validation.md](docs/dev
 | PhenoAge | Cálculo e persistência de Morgan Levine PhenoAge (2018) usando 9 marcadores de exames sanguíneos. |
 | KDM | Cálculo e persistência de Idade Biológica Klemera-Doubal (KDM Age). |
 | CGM | Inclusão por lote, importação CSV (`,` ou `;`), resumo diário (Time-in-Range 70-140 mg/dL, CV%) e exportação CSV. |
-| N-of-1 | Comparação de períodos controle/intervenção, teste t de Welch, Cohen's d e valor-p com validação de sobreposição. |
+| N-of-1 | Comparação descritiva entre controle e intervenção recalculada na leitura. A API e o resumo para consulta compartilham a estimativa exploratória quando elegível. |
 | Suplementos/hormônios | Cadastro, edição, remoção, registro diário de tomada e logs de auditoria. |
 | Conformidade | Quatro pilares diários e score de 0 a 100%. |
 | IA | Copiloto multi-provedor (OpenRouter, OpenAI, Anthropic) alimentado com contexto fisiológico enriquecido (Daily Guidance e Energy Bank); vault Windows Keyring; modos `minimal` e `full`. |
