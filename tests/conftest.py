@@ -14,6 +14,7 @@ _APP_MODULE_PREFIXES = (
     "backend.app.main",
     "backend.app.routers",
     "backend.app.config",
+    "backend.app.readiness_data",
 )
 
 
@@ -76,7 +77,27 @@ def _isolate_runtime_secrets_and_dirs(tmp_path: Path, monkeypatch: pytest.Monkey
 
 
 @pytest.fixture
-def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def connector_snapshots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from backend.app import config
+
+    zepp = tmp_path / "snapshots" / "zepp"
+    google = tmp_path / "snapshots" / "google"
+    for path in (zepp, google):
+        path.mkdir(parents=True)
+    monkeypatch.setattr(config, "ZEPP_DATA_DIR", zepp)
+    monkeypatch.setattr(config, "GOOGLE_DATA_DIR", google)
+    monkeypatch.setattr(config, "GOOGLE_HEALTH_DATA_DIR", google)
+
+
+@pytest.fixture
+def isolated_app_config():
+    _drop_backend_app_modules()
+    yield
+    _drop_backend_app_modules()
+
+
+@pytest.fixture
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, isolated_app_config, connector_snapshots):
     from datetime import datetime, timedelta, timezone
     from longevidade.db.repository import LongevityRepository
     from longevidade.db.schema import initialize_db
@@ -85,8 +106,6 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     initialize_db(db_path)
     monkeypatch.setenv("LONGEVIDADE_DB_PATH", str(db_path))
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    _drop_backend_app_modules()
-
     main = importlib.import_module("backend.app.main")
     try:
         with TestClient(main.app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as test_client:

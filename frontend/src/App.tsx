@@ -249,7 +249,6 @@ export default function App({
 
   useLayoutEffect(() => () => checkinPortalContainer.remove(), [checkinPortalContainer])
 
-  const prevActiveTabRef = useRef(activeTab)
 
   const handleSelectTab = (targetTab: string) => {
     const normalized = normalizeTab(targetTab)
@@ -279,13 +278,6 @@ export default function App({
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
   }, [])
-
-  useEffect(() => {
-    if (prevActiveTabRef.current === 'personal' && activeTab !== 'personal') {
-      void fetchDashboardData()
-    }
-    prevActiveTabRef.current = activeTab
-  }, [activeTab])
 
   useEffect(() => {
     if (activeTab !== 'overview') setIsDashboardEditorOpen(false)
@@ -592,27 +584,39 @@ export default function App({
     }
 
     try {
-      const [requiredData, nextKdmRecord, syncStatus] = await Promise.all([
-        Promise.all([
-          requestJson<DailyMetric[]>(`/api/metrics?start_date=${encodeURIComponent(selectedDate)}&end_date=${encodeURIComponent(selectedDate)}`),
-          requestJson<any[]>('/api/labs').catch((err) => {
-            errorsMap['Exames'] = err?.message || 'Falha ao carregar exames'
-            return []
-          }),
-          requestJson<any[]>('/api/phenoage/history').catch((err) => {
-            errorsMap['PhenoAge'] = err?.message || 'Falha ao carregar histórico PhenoAge'
-            return []
-          }),
-          requestJson<any[]>('/api/n-of-1').catch(() => { errorsMap['Experimentos'] = 'Falha ao carregar experimentos'; return [] }),
-          requestJson<any[]>('/api/cgm/summary').catch(() => { errorsMap['Glicemia'] = 'Falha ao carregar glicemia'; return [] }),
-          requestJson<any>('/api/profile'),
-        ]),
-        requestJson<any>('/api/kdm/latest').catch(() => { errorsMap['KDM'] = 'Falha ao carregar KDM'; return null }),
-        requestJson<{ last_sync?: string | null; last_status?: string | null }>('/api/metrics/sync/status').catch(() => { errorsMap['Sincronização'] = 'Falha ao carregar estado da sincronização'; return null }),
+      const [nextMetrics, nextProfile] = await Promise.all([
+        requestJson<DailyMetric[]>(`/api/metrics?start_date=${encodeURIComponent(selectedDate)}&end_date=${encodeURIComponent(selectedDate)}`),
+        requestJson<any>('/api/profile'),
       ])
+      if (sequence !== refreshSequence.current) return
+      setMetrics(Array.isArray(nextMetrics) ? nextMetrics : [])
+      if (nextProfile) {
+        setProfile(nextProfile)
+        setOwnerProfileLoaded(true)
+        if (nextProfile.onboarding_completed === false) setShowOnboardingModal(true)
+      }
+      setModuleErrors({})
+      setLoading(false)
+      setGuidanceRevision(previous => previous + 1)
 
-      const [nextMetrics, nextLabs, nextPhenoHistory, nextExperiments, nextCgmSummaries, nextProfile] = requiredData
-
+      const isToday = activeTab === 'overview'
+      const classic = isToday && dashboardPreferences.active === 'classic'
+      const widgets = customWidgetsKey.split(',')
+      const needsAge = activeTab === 'labs' || classic || (isToday && (widgets.includes('age') || widgets.includes('longevity')))
+      const needsCgm = classic || (isToday && (widgets.includes('glucose') || widgets.includes('metrics')))
+      const optional = <T,>(path: string, area: string, fallback: T): Promise<T> =>
+        requestJson<T>(path).catch(() => {
+          errorsMap[area] = `Falha ao carregar ${area}`
+          return fallback
+        })
+      const [nextLabs, nextPhenoHistory, nextKdmRecord, nextExperiments, nextCgmSummaries, syncStatus] = await Promise.all([
+        activeTab === 'labs' || activeTab === 'biomarkers' ? optional<any[]>('/api/labs', 'Exames', []) : [],
+        needsAge ? optional<any[]>('/api/phenoage/history', 'PhenoAge', []) : [],
+        needsAge ? optional<any>('/api/kdm/latest', 'KDM', null) : null,
+        activeTab === 'n-of-1' ? optional<any[]>('/api/n-of-1', 'Experimentos', []) : [],
+        needsCgm ? optional<any[]>('/api/cgm/summary', 'Glicemia', []) : [],
+        optional<{ last_sync?: string | null; last_status?: string | null } | null>('/api/metrics/sync/status', 'Sincronização', null),
+      ])
       if (sequence !== refreshSequence.current) return
       setModuleErrors(errorsMap)
 
@@ -625,7 +629,6 @@ export default function App({
       else if (syncStatus?.last_status === 'error' || syncStatus?.last_status === 'interrupted') setSyncState('error')
       else if (syncStatus?.last_status === 'not_configured') setSyncState('disconnected')
 
-      setMetrics(Array.isArray(nextMetrics) ? nextMetrics : [])
       setLabs(Array.isArray(nextLabs) ? nextLabs : [])
       const normalizedPhenoHistory = Array.isArray(nextPhenoHistory) ? nextPhenoHistory : []
       setPhenoHistory(normalizedPhenoHistory)
@@ -633,13 +636,6 @@ export default function App({
       setLatestKdmRecord(Array.isArray(nextKdmRecord) ? nextKdmRecord[0] ?? nestedKdmFromPheno : nextKdmRecord ?? nestedKdmFromPheno)
       setExperiments(Array.isArray(nextExperiments) ? nextExperiments : [])
       setCgmSummaries(Array.isArray(nextCgmSummaries) ? nextCgmSummaries : [])
-      if (nextProfile) {
-        setProfile(nextProfile)
-        setOwnerProfileLoaded(true)
-        if (nextProfile.onboarding_completed === false) {
-          setShowOnboardingModal(true)
-        }
-      }
     } catch (caught) {
       if (sequence !== refreshSequence.current) return
       setMetrics([])
@@ -650,16 +646,13 @@ export default function App({
       setCgmSummaries([])
       setError(caught instanceof ApiError ? caught.message : 'Não foi possível carregar os dados do dashboard.')
     } finally {
-      if (sequence === refreshSequence.current) {
-        setGuidanceRevision(previous => previous + 1)
-        setLoading(false)
-      }
+      if (sequence === refreshSequence.current) setLoading(false)
     }
   }
 
   useEffect(() => {
     void fetchDashboardData()
-  }, [selectedDate])
+  }, [selectedDate, activeTab, dashboardPreferences.active, customWidgetsKey])
 
   useEffect(() => {
     if (activeTab === 'profile' || activeTab === 'system') {

@@ -24,6 +24,8 @@
 
 ## 2. Permissões e Proteção de Transporte
 
+Respostas das rotas privadas autorizadas recebem `Cache-Control: no-store`, inclusive laudos, fotos, arquivos ZIP e relatórios. Metas e pareceres do Portal do Personal usam o armazenamento local do perfil do navegador, compartilhado por contas que abram a mesma origem nesse perfil. [Acesso e credenciais](acesso-e-credenciais.md)
+
 - **Middleware global (`authorization_middleware`):** bloqueia qualquer rota `/api/*`, `/docs`, `/redoc` e `/openapi.json` sem sessão válida (exceto as 9 rotas explícitas de auth, `/api/google-health/callback` e `/api/google-health/webhook`).
 - **Escopo do Personal:** restrito por regex em `_TRAINER_GET` a `GET` somente leitura em `/api/labs` e endpoints de leitura/fotos/ZIP de `/api/physical-assessments`. Qualquer mutação ou outra rota retorna `401`.
 - **Transporte HTTP/HTTPS e PIN local (`secure_transport`):** acesso com usuário e senha forte é permitido via HTTP ou HTTPS para viabilizar o uso em rede local/remota self-hosted, mas o **PIN local de 4 dígitos** e sessões geradas por PIN permanecem restritos a HTTP loopback direto (`127.0.0.1` / `localhost` sem proxy headers). Cabeçalhos `X-Forwarded-Proto` só são confiados se o IP do peer estiver em `LONGEVIDADE_TRUSTED_PROXIES`, e Uvicorn roda com `--no-proxy-headers`.

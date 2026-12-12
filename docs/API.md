@@ -196,7 +196,7 @@ O `GET /api/n-of-1` recalcula cada experimento a partir dos registros diários a
 | `POST` | `/api/ai/test-connection` | Proprietário | Testa conectividade com prompt fixo, sem contexto clínico |
 | `POST` | `/api/ai/generate-insights` \| `chat` \| `analyze-supplements` | Proprietário | Executa análise/chat/parecer usando o `review_hash` revisado e grava histórico |
 | `GET` | `/api/ai/history` \| `reports` \| `reports/latest` \| `reports/{report_id}` | Proprietário | Histórico de interações e relatórios de IA persistidos |
-| `GET` | `/api/reports/measurements-export` | Proprietário | ZIP portátil UTF-8 (`manifest.json`, `LEIA-ME.txt`, JSONs; sem fotos nem segredos) |
+| `GET` | `/api/reports/measurements-export` | Proprietário | ZIP portátil UTF-8 com manifesto e JSONs de uma única leitura consistente, servido em blocos com `Content-Length` e `no-store` |
 | `GET` | `/api/reports/doctor-briefing/options` | Proprietário | Opções de exames elegíveis e eventos para seleção no relatório |
 | `GET`, `POST` | `/api/reports/doctor-briefing` \| `/api/reports/doctor-briefing/pdf` | Proprietário | Gera *Doctor Briefing* em Markdown ou PDF em memória (`Cache-Control: no-store`, ≤ 10 perguntas de ≤ 300 chars) |
 

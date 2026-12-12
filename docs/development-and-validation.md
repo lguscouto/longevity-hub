@@ -1,72 +1,32 @@
 # Desenvolvimento, execução e validação
 
-## Pré-requisitos
+## Instalação e execução
 
-- Windows com Python 3.10+ (a venv atual foi criada com 3.14.6).
-- Node.js e npm.
-- Dependências Python de `backend/requirements.txt` e `pyproject.toml`.
-- Dependências frontend registradas em `frontend/package-lock.json`.
-- Opcionalmente, os projetos irmãos `../zepp` e `../google health` para sincronização real.
+No Windows, use Python 3.14 x64 e Node 24. O lock do backend fica em `backend/requirements-lock.txt` e o frontend usa `frontend/package-lock.json`.
 
-## Preparação do ambiente
-
-```bash
-# raiz do repositório
-PYTHONPATH='' .venv/Scripts/python.exe -c "import fastapi, pydantic, numpy, pandas, scipy; print('Python OK')"
-
-# frontend
-cd frontend
+```powershell
+py -3.14 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r backend/requirements-lock.txt
+$env:PYTHONPATH='.;src'
+.venv/Scripts/python.exe -m scripts.check_app_version
+Push-Location frontend
 npm ci
+npm run build
+Pop-Location
 ```
 
-> No host atual, não reutilize um `PYTHONPATH` global: ele pode resolver módulos da instalação Hermes em vez da `.venv` do projeto e causar erros de extensões compiladas. Prefixe comandos Python com `PYTHONPATH=''`.
-
-## Executar
-
-### Aplicação integrada
-
-No Explorador ou CMD do Windows, execute:
-
-```cmd
-run_app.bat
-```
-
-Acesse: **http://127.0.0.1:8887**.
-
-O script abre a URL automaticamente, mas só recompila o frontend quando `frontend/dist` não existe. Após editar código em `frontend/src`, rode manualmente `npm run build` antes de subir a versão integrada.
+`run_app.bat` inicia a aplicação integrada na porta 8887. O modo `--dev` usa Vite na porta 8886. O lançador verifica o fingerprint e recompila quando necessário. Após editar o frontend, execute `npm run build` antes de subir o FastAPI diretamente.
 
 ### Diretriz de Temas & Validação Visual
 
 > [!IMPORTANT]
 > **Regra Obrigatória para Novos Componentes**: Todo novo componente visual deve ser validado nos temas escuro e claro. A preferência é persistida em `localStorage` na chave `longevity-hub-theme` com suporte a `dark` e `light`.
 
-### Executar Testes Automatizados
+### Executar testes automatizados
 
-```bash
-# Executar suíte completa de testes do Backend (114 testes pytest)
-PYTHONPATH='.;src' .venv/Scripts/python.exe -m pytest
+Use um checkout de teste e defina um destino SQLite descartável antes de importar a aplicação. A fixture `client` usa banco, cofre em memória e snapshots dos conectores próprios de cada teste. Execute `npm run test:run`, `npm run test:e2e -- --grep-invert "Comparação visual"` e `npm run test:visual` a partir de `frontend`.
 
-# Executar suíte de testes unitários do Frontend (36 testes Vitest)
-cd frontend
-npm run test:run
-
-# Executar testes End-to-End (4 testes Playwright)
-cd frontend
-npm run test:e2e
-```
-
-```bash
-PYTHONPATH='.;src' .venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8887 --reload
-```
-
-Terminal 2, frontend:
-
-```bash
-cd frontend
-npm run dev
-```
-
-Acesse: **http://127.0.0.1:3000**.
+O job Windows instala os dois locks, verifica a versão e executa as jornadas integradas com Chromium e FastAPI real em loopback. Os jobs Linux continuam com sua configuração. [Reprodução e medições da Fase 6](evolucao-fase-6.md)
 
 ## Validações executadas nesta revisão
 
@@ -95,35 +55,7 @@ As verificações de implementação desta etapa passaram: `23 passed` nos teste
 
 ## Estratégia de testes
 
-### Testes seguros no estado atual
-
-Os quatro arquivos abaixo usam bancos temporários ou algoritmos puros e foram executados nesta revisão:
-
-```bash
-PYTHONPATH='' .venv/Scripts/python.exe -m pytest -q \
-  tests/test_ai_provider.py \
-  tests/test_db.py \
-  tests/test_n_of_1.py \
-  tests/test_phenoage.py
-```
-
-### Não execute a suíte completa contra o banco operacional
-
-`tests/test_kdm_and_supplements.py` importa `backend.app.main`; portanto usa `backend.app.config.DB_PATH` (`data/longevity.sqlite3`). O teste adiciona, atualiza e consulta suplementos/hormônios e grava conformidade. Executá-lo sem isolamento pode alterar dados reais de saúde.
-
-A falha inicial de coleta vista sem limpar `PYTHONPATH` não era uma falha do projeto: Python 3.14 tentava carregar wheels CPython 3.11 do ambiente Hermes. Com `PYTHONPATH=''`, os imports da `.venv` funcionaram.
-
-### Como corrigir a suíte E2E antes de rodá-la
-
-A solução técnica recomendada é uma fixture que:
-
-1. crie um `tmp_path / "longevity.sqlite3"`;
-2. inicialize o banco temporário;
-3. sobrescreva `DB_PATH` nos routers e, se necessário, no módulo `main` antes do `TestClient`;
-4. não importe `main.py` com o banco operacional já configurado;
-5. limpe arquivos temporários ao fim da sessão.
-
-Isso deve ser feito antes de incluir a suíte completa no CI. Não execute essa mudança sobre dados reais sem uma autorização explícita para o cutover.
+Use `LONGEVIDADE_ENV_FILE=0`, `PYTHONPATH=.;src` e um diretório de teste para `LONGEVIDADE_DB_PATH` e `HERMES_HOME` antes de rodar a suíte completa no Windows. A fixture `connector_snapshots` redireciona as leituras dos conectores do cliente HTTP para diretórios vazios criados em `tmp_path`. Preencha apenas os snapshots que o teste precisa exercitar.
 
 ## Checklist antes de um commit
 

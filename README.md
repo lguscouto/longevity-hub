@@ -8,7 +8,7 @@ Aplicação Web e plataforma local auditável de inteligência para longevidade,
 
 Antes do primeiro acesso, configure a senha do proprietário no cofre do sistema executando `.venv\Scripts\python.exe -m backend.app.access`. A senha do personal é independente. Para integrações locais (Zepp, Hevy, Google Health e chaves de IA), você pode copiar `.env.example` para `.env` na raiz do repositório. Para acesso remoto, configuração de HTTPS, proxies, `.env` e migração de credenciais legadas, consulte [Acesso e credenciais](docs/acesso-e-credenciais.md).
 
-Para iniciar o servidor Backend (FastAPI na porta **8887**) e a interface Frontend Dashboard com compilação automática:
+No Windows, `run_app.bat` inicia o FastAPI na porta **8887** e verifica se o build do painel está atualizado.
 
 ```cmd
 run_app.bat
@@ -79,13 +79,12 @@ O andamento de implementação e as referências para regressão visual estão e
 
 ## 🧪 Testes Automatizados
 
-O projeto conta com ampla cobertura de testes unitários e de integração:
+O CI mantém os jobs Linux e tem um job Windows com instalação pelos locks e jornadas em Chromium contra o FastAPI real, em loopback e com dados sintéticos. [Desenvolvimento e validação](docs/development-and-validation.md)
 
 - **Backend (Pytest):**
   ```powershell
   .venv\Scripts\python -m pytest -o pythonpath=". src"
   ```
-  *(192 testes automatizados cobrindo OAuth 2.0, consentimento parcial, algoritmos clínicos e integridade do banco)*
 
 - **Frontend (Vitest):**
   ```powershell

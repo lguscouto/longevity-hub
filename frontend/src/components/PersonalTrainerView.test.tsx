@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { PersonalTrainerView } from './PersonalTrainerView';
+import { TRAINER_STORAGE_KEY_FEEDBACKS, TRAINER_STORAGE_KEY_GOALS } from './personalTrainer/types';
 
 // Global fetch mock
 const mockFetch = vi.fn();
@@ -319,9 +320,15 @@ describe('PersonalTrainerView', () => {
       expect(screen.getByText(/Pareceres e Orientações Técnicas do Treinador/i)).toBeInTheDocument();
     });
 
-    // Toggle a goal item
-    const goalItem = screen.getByText(/Manter frequência semanal de 4 a 5 treinos de força/i);
+    expect(screen.getByText('Nenhuma meta registrada.')).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum parecer técnico registrado/)).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Adicionar nova meta ou foco de treino...'), {
+      target: { value: 'Meta sintética criada nesta sessão' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar Meta' }));
+    const goalItem = screen.getByText('Meta sintética criada nesta sessão');
     fireEvent.click(goalItem);
+    expect(screen.getByText('1 de 1 concluídas')).toBeInTheDocument();
 
     // Open add feedback form
     const addNoteBtn = screen.getByRole('button', { name: /Nova Anotação Técnica/i });
@@ -505,6 +512,15 @@ describe('PersonalTrainerView', () => {
   });
 
   it('filters trainer notes by category pills', async () => {
+    const note = { category: 'hypertrophy', created_at: '2025-02-01', author: 'Personal Trainer', content: 'Texto sintético' };
+    localStorage.setItem(TRAINER_STORAGE_KEY_FEEDBACKS, JSON.stringify([
+      { ...note, id: 'fb-initial-1', title: 'Exemplo antigo' },
+      { ...note, id: 'fb-1234', title: 'Parecer salvo pelo usuário' },
+    ]));
+    localStorage.setItem(TRAINER_STORAGE_KEY_GOALS, JSON.stringify([
+      { id: 'g1', label: 'Meta de exemplo antiga', completed: true },
+      { id: 'g-1234', label: 'Meta salva pelo usuário', completed: true },
+    ]));
     render(<PersonalTrainerView />);
 
     await waitFor(() => {
@@ -515,7 +531,10 @@ describe('PersonalTrainerView', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Pareceres e Orientações Técnicas do Treinador/i)).toBeInTheDocument();
-      expect(screen.getByText('Diretrizes de Hipertrofia e Postura')).toBeInTheDocument();
+      expect(screen.getByText('Parecer salvo pelo usuário')).toBeInTheDocument();
+      expect(screen.getByText('Meta salva pelo usuário')).toBeInTheDocument();
+      expect(screen.queryByText('Meta de exemplo antiga')).not.toBeInTheDocument();
+      expect(screen.queryByText('Exemplo antigo')).not.toBeInTheDocument();
     });
 
     // Click on "Definição" filter - which has no matching notes initially
@@ -528,7 +547,7 @@ describe('PersonalTrainerView', () => {
     const hipFilterBtn = screen.getByRole('button', { name: 'Hipertrofia' });
     fireEvent.click(hipFilterBtn);
 
-    expect(screen.getByText('Diretrizes de Hipertrofia e Postura')).toBeInTheDocument();
+    expect(screen.getByText('Parecer salvo pelo usuário')).toBeInTheDocument();
   });
 
   it('renders isolated navigation top bar with student lock button', async () => {

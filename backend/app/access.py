@@ -277,7 +277,9 @@ async def authorization_middleware(request: Request, call_next):
         allow_local=local_request,
     )
     if is_owner or await run_in_threadpool(_trainer_allowed, request):
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
     return JSONResponse({"detail": "Autenticação necessária."}, status_code=401)
 
 

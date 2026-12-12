@@ -24,6 +24,8 @@ O iniciador compara as fontes com a identificação gravada no build e recompila
 
 ## Contas do Portal do Personal Trainer
 
+O Portal inicia com metas e pareceres vazios. Os exemplos antigos gerados pela interface são descartados pelos IDs originais e os registros do usuário são preservados. O navegador guarda esses dados por origem e perfil, sem sincronização entre dispositivos nem separação por conta dentro do mesmo perfil do navegador.
+
 Novas instalações não criam nenhuma conta de personal automaticamente. O proprietário gerencia as contas pela interface (**Perfil → Acessos**) ou pela CLI administrativa local:
 
 ```powershell

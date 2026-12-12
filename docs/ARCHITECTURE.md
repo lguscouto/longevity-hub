@@ -130,6 +130,8 @@ O resultado é entregue na resposta imediata. No modo mínimo, os registros de h
 
 ## 6. Ambientes, Versionamento e Decisões
 
+Hoje libera a leitura do dia após obter métricas e perfil. A área aberta e os widgets do painel determinam os carregamentos de exames, glicemia, idade biológica e experimentos. Uma resposta tardia de outra data ou área é descartada. A exportação portátil usa uma transação de leitura SQLite para contagens e conteúdo, finaliza o ZIP temporário e entrega o arquivo em blocos.
+
 - **Ambientes separados:**
   - *Local operacional:* usa `data/longevity.sqlite3` e cofre real do Windows (`keyring`), executando via `run_app.bat` (`:8887` integrado ou `:8886` + `:8887` em `--dev`).
   - *Testes (`pytest`):* [conftest.py](file:///e:/hermes/longevidade/tests/conftest.py) isola `LONGEVIDADE_DB_PATH` em diretório temporário, `HERMES_HOME` e `keyring` em memória; o banco real nunca é tocado.

@@ -1,7 +1,10 @@
 from typing import Annotated
+from tempfile import TemporaryFile
 
 from fastapi import APIRouter, HTTPException, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 
 from backend.app.config import get_db_path
 from longevidade.db.repository import LongevityRepository
@@ -13,15 +16,23 @@ router = APIRouter(prefix="/api/reports", tags=["Reports"])
 
 @router.get('/measurements-export')
 def export_measurements():
-    from longevidade.reports.portable_export import create_portable_export
+    from longevidade.reports.portable_export import stream_portable_export, write_portable_export
     try:
-        content = create_portable_export(LongevityRepository(get_db_path()))
+        output = TemporaryFile(mode='w+b')
+        try:
+            write_portable_export(LongevityRepository(get_db_path()), output)
+            size = output.tell()
+            output.seek(0)
+        except BaseException:
+            output.close()
+            raise
     except FileNotFoundError as exc:
         raise HTTPException(503, 'Banco de dados indisponível para exportação.') from exc
-    return Response(content=content, media_type='application/zip', headers={
+    return StreamingResponse(stream_portable_export(output), media_type='application/zip', headers={
         'Content-Disposition': 'attachment; filename="longevidade-medicoes.zip"',
+        'Content-Length': str(size),
         'Cache-Control': 'no-store',
-    })
+    }, background=BackgroundTask(output.close))
 
 class DoctorBriefingRequest(BaseModel):
     patient_name: str | None = None

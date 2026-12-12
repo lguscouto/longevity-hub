@@ -23,44 +23,29 @@ import {
   formatDateBr,
 } from './types';
 
-const INITIAL_GOALS: TrainerGoalItem[] = [
-  { id: 'g1', label: 'Registrar fotos a cada 30-45 dias no mesmo horário e iluminação', completed: true },
-  { id: 'g2', label: 'Manter frequência semanal de 4 a 5 treinos de força', completed: false },
-  { id: 'g3', label: 'Priorizar progressão de carga em exercícios multiarticulares', completed: false },
-  { id: 'g4', label: 'Monitorar hidratação mínima diária de 35ml/kg', completed: false },
-];
-
 export const PersonalTrainerNotes: React.FC = () => {
   const { showToast } = useToast();
 
   const [feedbacks, setFeedbacks] = useState<TrainerFeedback[]>(() => {
     try {
       const saved = localStorage.getItem(TRAINER_STORAGE_KEY_FEEDBACKS);
-      if (saved) return JSON.parse(saved);
+      const rows: unknown = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(rows)) return rows.filter(row => row && row.id !== 'fb-initial-1');
     } catch {
-      // noop
+      // Um valor antigo inválido não deve impedir a abertura do portal.
     }
-    return [
-      {
-        id: 'fb-initial-1',
-        created_at: new Date().toISOString(),
-        category: 'hypertrophy',
-        author: 'Personal Trainer',
-        title: 'Diretrizes de Hipertrofia e Postura',
-        content:
-          'Evolução nítida no tônus de membros superiores e dorsais. Para o próximo mesociclo, vamos focar em aumentar o volume de posteriores de coxa e manter a consistência de cardio pós-treino (15-20 min em Z2).',
-      },
-    ];
+    return [];
   });
 
   const [goals, setGoals] = useState<TrainerGoalItem[]>(() => {
     try {
       const saved = localStorage.getItem(TRAINER_STORAGE_KEY_GOALS);
-      if (saved) return JSON.parse(saved);
+      const rows: unknown = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(rows)) return rows.filter(row => row && !['g1', 'g2', 'g3', 'g4'].includes(row.id));
     } catch {
-      // noop
+      // Um valor antigo inválido não deve impedir a abertura do portal.
     }
-    return INITIAL_GOALS;
+    return [];
   });
 
   // Salvar no localStorage
@@ -158,6 +143,7 @@ export const PersonalTrainerNotes: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <p className="text-sm text-content-secondary">Metas e pareceres são salvos neste navegador. Eles podem aparecer para outras pessoas que usarem este mesmo perfil do navegador e não são sincronizados entre dispositivos.</p>
       {/* Metas & Checklist do Ciclo */}
       <div className="glass-panel p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
@@ -177,6 +163,7 @@ export const PersonalTrainerNotes: React.FC = () => {
 
         {/* Goals List */}
         <div className="space-y-2">
+          {goals.length === 0 && <p className="text-sm text-content-secondary">Nenhuma meta registrada.</p>}
           {goals.map(goal => (
             <div
               key={goal.id}

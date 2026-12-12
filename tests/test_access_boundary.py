@@ -35,13 +35,17 @@ def test_owner_and_trainer_permissions_are_separate(client: TestClient):
 
     trainer = client.post("/api/personal/login", json={"username": "coach-test", "password": "test-trainer-password"})
     assert trainer.status_code == 200
-    assert client.get("/api/labs").status_code == 200
+    labs = client.get("/api/labs")
+    assert labs.status_code == 200
+    assert labs.headers["cache-control"] == "no-store"
     assert client.get("/api/physical-assessments").status_code == 200
     assert client.get("/api/profile").status_code == 401
     assert client.get("/api/personal/accounts").status_code == 401
     assert client.post("/api/personal/accounts", json={}).status_code == 401
     assert client.post("/api/physical-assessments", json={}).status_code == 401
     assert client.post("/api/sync/all").status_code == 401
+    for path in ("/api/labs/export", "/api/reports/measurements-export", "/api/reports/doctor-briefing/pdf"):
+        assert client.get(path).status_code == 401
 
     assert client.post("/api/owner/login", json={"username": "owner", "password": "wrong"}).status_code == 401
     assert client.post("/api/owner/login", json={"username": "owner", "password": "temporary-test-password"}).status_code == 200
