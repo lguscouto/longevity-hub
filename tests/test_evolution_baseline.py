@@ -77,13 +77,15 @@ def test_google_daily_provenance_distinguishes_devices(
     assert daily is not None
     assert (daily["steps"], daily["weight_kg"]) == (4200, 75.1)
     with evolution_repository._get_connection() as connection:
-        raw_sources = dict(connection.execute("SELECT data_type, source FROM health_data_points"))
+        raw_sources = dict(connection.execute("SELECT data_type, source FROM health_data_points WHERE provider = 'google_health'"))
     assert raw_sources == {"steps": watch, "weight": scale}
     quality = evolution_repository.get_daily_metric_quality_map([day])[day]
     assert quality["steps"]["device_id"] == watch
-    if quality["weight_kg"]["device_id"] == watch:
-        pytest.xfail("F4: a agregação diária do Google Health ainda atribui o dispositivo dos passos ao peso.")
     assert quality["weight_kg"]["device_id"] == scale
+    assert quality["weight_kg"]["coverage_pct"] is None
+    assert quality["weight_kg"]["quality_status"] == "not_verifiable"
+    assert quality["weight_kg"]["measured_at"].startswith(day + "T08:10")
+    assert quality["weight_kg"]["ingested_at"] > quality["weight_kg"]["measured_at"]
 
 
 def test_scheduled_sync_reports_a_structured_hevy_failure(

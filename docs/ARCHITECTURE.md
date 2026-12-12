@@ -100,7 +100,7 @@ longevidade/
 1. `scripts/run_scheduled_sync.py` (07:00 e 21:00), `POST /api/metrics/sync/*` ou `POST /api/google-health/webhook` adquirem `file_sync_lock` (`src/longevidade/sync_lock.py`).
 2. Zepp, Google Health API v4 e Hevy são executados em sequência no endpoint combinado. O estado em memória expõe `current_source` e `source_statuses` por `GET /api/sync/status`; a requisição principal continua síncrona e não informa percentual nem progresso por registro.
 3. Zepp é processado via snapshots com manifesto SHA-256 (`--fetch-only`); Google Health API v4 utiliza estado incremental em `google_health_sync_state` e `health_data_points`.
-4. Gravações manuais e do Google passam valores e proveniência no mesmo upsert/transação de `daily_metrics`; campos atualizados invalidam a proveniência anterior e registram a qualidade nova atomicamente. Falhas de inicialização/importação da API não são mascaradas como sucesso do importador legado por arquivo.
+4. `LongevityRepository.project_daily_import` insere evidências e seleciona as novas observações de Google Health e Zepp na mesma transação que atualiza valor e proveniência. A [política de seleção](evolucao-fase-4.md) ordena observações sem depender da ordem de ingestão. O registro manual mantém o contrato de atualização parcial. Falhas de inicialização/importação da API não são mascaradas como sucesso do importador legado por arquivo.
 
 ### 5.3 Dashboard Hub 3.0 (rollout opcional)
 

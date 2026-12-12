@@ -27,6 +27,7 @@ from typing import Any, Dict
 from zoneinfo import ZoneInfo
 
 from longevidade.metrics.catalog import METRICS_CATALOG
+from longevidade.metrics.provenance import measurement_time
 from longevidade.metrics.nightly_observations import zepp_rmssd_device
 
 from longevidade.db.repository import LongevityRepository
@@ -1108,15 +1109,11 @@ def import_zepp_data(
         raw_metadata_by_device: dict[tuple[str, str | None, str | None], str] = {}
 
         def flush_import_batch() -> None:
-            if pending_points:
-                try:
-                    repo.insert_health_data_points(pending_points, ignore_existing=fill_missing_only)
-                except TypeError:
-                    repo.insert_health_data_points(pending_points)
-                pending_points.clear()
-            if pending_daily:
-                repo.upsert_daily_metrics_batch(pending_daily)
-                pending_daily.clear()
+            nonlocal records_inserted
+            written, _ = repo.project_daily_import(pending_daily, pending_points, fill_missing_only=fill_missing_only)
+            records_inserted += written
+            pending_points.clear()
+            pending_daily.clear()
 
         for ref in reference_dates:
             records_read += 1
@@ -1310,10 +1307,10 @@ def import_zepp_data(
                         ("all_day_stress_samples", rec.get("all_day_stress_samples")),
                     ]
                     metric_sample_counts = {
-                        "hrv_ms": rec.get("amostras_hrv_rmssd") if rec.get("hrv_method") == "RMSSD_mean" else 1,
-                        "spo2_avg_pct": rec.get("amostras_spo2", 1),
-                        "spo2_min_pct": rec.get("amostras_spo2", 1),
-                        "spo2_max_pct": rec.get("amostras_spo2", 1),
+                        "hrv_ms": rec.get("amostras_hrv_rmssd") if rec.get("hrv_method") == "RMSSD_mean" else None,
+                        "spo2_avg_pct": rec.get("amostras_spo2"),
+                        "spo2_min_pct": rec.get("amostras_spo2"),
+                        "spo2_max_pct": rec.get("amostras_spo2"),
                         "avg_hr_bpm": len(rec.get("heart_rate_band_series") or rec.get("heart_rate_event_series") or []),
                         "respiratory_rate_rpm": len(rec.get("respiratory_rate_series") or []),
                         "body_battery_start": len(rec.get("body_battery_series") or []),
@@ -1321,6 +1318,11 @@ def import_zepp_data(
                         "all_day_stress_samples": rec.get("all_day_stress_samples", 0),
                         "stress_samples": rec.get("amostras_estresse", 0),
                     }
+                    hrv_sample_times = [
+                        stamp for sample in rec.get("hrv_rmssd_series") or []
+                        if isinstance(sample, (tuple, list)) and sample
+                        if (stamp := measurement_time(sample[0])) is not None
+                    ]
                     for mkey, mval in expected_keys:
                         # An absent Zepp value must not replace the quality/provenance
                         # row for a measurement supplied by Google Health or manually.
@@ -1365,8 +1367,14 @@ def import_zepp_data(
                             "device_id": _metric_device_id(rec, mkey),
                             "original_reference": snapshot_references.get(source_stream),
                             "parser_version": ZEPP_DAILY_PARSER_VERSION,
-                            "observed_at": datetime.now(timezone.utc).isoformat(),
-                            "sample_count": metric_sample_counts.get(mkey, 1),
+                            "observed_at": imported_at,
+                            "measured_at": (
+                                rec.get("vo2_max_measured_at") if mkey == "vo2_max"
+                                else rec.get("sono_fim") if mkey.startswith("sleep_")
+                                else max(hrv_sample_times, default=None) if mkey == "hrv_ms" and rec.get("hrv_method") == "RMSSD_mean"
+                                else None
+                            ),
+                            "sample_count": metric_sample_counts.get(mkey) or None,
                             "coverage_pct": coverage,
                             "quality_status": status,
                             "warnings": warnings,
@@ -1376,7 +1384,6 @@ def import_zepp_data(
                                                  if key not in {"date_ref", "source"} | daily_count_fields)
                     if has_daily_metric_value:
                         pending_daily.append((mapped, quality_items))
-                    records_inserted += 1
                 else:
                     records_rejected += 1
             else:

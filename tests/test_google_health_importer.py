@@ -44,7 +44,7 @@ def test_sync_google_health_api_idempotency(repo: LongevityRepository, tmp_path:
         # Segundo sync (idempotente)
         res2 = sync_google_health_api(repo, days=1, client=client)
         assert res2["status"] == "SUCESSO"
-        assert res2["records_inserted"] == 1
+        assert res2["records_inserted"] == 0
 
         # Verifica banco de dados
         daily = repo.get_daily_metrics(days=5)
@@ -171,9 +171,10 @@ def test_sync_google_health_api_persists_extended_metrics_and_provenance(repo: L
         assert key in q_map
         assert q_map[key]["source"] == "GoogleHealthAPI"
         assert q_map[key]["method"] == "google_health_v4"
-        assert q_map[key]["device_id"] == "FITBIT"
+        assert q_map[key]["device_id"] is None
+        assert q_map[key]["coverage_pct"] is None
         assert q_full[key]["parser_version"] == "google-health-v4"
-        assert q_full[key]["original_reference"] == "https://health.googleapis.com/v4"
+        assert q_full[key]["original_reference"].startswith("daily-observation:")
     assert "sleep_start" not in q_map
     assert "sleep_end" not in q_map
 

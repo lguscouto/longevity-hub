@@ -15,6 +15,7 @@ Retorna um dicionário estruturado (ImportResult) com diagnóstico completo:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -100,16 +101,10 @@ def sync_google_health_api(
     except TypeError:
         records, errors = gh_client.fetch_daily_metrics_summary(days=days, selected_types=selected_types)
 
-    # P1.3: Persistência na camada raw health_data_points preservando raw_json
     raw_points = getattr(gh_client, "last_collected_raw_points", [])
-    raw_inserted = 0
-    if raw_points:
-        try:
-            raw_inserted = repo.insert_health_data_points(raw_points)
-        except Exception:
-            pass
+    metric_metadata = getattr(gh_client, "last_collected_metric_provenance", {})
 
-    inserted = 0
+    pending = []
     rejected = 0
     now_iso = datetime.now(timezone.utc).isoformat()
     metadata_keys = {
@@ -137,20 +132,20 @@ def sync_google_health_api(
                         "metric_key": metric_key,
                         "source": str(rec.get("source") or "GoogleHealthAPI"),
                         "observed_at": now_iso,
-                        "sample_count": 1,
-                        "coverage_pct": 100.0,
-                        "quality_status": "high",
+                        "sample_count": None,
+                        "coverage_pct": None,
+                        "quality_status": "not_verifiable",
                         "warnings": [],
                         "method": "google_health_v4",
-                        "device_id": rec.get("source_device"),
                         "original_reference": "https://health.googleapis.com/v4",
                         "parser_version": "google-health-v4",
+                        **metric_metadata.get((date_ref, metric_key), {}),
                     })
-            repo.upsert_daily_metric(rec, quality_items=quality_items)
-            inserted += 1
+            pending.append((rec, quality_items))
         else:
             rejected += 1
 
+    inserted, raw_inserted = repo.project_daily_import(pending, raw_points)
     status = "SUCESSO" if not errors else ("AVISO" if inserted > 0 or raw_inserted > 0 else "ERRO")
     summary = f"Sincronizados {inserted} registros da Google Health API v4 ({len(records)} lidos"
     if raw_inserted > 0:
@@ -213,6 +208,8 @@ def import_google_health_data(
         trigger_google_cloud_fetch(google_backend_dir, days=30)
 
     daily_records: Dict[str, Dict[str, Any]] = {}
+    file_references: dict[tuple[str, str], str] = {}
+    file_hashes: dict[Path, str] = {}
     all_errors: list[str] = []
     total_bucket_errors = 0
 
@@ -221,18 +218,28 @@ def import_google_health_data(
             daily_records[date_str] = {"date_ref": date_str, "source": "GoogleHealth"}
         return daily_records[date_str]
 
+    def read_export(path: Path):
+        content = path.read_bytes()
+        file_hashes[path] = "sha256:" + hashlib.sha256(content).hexdigest()
+        return json.loads(content)
+
+    def mark_file(path: Path, day: str, *keys: str) -> None:
+        for key in keys:
+            file_references[(day, key)] = file_hashes[path]
+
     # 0. Google Health v4 JSON Direto (google_health_daily.json)
     gh_v4_path = data_dir / "google_health_daily.json"
     gh_v4_read = 0
     if gh_v4_path.is_file():
         try:
-            payload = json.loads(gh_v4_path.read_text(encoding="utf-8"))
+            payload = read_export(gh_v4_path)
             if isinstance(payload, list):
                 for item in payload:
                     dt_str = item.get("date_ref")
                     if dt_str:
                         rec = get_or_create(dt_str)
                         rec.update(item)
+                        mark_file(gh_v4_path, dt_str, *(key for key, val in item.items() if val is not None))
                         gh_v4_read += 1
         except Exception as exc:
             all_errors.append(f"erro google_health_daily.json: {exc}")
@@ -243,7 +250,7 @@ def import_google_health_data(
     steps_errors = 0
     if steps_path.is_file():
         try:
-            payload = json.loads(steps_path.read_text(encoding="utf-8"))
+            payload = read_export(steps_path)
             for b in payload.get("bucket", []):
                 dt_str = _parse_timestamp_to_date_str(b.get("startTimeMillis", 0))
                 if not dt_str:
@@ -261,6 +268,7 @@ def import_google_health_data(
                                 step_val += int(val["fpVal"])
                 if step_val > 0:
                     get_or_create(dt_str)["steps"] = step_val
+                    mark_file(steps_path, dt_str, "steps")
                 else:
                     steps_errors += 1
                     all_errors.append(f"steps zerados para {dt_str}")
@@ -277,7 +285,7 @@ def import_google_health_data(
     bp_errors = 0
     if bp_path.is_file():
         try:
-            payload = json.loads(bp_path.read_text(encoding="utf-8"))
+            payload = read_export(bp_path)
             for b in payload.get("bucket", []):
                 dt_str = _parse_timestamp_to_date_str(b.get("startTimeMillis", 0))
                 if not dt_str:
@@ -295,6 +303,7 @@ def import_google_health_data(
                                 rec = get_or_create(dt_str)
                                 rec["systolic_bp"] = int(sys_v)
                                 rec["diastolic_bp"] = int(dia_v)
+                                mark_file(bp_path, dt_str, "systolic_bp", "diastolic_bp")
                             else:
                                 bp_errors += 1
                                 all_errors.append(f"PA incompleta para {dt_str}")
@@ -314,7 +323,7 @@ def import_google_health_data(
     heart_errors = 0
     if heart_path.is_file():
         try:
-            payload = json.loads(heart_path.read_text(encoding="utf-8"))
+            payload = read_export(heart_path)
             for b in payload.get("bucket", []):
                 dt_str = _parse_timestamp_to_date_str(b.get("startTimeMillis", 0))
                 if not dt_str:
@@ -328,6 +337,7 @@ def import_google_health_data(
                             hr = val.get("fpVal") or val.get("intVal")
                             if hr:
                                 get_or_create(dt_str)["rhr_bpm"] = float(hr)
+                                mark_file(heart_path, dt_str, "rhr_bpm")
                             else:
                                 heart_errors += 1
                                 all_errors.append(f"FC zerada para {dt_str}")
@@ -342,7 +352,7 @@ def import_google_health_data(
     records_read = steps_read + bp_read + heart_read + gh_v4_read
     total_errors = steps_errors + bp_errors + heart_errors + total_bucket_errors
 
-    records_inserted = 0
+    pending = []
     records_rejected = 0
     observed_at = datetime.now(timezone.utc).isoformat()
     metadata_keys = {
@@ -357,21 +367,22 @@ def import_google_health_data(
                     "metric_key": metric_key,
                     "source": str(rec.get("source") or "GoogleHealth"),
                     "observed_at": observed_at,
-                    "sample_count": 1,
+                    "sample_count": None,
                     "coverage_pct": None,
                     "quality_status": "not_verifiable",
                     "warnings": ["Importação de arquivo sem cobertura de medição verificável."],
                     "method": "google_health_file_import",
+                    "original_reference": file_references.get((dt_str, metric_key)),
                     "parser_version": "google-health-file",
                 }
                 for metric_key, value in rec.items()
                 if metric_key not in metadata_keys and value is not None
             ]
-            repo.upsert_daily_metric(rec, quality_items=quality_items)
-            records_inserted += 1
+            pending.append((rec, quality_items))
         else:
             records_rejected += 1
 
+    records_inserted, _ = repo.project_daily_import(pending)
     log_summary = f"Importados/Reconciliados {records_inserted} registros do Google Health ({records_rejected} rejeitados de {len(daily_records)} datas)"
     if total_errors:
         log_summary += f" | {total_errors} advertência(s) no processamento local."

@@ -33,6 +33,7 @@ As 6 áreas canônicas da aplicação já implementadas:
 
 - **Hoje (`today` / `overview`):** cartões diários (passos, RHR, HRV, sono, VO₂ máximo, pressão arterial), gráficos 7/30/90 dias, `DailyGuidanceCard`, `EnergyCircadianWidget`, `TrainingLoadWidget`, `DailyCheckinCard`, `DailyComplianceWidget` e `ZeppRecoveryPanel`.
   O registro manual sugere a data consultada no fuso do perfil. Uma medição isolada de pressão ou peso aparece com data e origem em Hoje. Os componentes da pressão formam um par quando a proveniência confirma uma única leitura.
+  As novas projeções de Google Health e Zepp atribuem a fonte por campo, protegem valores manuais e preservam a cobertura como desconhecida quando faltam evidências.
 - **Saúde (`health`):**
   - Exames Laboratoriais (`labs`) com prévia local PDF/imagem + OCR Tesseract, validação de duplicatas/unidades, comparação entre coletas e exportação CSV/ZIP.
   - Biomarcadores Derivados (`biomarkers`): **67 métricas** em 7 módulos (PhenoAge 2018, Light/GOLD BioAge, KDM Age, HOMA-IR/TyG/METS-IR, índices inflamatórios, esteatose/FIB-4, lipídico/renal CKD-EPI 2021, adiposidade).

@@ -25,9 +25,30 @@ from longevidade.ai.secrets_store import (
     is_masked_or_blank_secret,
     is_plain_secret_value,
 )
+from longevidade.metrics.provenance import (COMPANIONS, OBSERVATION_PREFIX, build_observation, measurement_time, observation_rank)
 from longevidade.lab_provenance import (
     normalize_lab_record_origin,
 )
+
+
+_DAILY_METRIC_FIELDS = [
+    "date_ref", "steps", "calories", "sleep_minutes", "sleep_deep_min", "sleep_light_min",
+    "sleep_rem_min", "sleep_awake_min", "sleep_start", "sleep_end", "rhr_bpm", "avg_hr_bpm", "hrv_ms",
+    "readiness_score", "weight_kg", "bmi", "waist_cm", "body_fat_pct",
+    "vo2_max", "skin_temp_c", "stress_samples", "systolic_bp", "diastolic_bp",
+    "grip_strength_kg", "spo2_avg_pct", "spo2_min_pct", "respiratory_rate_rpm",
+    "pai_score", "training_load_daily", "training_load_rolling",
+    "training_load_optimal_min", "training_load_optimal_max",
+    "workout_count", "workout_duration_min", "source",
+    "sleep_score", "sleep_awakenings", "skin_temp_delta_c", "body_battery_start",
+    "body_battery_end", "pai_daily", "pai_zones_json", "pai_total", "vo2_max_measured_at",
+    "hrv_method", "hrv_source", "spo2_max_pct", "spo2_measurement_count", "spo2_odi_index",
+    "spo2_osa_decrease_pct", "all_day_stress_summary_json", "all_day_stress_samples",
+    "readiness_components_json", "sleep_time_in_bed_min", "sleep_latency_min",
+    "sleep_lingering_min", "sleep_efficiency_pct", "nap_minutes", "nap_count",
+    "daily_distance_m", "hourly_steps_json", "vo2_max_modality",
+    "vo2_max_run", "vo2_max_walking",
+]
 
 
 def _normalize_compound_name(name: str) -> str:
@@ -204,6 +225,8 @@ class LongevityRepository:
         priorizando a data real de medição entre dados brutos (health_data_points)
         e métricas diárias (daily_metrics).
         """
+        from longevidade.integrations.google_health.client import _extract_date_ref_from_point
+
         candidates: List[Dict[str, Any]] = []
 
         # 1. Busca em health_data_points (Google Health, provedores compatíveis, etc.)
@@ -216,27 +239,35 @@ class LongevityRepository:
         """
         # 2. Busca em daily_metrics (Zepp, manuais, etc.)
         sql_daily = """
-        SELECT weight_kg, date_ref AS measured_at, source, 'daily_metrics' AS provider
-        FROM daily_metrics
-        WHERE weight_kg IS NOT NULL AND weight_kg > 0
-        ORDER BY date_ref DESC
+        SELECT daily.weight_kg, daily.date_ref, COALESCE(point.start_time, daily.date_ref) AS measured_at,
+               COALESCE(quality.source, daily.source) AS source, quality.original_reference
+        FROM daily_metrics AS daily
+        LEFT JOIN daily_metric_quality AS quality
+               ON quality.date_ref = daily.date_ref AND quality.metric_key = 'weight_kg'
+        LEFT JOIN health_data_points AS point
+               ON point.id = quality.original_reference AND point.provider = 'daily_projection'
+        WHERE daily.weight_kg IS NOT NULL AND daily.weight_kg > 0
+        ORDER BY daily.date_ref DESC
         LIMIT 10;
         """
         with self._get_connection() as conn:
             try:
                 for row in conn.execute(sql_raw).fetchall():
                     ts = row["measured_at"] or ""
-                    if not ts and row["raw_json"]:
+                    civil = None
+                    if row["raw_json"]:
                         try:
                             rj = json.loads(row["raw_json"])
-                            ts = (
+                            ts = ts or (
                                 rj.get("weight", {}).get("sampleTime", {}).get("physicalTime")
                                 or rj.get("sampleTime", {}).get("physicalTime")
                                 or ""
                             )
-                        except Exception:
-                            pass
-                    day_str = ts[:10] if len(ts) >= 10 else ""
+                            if row["provider"] == "google_health":
+                                civil = _extract_date_ref_from_point(rj, "weight")
+                        except (AttributeError, TypeError, ValueError):
+                            civil = None
+                    day_str = civil or ts[:10]
                     if day_str:
                         candidates.append({
                             "weight_kg": float(row["weight_kg"]),
@@ -248,9 +279,15 @@ class LongevityRepository:
                 pass
 
             try:
-                for row in conn.execute(sql_daily).fetchall():
+                selected = conn.execute(sql_daily).fetchall()
+                protected_dates = {
+                    row["date_ref"] for row in selected if str(row["source"]).lower() == "manual"
+                    or str(row["original_reference"] or "").startswith(OBSERVATION_PREFIX)
+                }
+                candidates = [item for item in candidates if item["date_ref"] not in protected_dates]
+                for row in selected:
                     ts = row["measured_at"] or ""
-                    day_str = ts[:10] if len(ts) >= 10 else ""
+                    day_str = row["date_ref"]
                     if day_str:
                         candidates.append({
                             "weight_kg": float(row["weight_kg"]),
@@ -498,24 +535,7 @@ class LongevityRepository:
         if "date_ref" not in data:
             raise ValueError("date_ref é obrigatório para daily_metrics")
 
-        fields = [
-            "date_ref", "steps", "calories", "sleep_minutes", "sleep_deep_min", "sleep_light_min",
-            "sleep_rem_min", "sleep_awake_min", "sleep_start", "sleep_end", "rhr_bpm", "avg_hr_bpm", "hrv_ms",
-            "readiness_score", "weight_kg", "bmi", "waist_cm", "body_fat_pct",
-            "vo2_max", "skin_temp_c", "stress_samples", "systolic_bp", "diastolic_bp",
-            "grip_strength_kg", "spo2_avg_pct", "spo2_min_pct", "respiratory_rate_rpm",
-            "pai_score", "training_load_daily", "training_load_rolling",
-            "training_load_optimal_min", "training_load_optimal_max",
-            "workout_count", "workout_duration_min", "source",
-            "sleep_score", "sleep_awakenings", "skin_temp_delta_c", "body_battery_start",
-            "body_battery_end", "pai_daily", "pai_zones_json", "pai_total", "vo2_max_measured_at",
-            "hrv_method", "hrv_source", "spo2_max_pct", "spo2_measurement_count", "spo2_odi_index",
-            "spo2_osa_decrease_pct", "all_day_stress_summary_json", "all_day_stress_samples",
-            "readiness_components_json", "sleep_time_in_bed_min", "sleep_latency_min",
-            "sleep_lingering_min", "sleep_efficiency_pct", "nap_minutes", "nap_count",
-            "daily_distance_m", "hourly_steps_json", "vo2_max_modality",
-            "vo2_max_run", "vo2_max_walking",
-        ]
+        fields = _DAILY_METRIC_FIELDS
 
         columns = [f for f in fields if f in data]
         placeholders = ", ".join("?" for _ in columns)
@@ -547,7 +567,9 @@ class LongevityRepository:
                 self._save_daily_metric_quality(conn, quality_items)
             conn.commit()
 
-    def upsert_daily_metrics_batch(self, items: List[tuple[Dict[str, Any], List[Dict[str, Any]]]]) -> int:
+    def upsert_daily_metrics_batch(
+        self, items: List[tuple[Dict[str, Any], List[Dict[str, Any]]]], *, connection: sqlite3.Connection | None = None,
+    ) -> int:
         """Upsert a bounded batch of daily metrics and quality atomically.
 
         This keeps the per-date COALESCE behavior while allowing offline
@@ -555,21 +577,7 @@ class LongevityRepository:
         """
         if not items:
             return 0
-        fields = [
-            "date_ref", "steps", "calories", "sleep_minutes", "sleep_deep_min", "sleep_light_min",
-            "sleep_rem_min", "sleep_awake_min", "sleep_start", "sleep_end", "rhr_bpm", "avg_hr_bpm", "hrv_ms",
-            "readiness_score", "weight_kg", "bmi", "waist_cm", "body_fat_pct", "vo2_max", "skin_temp_c",
-            "stress_samples", "systolic_bp", "diastolic_bp", "grip_strength_kg", "spo2_avg_pct", "spo2_min_pct",
-            "respiratory_rate_rpm", "pai_score", "training_load_daily", "training_load_rolling",
-            "training_load_optimal_min", "training_load_optimal_max", "workout_count", "workout_duration_min", "source",
-            "sleep_score", "sleep_awakenings", "skin_temp_delta_c", "body_battery_start", "body_battery_end",
-            "pai_daily", "pai_zones_json", "pai_total", "vo2_max_measured_at", "hrv_method", "hrv_source",
-            "spo2_max_pct", "spo2_measurement_count", "spo2_odi_index", "spo2_osa_decrease_pct",
-            "all_day_stress_summary_json", "all_day_stress_samples", "readiness_components_json",
-            "sleep_time_in_bed_min", "sleep_latency_min", "sleep_lingering_min", "sleep_efficiency_pct",
-            "nap_minutes", "nap_count", "daily_distance_m", "hourly_steps_json",
-            "vo2_max_modality", "vo2_max_run", "vo2_max_walking",
-        ]
+        fields = _DAILY_METRIC_FIELDS
         columns = [field for field in fields if any(field in data for data, _ in items)]
         if "date_ref" not in columns:
             raise ValueError("date_ref é obrigatório para daily_metrics")
@@ -592,7 +600,7 @@ class LongevityRepository:
             if key not in {"date_ref", "source"} and data.get(key) is not None
         ]
         quality_rows = [quality_item for _, day_quality in items for quality_item in day_quality]
-        with self._get_connection() as conn:
+        with (self._get_connection() if connection is None else nullcontext(connection)) as conn:
             conn.executemany(sql, rows)
             if written_quality_keys:
                 conn.executemany(
@@ -601,8 +609,98 @@ class LongevityRepository:
                 )
             if quality_rows:
                 self._save_daily_metric_quality(conn, quality_rows)
-            conn.commit()
+            if connection is None:
+                conn.commit()
         return len(rows)
+
+    def project_daily_import(
+        self, items: List[tuple[Dict[str, Any], List[Dict[str, Any]]]],
+        raw_points: List[Dict[str, Any]] | None = None, *, fill_missing_only: bool = False,
+    ) -> tuple[int, int]:
+        """Archive observations and project only prospective winners, in one transaction."""
+        raw_points = raw_points or []
+        if not items and not raw_points:
+            return 0, 0
+        dates = list(dict.fromkeys(str(data["date_ref"]) for data, _ in items))
+        ingested_at = datetime.now(timezone.utc).isoformat()
+        with self._get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            fresh_ids = set()
+            for offset in range(0, len(raw_points), 500):
+                ids = list(dict.fromkeys(point["id"] for point in raw_points[offset:offset + 500]))
+                slots = ", ".join("?" for _ in ids)
+                existing = {row[0] for row in conn.execute(f"SELECT id FROM health_data_points WHERE id IN ({slots})", ids)}
+                fresh_ids.update(set(ids) - existing)
+            inserted_raw = self.insert_health_data_points(raw_points, ignore_existing=True, connection=conn)
+            quality_map = self.get_daily_metric_quality_map(dates, include_reference=True, connection=conn)
+            current: Dict[str, Dict[str, Any]] = {}
+            for offset in range(0, len(dates), 500):
+                chunk = dates[offset:offset + 500]
+                slots = ", ".join("?" for _ in chunk)
+                current.update({row["date_ref"]: dict(row) for row in conn.execute(
+                    f"SELECT * FROM daily_metrics WHERE date_ref IN ({slots})", chunk,
+                )})
+
+            changes: Dict[str, Dict[str, Any]] = {}
+            selected: Dict[str, Dict[str, Any]] = {}
+            for data, qualities in items:
+                day = data["date_ref"]
+                values = current.setdefault(day, {})
+                day_quality = quality_map.setdefault(day, {})
+                by_key = {item["metric_key"]: item for item in qualities}
+                source = data.get("source")
+                for key in _DAILY_METRIC_FIELDS:
+                    value = data.get(key)
+                    if value is None or key in {"date_ref", "source"} or key in COMPANIONS:
+                        continue
+                    item = dict(by_key.get(key) or {
+                        "date_ref": day, "metric_key": key, "source": source,
+                        "quality_status": "not_verifiable",
+                    })
+                    item["observed_at"] = item.get("observed_at") or ingested_at
+                    if item.get("raw_ids") and fresh_ids.isdisjoint(item["raw_ids"]):
+                        continue
+                    previous = day_quality.get(key, {})
+                    existing_ref = previous.get("original_reference") or ""
+                    is_legacy = values.get(key) is not None and not existing_ref.startswith(OBSERVATION_PREFIX)
+                    manual = str(previous.get("source") or "").lower() == "manual"
+                    if values.get(key) is not None and (fill_missing_only or (is_legacy and not manual)):
+                        continue
+                    companion = {name: data.get(name) for name, anchor in COMPANIONS.items() if anchor == key}
+                    candidate = build_observation(day, key, value, item, companion)
+                    if not self.insert_health_data_points([candidate], ignore_existing=True, connection=conn):
+                        continue
+                    if is_legacy:
+                        continue
+                    item["original_reference"] = candidate["id"]
+                    item["measured_at"] = measurement_time(item.get("measured_at"))
+                    if existing_ref.startswith(OBSERVATION_PREFIX) and observation_rank(key, item) <= observation_rank(key, previous):
+                        continue
+                    updates = {key: value, **companion}
+                    values.update(updates)
+                    changes.setdefault(day, {"date_ref": day}).update(updates)
+                    selected.setdefault(day, {})[key] = item
+                    day_quality[key] = item
+
+            for day, updates in changes.items():
+                if fill_missing_only and current[day].get("source"):
+                    continue
+                sources = {item.get("source") for item in quality_map[day].values() if item.get("source")}
+                if current[day].get("source") and any(
+                    current[day].get(key) is not None and key not in quality_map[day]
+                    for key in _DAILY_METRIC_FIELDS if key not in {"date_ref", "source"} and key not in COMPANIONS
+                ):
+                    sources.add(current[day]["source"])
+                updates["source"] = next(iter(sources)) if len(sources) == 1 else "Múltiplas fontes" if sources else None
+            written = self.upsert_daily_metrics_batch(
+                [(updates, list(selected[day].values())) for day, updates in changes.items()], connection=conn,
+            )
+            for day, updates in changes.items():
+                for name in COMPANIONS:
+                    if name in updates and updates[name] is None:
+                        conn.execute(f"UPDATE daily_metrics SET {name} = NULL WHERE date_ref = ?", (day,))
+            conn.commit()
+        return written, inserted_raw
 
     def get_daily_metrics(self, days: int = 30, *, connection: sqlite3.Connection | None = None) -> List[Dict[str, Any]]:
         sql = """
@@ -649,8 +747,11 @@ class LongevityRepository:
     def get_latest_daily_metric_date(self, source: Optional[str] = None) -> Optional[str]:
         """Retorna a data (date_ref) mais recente registrada em daily_metrics."""
         if source:
-            sql = "SELECT MAX(date_ref) FROM daily_metrics WHERE source = ?;"
-            params: tuple[Any, ...] = (source,)
+            sql = """SELECT MAX(date_ref) FROM (
+                SELECT date_ref FROM daily_metrics WHERE source = ?
+                UNION ALL SELECT date_ref FROM daily_metric_quality WHERE source = ?
+            );"""
+            params: tuple[Any, ...] = (source, source)
         else:
             sql = "SELECT MAX(date_ref) FROM daily_metrics;"
             params = ()
@@ -730,7 +831,11 @@ class LongevityRepository:
                 chunk = unique_dates[idx : idx + 500]
                 placeholders = ", ".join("?" for _ in chunk)
                 rows = conn.execute(
-                    f"SELECT * FROM daily_metric_quality WHERE date_ref IN ({placeholders});",
+                    f"""SELECT q.*, observation.start_time AS measurement_time, observation.recorded_at AS ingested_at
+                        FROM daily_metric_quality AS q
+                        LEFT JOIN health_data_points AS observation ON observation.id = q.original_reference
+                             AND observation.provider = 'daily_projection'
+                        WHERE q.date_ref IN ({placeholders});""",
                     chunk,
                 ).fetchall()
                 for row in rows:
@@ -749,6 +854,9 @@ class LongevityRepository:
                     }
                     if include_reference:
                         result[day_key][metric_key]["original_reference"] = row_dict.get("original_reference")
+                    if row_dict.get("ingested_at") is not None:
+                        result[day_key][metric_key]["measured_at"] = measurement_time(row_dict.get("measurement_time"))
+                        result[day_key][metric_key]["ingested_at"] = row_dict["ingested_at"]
         return result
 
     # --- LAB RESULTS ---
@@ -2565,7 +2673,10 @@ class LongevityRepository:
             conn.execute(sql, (data_type, last_successful_sync, last_attempt, records_imported, records_updated, last_error, next_retry))
             conn.commit()
 
-    def insert_health_data_points(self, points: List[Dict[str, Any]], *, ignore_existing: bool = False) -> int:
+    def insert_health_data_points(
+        self, points: List[Dict[str, Any]], *, ignore_existing: bool = False,
+        connection: sqlite3.Connection | None = None,
+    ) -> int:
         """Insere registros na camada de dados brutos (health_data_points)."""
         if not points:
             return 0
@@ -2590,10 +2701,11 @@ class LongevityRepository:
             )
             for p in points
         ]
-        with self._get_connection() as conn:
-            conn.executemany(sql, rows)
-            conn.commit()
-        return len(rows)
+        with (self._get_connection() if connection is None else nullcontext(connection)) as conn:
+            changed = conn.executemany(sql, rows).rowcount
+            if connection is None:
+                conn.commit()
+        return changed
 
     def upsert_zepp_events(self, events: List[Dict[str, Any]]) -> int:
         if not events:

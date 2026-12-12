@@ -106,7 +106,9 @@ def _preview(conn: sqlite3.Connection, data_dir: Path, start: date, end: date) -
                    q.quality_status,q.sample_count,q.coverage_pct,q.warnings_json,q.observed_at
             FROM daily_metrics d
             JOIN daily_metric_quality q ON q.date_ref=d.date_ref AND q.metric_key='hrv_ms'
-            WHERE d.date_ref IN ({placeholders}) ORDER BY d.date_ref
+            WHERE d.date_ref IN ({placeholders})
+              AND COALESCE(q.original_reference, '') NOT LIKE 'daily-observation:%'
+            ORDER BY d.date_ref
         """, chunk).fetchall())
     changes = []
     for row in rows:

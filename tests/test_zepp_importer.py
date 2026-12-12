@@ -256,11 +256,13 @@ class TestZeppImporterComDados:
         quality = next(item for item in repo.get_daily_metric_quality(day) if item["metric_key"] == "hrv_ms")
         assert quality["method"] == "RMSSD_mean"
         assert quality["device_id"] == "watch-9"
-        assert quality["original_reference"] == "sha256:" + "b" * 64
         assert quality["parser_version"] == "zepp-daily-v1"
         rhr_quality = next(item for item in repo.get_daily_metric_quality(day) if item["metric_key"] == "rhr_bpm")
         assert rhr_quality["method"] == "zepp_readiness_sleep_rhr"
-        assert rhr_quality["original_reference"] == "sha256:" + "c" * 64
+        for item, sha in ((quality, "b"), (rhr_quality, "c")):
+            with repo._get_connection() as conn:
+                archived = conn.execute("SELECT raw_json FROM health_data_points WHERE id = ?", (item["original_reference"],)).fetchone()
+            assert json.loads(archived[0])["source_reference"] == "sha256:" + sha * 64
 
     def test_aguarda_coleta_da_nuvem_antes_de_ler_snapshots(
         self, repo: LongevityRepository, zepp_env: Path, monkeypatch: pytest.MonkeyPatch

@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+from math import fsum
 import os
 import random
 import re
@@ -29,6 +30,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from longevidade.metrics.provenance import measurement_time
 from longevidade.integrations.google_health.registry import (
     GoogleHealthDataTypeRegistry,
     SCOPE_ACTIVITY,
@@ -467,7 +469,12 @@ def _first_not_none(*values: Any) -> Any:
 
 
 def _date_str_from_civil_obj(civil: Any) -> Optional[str]:
-    """Extrai YYYY-MM-DD de um dicionário CivilDateTime ou Date."""
+    """Extrai YYYY-MM-DD explícito de CivilDateTime, Date ou ISO civil."""
+    if isinstance(civil, str):
+        try:
+            return date.fromisoformat(civil[:10]).isoformat()
+        except ValueError:
+            return None
     if not isinstance(civil, dict):
         return None
     dt_info = civil.get("date") if isinstance(civil.get("date"), dict) else civil
@@ -775,6 +782,15 @@ def _extract_raw_value_and_unit(data_type: str, pt: Dict[str, Any]) -> Tuple[Any
     return pt.get("value"), None
 
 
+def _physical_measurement_time(pt: dict, data_obj: dict, interval: dict) -> str | None:
+    sample = data_obj.get("sampleTime") or pt.get("sampleTime") or {}
+    for value in (sample, interval.get("endTime"), pt.get("endTime"), interval.get("startTime"), pt.get("startTime")):
+        physical = value.get("physicalTime") if isinstance(value, dict) else value
+        if (stamp := measurement_time(physical)) is not None:
+            return datetime.fromisoformat(stamp).isoformat()
+    return None
+
+
 def _build_raw_point(data_type: str, pt: Dict[str, Any], provider: str = "google_health") -> Dict[str, Any]:
     """
     Extrai e normaliza campos mínimos para persistência na camada raw health_data_points.
@@ -799,27 +815,26 @@ def _build_raw_point(data_type: str, pt: Dict[str, Any], provider: str = "google
     )
 
     # Extração de tempos
-    parsed_dt = parse_point_timestamp_utc(pt, field_key=data_type)
-    parsed_iso = parsed_dt.isoformat() if parsed_dt else None
+    parsed_iso = _physical_measurement_time(pt, data_obj, interval)
     date_ref = _extract_date_ref_from_point(pt, data_type)
+    sample = data_obj.get("sampleTime") or pt.get("sampleTime") or {}
+    sample_civil = sample.get("civilTime") if isinstance(sample, dict) else None
 
     raw_start = interval.get("startTime")
     raw_end = interval.get("endTime")
-    st_val = (
+    start = (
         pt.get("startTime")
         or (raw_start.get("physicalTime") if isinstance(raw_start, dict) else raw_start if isinstance(raw_start, str) else None)
         or _format_civil_or_iso(interval.get("civilStartTime") or pt.get("civilStartTime"), None)
-        or parsed_iso
-        or date_ref
     )
-    et_val = (
+    end = (
         pt.get("endTime")
         or (raw_end.get("physicalTime") if isinstance(raw_end, dict) else raw_end if isinstance(raw_end, str) else None)
         or _format_civil_or_iso(interval.get("civilEndTime") or pt.get("civilEndTime"), None)
-        or parsed_iso
-        or date_ref
     )
-    rec_at = pt.get("recordedAt") or parsed_iso or st_val or date_ref or datetime.now(timezone.utc).isoformat()
+    st_val = start or parsed_iso or _format_civil_or_iso(sample_civil, None) or date_ref
+    et_val = end or parsed_iso or _format_civil_or_iso(sample_civil, None) or date_ref
+    rec_at = pt.get("recordedAt") or parsed_iso or st_val or date_ref
 
     val, unit = _extract_raw_value_and_unit(data_type, pt)
     val_float = None
@@ -832,8 +847,12 @@ def _build_raw_point(data_type: str, pt: Dict[str, Any], provider: str = "google
     # ID estável oficial v4 (DataPoint.name / ReconciledDataPoint.dataPointName) ou hash SHA-256
     pt_id = pt.get("id") or pt.get("dataPointId") or pt.get("name") or pt.get("dataPointName")
     if not pt_id:
+        # Preserve the identity of points archived by the previous parser,
+        # even when its time fallback was only a civil date.
+        legacy_time = parse_point_timestamp_utc(pt, field_key=data_type)
+        legacy_iso = legacy_time.isoformat() if legacy_time else date_ref
         pt_content = json.dumps(pt, sort_keys=True, default=str)
-        seed = f"{provider}:{data_type}:{source_val}:{st_val}:{et_val}:{pt_content}"
+        seed = f"{provider}:{data_type}:{source_val}:{start or legacy_iso}:{end or legacy_iso}:{pt_content}"
         hash_digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()[:24]
         pt_id = f"{provider}_{data_type}_{hash_digest}"
 
@@ -848,6 +867,7 @@ def _build_raw_point(data_type: str, pt: Dict[str, Any], provider: str = "google
         "value": val_float,
         "unit": unit,
         "raw_json": json.dumps(pt, default=str),
+        "measured_at": parsed_iso,
     }
 
 
@@ -870,6 +890,7 @@ class GoogleHealthClient:
         self.token_path = Path(token_path) if token_path else get_default_token_path()
         self.credentials = credentials or GoogleHealthCredentials.from_file(self.token_path)
         self.last_collected_raw_points: List[Dict[str, Any]] = []
+        self.last_collected_metric_provenance: dict = {}
 
     def is_authenticated(self) -> bool:
         """Verifica se há credenciais válidas configuradas e sem exigência de reautenticação."""
@@ -1985,24 +2006,47 @@ class GoogleHealthClient:
                 }
             return daily_map[d_str]
 
-        def attach_device(day_rec: Dict[str, Any], pt: Dict[str, Any]) -> None:
-            if "source_device" in day_rec:
-                return
-            primary_ds = (
-                (pt.get("primaryDataPoint") or {}).get("dataSource")
-                if isinstance(pt.get("primaryDataPoint"), dict)
-                else None
-            )
-            ds = (pt.get("dataSource") if isinstance(pt.get("dataSource"), dict) else None) or (
-                primary_ds if isinstance(primary_ds, dict) else {}
-            )
-            dev_val = (
-                ds.get("platform")
-                or (ds.get("device") if isinstance(ds.get("device"), dict) else {}).get("displayName")
-                or (ds.get("application") if isinstance(ds.get("application"), dict) else {}).get("packageName")
-            )
-            if dev_val:
-                day_rec["source_device"] = dev_val
+        contributions: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        seen: set[str] = set()
+
+        def register(data_type: str, point: dict, *, rollup: bool = False) -> dict | None:
+            raw = _build_raw_point(data_type, point)
+            if raw["id"] in seen:
+                return None
+            seen.add(raw["id"])
+            raw_points_collected.append(raw)
+            primary = point.get("primaryDataPoint")
+            primary = primary if isinstance(primary, dict) else {}
+            source = point.get("dataSource") or primary.get("dataSource") or {}
+            source = source if isinstance(source, dict) else {}
+            device = source.get("device")
+            device = device if isinstance(device, dict) else {}
+            label = device.get("displayName") or device.get("model")
+            app = source.get("application")
+            app = app if isinstance(app, dict) else {}
+            stream = tuple(str(value or "") for value in (
+                label, device.get("manufacturer"), device.get("formFactor"), source.get("platform"), app.get("packageName")
+            ))
+            return {
+                "id": raw["id"],
+                "measured_at": measurement_time(raw["measured_at"]),
+                "device_id": label if isinstance(label, str) and label else None,
+                "stream": stream,
+                "method": f"google_health_v4:{data_type}" + (":daily_rollup" if rollup else ""),
+            }
+
+        def note(day: str, raw: dict, *keys: str) -> None:
+            for key in keys:
+                contributions.setdefault((day, key), []).append(raw)
+
+        def point_order(raw: dict) -> tuple[str, str]:
+            return raw["measured_at"] or "", raw["id"]
+
+        def select(day: str, key: str, value: float, raw: dict) -> None:
+            prior = contributions.get((day, key))
+            if not prior or point_order(raw) > point_order(prior[0]):
+                ensure_day(day)[key] = value
+                contributions[(day, key)] = [raw]
 
         for i in range(days + 1):
             ensure_day((now - timedelta(days=i)).strftime("%Y-%m-%d"))
@@ -2055,14 +2099,14 @@ class GoogleHealthClient:
                 )
                 if not r_err and rollup_steps:
                     for pt in rollup_steps:
-                        raw_points_collected.append(_build_raw_point("steps", pt))
+                        raw = register("steps", pt, rollup=True)
+                        if raw is None:
+                            continue
                         st = _extract_date_ref_from_point(pt, "steps")
                         s_obj = _extract_data_obj(pt, "steps")
                         val = _first_not_none(s_obj.get("countSum"), s_obj.get("count"), s_obj.get("stepsCount"), pt.get("value"))
                         if st and val is not None:
-                            day_rec = ensure_day(st)
-                            day_rec["steps"] = int(round(float(val)))
-                            attach_device(day_rec, pt)
+                            select(st, "steps", int(round(float(val))), raw)
                             steps_from_rollup = True
 
             if not steps_from_rollup:
@@ -2070,14 +2114,22 @@ class GoogleHealthClient:
                 if err:
                     errors.append(f"steps: {err}")
                 else:
+                    by_device: dict[str, dict[tuple[str, ...], list[tuple[dict, int]]]] = {}
                     for pt in steps_points:
-                        raw_points_collected.append(_build_raw_point("steps", pt))
+                        raw = register("steps", pt)
+                        if raw is None:
+                            continue
                         st = _extract_date_ref_from_point(pt, "steps")
                         s_obj = _extract_data_obj(pt, "steps")
                         val = _first_not_none(s_obj.get("count"), s_obj.get("countSum"), s_obj.get("stepsCount"), pt.get("value"))
                         if st and st in daily_map and val is not None:
-                            daily_map[st]["steps"] = daily_map[st].get("steps", 0) + int(round(float(val)))
-                            attach_device(daily_map[st], pt)
+                            group = raw["stream"]
+                            by_device.setdefault(st, {}).setdefault(group, []).append((raw, int(round(float(val)))))
+                    for day, groups in by_device.items():
+                        _, samples = max(groups.items(), key=lambda pair: (len(pair[1]), any(pair[0]), pair[0]))
+                        daily_map[day]["steps"] = sum(value for _, value in samples)
+                        for point, _ in samples:
+                            note(day, point, "steps")
 
         # 1b. Calorias (total-calories / active-energy-burned)
         if "total-calories" in types_to_fetch or "active-energy-burned" in types_to_fetch:
@@ -2092,12 +2144,14 @@ class GoogleHealthClient:
                 )
                 if not tc_err and tc_pts:
                     for pt in tc_pts:
-                        raw_points_collected.append(_build_raw_point("total-calories", pt))
+                        raw = register("total-calories", pt, rollup=True)
+                        if raw is None:
+                            continue
                         st = _extract_date_ref_from_point(pt, "total-calories")
                         tc_obj = _extract_data_obj(pt, "total-calories")
                         kcal = _first_not_none(tc_obj.get("kcalSum"), tc_obj.get("kcal"), pt.get("value"))
                         if st and kcal is not None:
-                            ensure_day(st)["calories"] = int(round(float(kcal)))
+                            select(st, "calories", int(round(float(kcal))), raw)
                             cal_populated = True
 
             if not cal_populated and "active-energy-burned" in types_to_fetch:
@@ -2111,14 +2165,14 @@ class GoogleHealthClient:
                     )
                     if not ae_r_err and ae_pts:
                         for pt in ae_pts:
-                            raw_points_collected.append(_build_raw_point("active-energy-burned", pt))
+                            raw = register("active-energy-burned", pt, rollup=True)
+                            if raw is None:
+                                continue
                             st = _extract_date_ref_from_point(pt, "active-energy-burned")
                             ae_obj = _extract_data_obj(pt, "active-energy-burned")
                             kcal = _first_not_none(ae_obj.get("kcalSum"), ae_obj.get("kcal"), ae_obj.get("caloriesKcal"), pt.get("value"))
                             if st and kcal is not None:
-                                day_rec = ensure_day(st)
-                                day_rec["calories"] = int(round(float(kcal)))
-                                attach_device(day_rec, pt)
+                                select(st, "calories", int(round(float(kcal))), raw)
                                 ae_from_rollup = True
                                 cal_populated = True
 
@@ -2127,17 +2181,19 @@ class GoogleHealthClient:
                     if ae_err:
                         errors.append(f"active-energy-burned: {ae_err}")
                     else:
-                        ae_totals: Dict[str, float] = {}
+                        ae_values: Dict[str, list[float]] = {}
                         for pt in ae_points:
-                            raw_points_collected.append(_build_raw_point("active-energy-burned", pt))
+                            raw = register("active-energy-burned", pt)
+                            if raw is None:
+                                continue
                             st = _extract_date_ref_from_point(pt, "active-energy-burned")
                             ae_obj = _extract_data_obj(pt, "active-energy-burned")
                             kcal = _first_not_none(ae_obj.get("kcal"), ae_obj.get("caloriesKcal"), pt.get("value"))
                             if st and kcal is not None:
-                                ae_totals[st] = ae_totals.get(st, 0.0) + float(kcal)
-                                attach_device(ensure_day(st), pt)
-                        for d_str, total_kcal in ae_totals.items():
-                            ensure_day(d_str)["calories"] = int(round(total_kcal))
+                                ae_values.setdefault(st, []).append(float(kcal))
+                                note(st, raw, "calories")
+                        for d_str, values in ae_values.items():
+                            ensure_day(d_str)["calories"] = int(round(fsum(values)))
                             cal_populated = True
             elif not cal_populated and tc_err and "active-energy-burned" not in types_to_fetch:
                 errors.append(f"total-calories: {tc_err}")
@@ -2154,18 +2210,18 @@ class GoogleHealthClient:
                 )
                 if not r_hr_err and rollup_hr:
                     for pt in rollup_hr:
-                        raw_points_collected.append(_build_raw_point("heart-rate", pt))
+                        raw = register("heart-rate", pt, rollup=True)
+                        if raw is None:
+                            continue
                         st = _extract_date_ref_from_point(pt, "heart-rate")
                         hr_obj = _extract_data_obj(pt, "heart-rate")
                         avg_bpm = hr_obj.get("beatsPerMinuteAvg")
                         max_bpm = hr_obj.get("beatsPerMinuteMax")
                         if st and (avg_bpm is not None or max_bpm is not None):
-                            day_rec = ensure_day(st)
                             if avg_bpm is not None:
-                                day_rec["avg_hr_bpm"] = round(float(avg_bpm), 1)
+                                select(st, "avg_hr_bpm", round(float(avg_bpm), 1), raw)
                             if max_bpm is not None:
-                                day_rec["max_hr_bpm"] = round(float(max_bpm), 1)
-                            attach_device(day_rec, pt)
+                                select(st, "max_hr_bpm", round(float(max_bpm), 1), raw)
                             hr_from_rollup = True
 
             if not hr_from_rollup:
@@ -2175,17 +2231,19 @@ class GoogleHealthClient:
                 else:
                     hr_by_date: Dict[str, List[float]] = {}
                     for pt in hr_points:
-                        raw_points_collected.append(_build_raw_point("heart-rate", pt))
+                        raw = register("heart-rate", pt)
+                        if raw is None:
+                            continue
                         st = _extract_date_ref_from_point(pt, "heart-rate")
                         hr_obj = _extract_data_obj(pt, "heart-rate")
                         bpm = _first_not_none(hr_obj.get("beatsPerMinute"), hr_obj.get("bpm"), pt.get("value"))
                         if st and st in daily_map and bpm is not None:
                             hr_by_date.setdefault(st, []).append(float(bpm))
-                            attach_device(daily_map[st], pt)
+                            note(st, raw, "avg_hr_bpm", "max_hr_bpm")
 
                     for d_str, bpms in hr_by_date.items():
                         if bpms:
-                            daily_map[d_str]["avg_hr_bpm"] = round(sum(bpms) / len(bpms), 1)
+                            daily_map[d_str]["avg_hr_bpm"] = round(fsum(bpms) / len(bpms), 1)
                             daily_map[d_str]["max_hr_bpm"] = round(max(bpms), 1)
 
         # 2b. Frequência Cardíaca de Repouso Oficial (daily-resting-heart-rate)
@@ -2195,14 +2253,14 @@ class GoogleHealthClient:
                 errors.append(f"daily-resting-heart-rate: {err}")
             else:
                 for pt in rhr_points:
-                    raw_points_collected.append(_build_raw_point("daily-resting-heart-rate", pt))
+                    raw = register("daily-resting-heart-rate", pt)
+                    if raw is None:
+                        continue
                     st = _extract_date_ref_from_point(pt, "daily-resting-heart-rate")
                     rhr_obj = _extract_data_obj(pt, "daily-resting-heart-rate") or pt.get("restingHeartRate") or {}
                     val = _first_not_none(rhr_obj.get("beatsPerMinute"), rhr_obj.get("bpm"), rhr_obj.get("value"), pt.get("value"))
                     if st and val is not None:
-                        day_rec = ensure_day(st)
-                        day_rec["rhr_bpm"] = round(float(val), 1)
-                        attach_device(day_rec, pt)
+                        select(st, "rhr_bpm", round(float(val), 1), raw)
 
         # 3. Sono (sleep) — indexado pelo despertar (civilEndTime), priorizando mainSleep sobre naps
         if "sleep" in types_to_fetch:
@@ -2212,14 +2270,16 @@ class GoogleHealthClient:
             else:
                 sleep_by_date: Dict[str, List[Dict[str, Any]]] = {}
                 for pt in sleep_points:
-                    raw_points_collected.append(_build_raw_point("sleep", pt))
+                    raw = register("sleep", pt)
+                    if raw is None:
+                        continue
                     st = _extract_date_ref_from_point(pt, "sleep")
                     if not st or st not in daily_map:
                         continue
                     parsed_sleep = _parse_sleep_session(pt)
                     if parsed_sleep:
+                        parsed_sleep["_provenance"] = raw
                         sleep_by_date.setdefault(st, []).append(parsed_sleep)
-                        attach_device(daily_map[st], pt)
 
                 for d_str, sessions in sleep_by_date.items():
                     best = max(
@@ -2228,11 +2288,13 @@ class GoogleHealthClient:
                             1 if s.get("_is_main") else 0,
                             0 if s.get("_is_nap") else 1,
                             s.get("sleep_minutes") or 0,
+                            point_order(s["_provenance"]),
                         ),
                     )
                     for key, val in best.items():
                         if not key.startswith("_"):
                             daily_map[d_str][key] = val
+                            note(d_str, best["_provenance"], key)
 
         # 4. SpO2 (daily-oxygen-saturation com fallback oxygen-saturation)
         spo2_points, spo2_used, spo2_err_dt, spo2_err = self._fetch_first_available_type(
@@ -2247,7 +2309,9 @@ class GoogleHealthClient:
             spo2_min_by_date: Dict[str, List[float]] = {}
             spo2_max_by_date: Dict[str, List[float]] = {}
             for pt in spo2_points:
-                raw_points_collected.append(_build_raw_point(spo2_used, pt))
+                raw = register(spo2_used, pt)
+                if raw is None:
+                    continue
                 st = _extract_date_ref_from_point(pt, spo2_used)
                 sp_obj = _extract_data_obj(pt, spo2_used)
                 if spo2_used == "daily-oxygen-saturation":
@@ -2261,15 +2325,17 @@ class GoogleHealthClient:
                 if st and st in daily_map:
                     if avg_v is not None:
                         spo2_avg_by_date.setdefault(st, []).append(float(avg_v))
+                        note(st, raw, "spo2_avg_pct")
                     if min_v is not None:
                         spo2_min_by_date.setdefault(st, []).append(float(min_v))
+                        note(st, raw, "spo2_min_pct")
                     if max_v is not None:
                         spo2_max_by_date.setdefault(st, []).append(float(max_v))
-                    attach_device(daily_map[st], pt)
+                        note(st, raw, "spo2_max_pct")
 
             for d_str, vals in spo2_avg_by_date.items():
                 if vals:
-                    daily_map[d_str]["spo2_avg_pct"] = round(sum(vals) / len(vals), 1)
+                    daily_map[d_str]["spo2_avg_pct"] = round(fsum(vals) / len(vals), 1)
             for d_str, vals in spo2_min_by_date.items():
                 if vals:
                     daily_map[d_str]["spo2_min_pct"] = round(min(vals), 1)
@@ -2284,7 +2350,9 @@ class GoogleHealthClient:
                 errors.append(f"weight: {err}")
             else:
                 for pt in weight_points:
-                    raw_points_collected.append(_build_raw_point("weight", pt))
+                    raw = register("weight", pt)
+                    if raw is None:
+                        continue
                     st = _extract_date_ref_from_point(pt, "weight")
                     w_obj = _extract_data_obj(pt, "weight")
                     kg = None
@@ -2296,9 +2364,7 @@ class GoogleHealthClient:
                         kg = float(pt["value"])
 
                     if st and kg is not None:
-                        day_rec = ensure_day(st)
-                        day_rec["weight_kg"] = round(kg, 2)
-                        attach_device(day_rec, pt)
+                        select(st, "weight_kg", round(kg, 2), raw)
 
         # 5b. Percentual de Gordura Corporal (body-fat)
         if "body-fat" in types_to_fetch or "body_fat" in types_to_fetch:
@@ -2308,14 +2374,14 @@ class GoogleHealthClient:
                 errors.append(f"body-fat: {err}")
             else:
                 for pt in fat_points:
-                    raw_points_collected.append(_build_raw_point("body-fat", pt))
+                    raw = register("body-fat", pt)
+                    if raw is None:
+                        continue
                     st = _extract_date_ref_from_point(pt, "body-fat")
                     bf_obj = _extract_data_obj(pt, "body-fat")
                     pct = _first_not_none(bf_obj.get("percentage"), bf_obj.get("value"), pt.get("value"))
                     if st and pct is not None:
-                        day_rec = ensure_day(st)
-                        day_rec["body_fat_pct"] = round(float(pct), 2)
-                        attach_device(day_rec, pt)
+                        select(st, "body_fat_pct", round(float(pct), 2), raw)
 
         # 6. Variabilidade de Frequência Cardíaca (daily-heart-rate-variability / heart-rate-variability)
         hrv_points, hrv_used, hrv_err_dt, hrv_err = self._fetch_first_available_type(
@@ -2328,7 +2394,9 @@ class GoogleHealthClient:
         elif hrv_points and hrv_used:
             hrv_by_date: Dict[str, List[float]] = {}
             for pt in hrv_points:
-                raw_points_collected.append(_build_raw_point(hrv_used, pt))
+                raw = register(hrv_used, pt)
+                if raw is None:
+                    continue
                 st = _extract_date_ref_from_point(pt, hrv_used)
                 hrv_obj = _extract_data_obj(pt, hrv_used)
                 ms = _first_not_none(
@@ -2340,11 +2408,11 @@ class GoogleHealthClient:
                 )
                 if st and st in daily_map and ms is not None:
                     hrv_by_date.setdefault(st, []).append(float(ms))
-                    attach_device(daily_map[st], pt)
+                    note(st, raw, "hrv_ms")
 
             for d_str, vals in hrv_by_date.items():
                 if vals:
-                    daily_map[d_str]["hrv_ms"] = round(sum(vals) / len(vals), 1)
+                    daily_map[d_str]["hrv_ms"] = round(fsum(vals) / len(vals), 1)
                     daily_map[d_str]["hrv_method"] = "RMSSD"
                     daily_map[d_str]["hrv_source"] = "GoogleHealthAPI"
 
@@ -2359,18 +2427,20 @@ class GoogleHealthClient:
         elif rr_points and rr_used:
             rr_by_date: Dict[str, List[float]] = {}
             for pt in rr_points:
-                raw_points_collected.append(_build_raw_point(rr_used, pt))
+                raw = register(rr_used, pt)
+                if raw is None:
+                    continue
                 st = _extract_date_ref_from_point(pt, rr_used)
                 rr_obj = _extract_data_obj(pt, rr_used)
                 full_stats = rr_obj.get("fullSleepStats") if isinstance(rr_obj.get("fullSleepStats"), dict) else {}
                 brpm = _first_not_none(rr_obj.get("breathsPerMinute"), full_stats.get("breathsPerMinute"), pt.get("value"))
                 if st and st in daily_map and brpm is not None:
                     rr_by_date.setdefault(st, []).append(float(brpm))
-                    attach_device(daily_map[st], pt)
+                    note(st, raw, "respiratory_rate_rpm")
 
             for d_str, vals in rr_by_date.items():
                 if vals:
-                    daily_map[d_str]["respiratory_rate_rpm"] = round(sum(vals) / len(vals), 1)
+                    daily_map[d_str]["respiratory_rate_rpm"] = round(fsum(vals) / len(vals), 1)
 
         # 8. Temperatura Cutânea Noturna (daily-sleep-temperature-derivations -> skin_temp_delta_c)
         if "daily-sleep-temperature-derivations" in types_to_fetch:
@@ -2383,7 +2453,9 @@ class GoogleHealthClient:
                 errors.append(f"daily-sleep-temperature-derivations: {temp_err}")
             else:
                 for pt in temp_points:
-                    raw_points_collected.append(_build_raw_point("daily-sleep-temperature-derivations", pt))
+                    raw = register("daily-sleep-temperature-derivations", pt)
+                    if raw is None:
+                        continue
                     st = _extract_date_ref_from_point(pt, "daily-sleep-temperature-derivations")
                     t_obj = _extract_data_obj(pt, "daily-sleep-temperature-derivations")
                     nightly = t_obj.get("nightlyTemperatureCelsius")
@@ -2394,9 +2466,7 @@ class GoogleHealthClient:
                         fallback_delta = _first_not_none(t_obj.get("temperatureDeltaCelsius"), t_obj.get("deltaCelsius"))
                         delta_c = float(fallback_delta) if fallback_delta is not None else None
                     if st and delta_c is not None:
-                        day_rec = ensure_day(st)
-                        day_rec["skin_temp_delta_c"] = round(delta_c, 2)
-                        attach_device(day_rec, pt)
+                        select(st, "skin_temp_delta_c", round(delta_c, 2), raw)
 
         # 9. VO2 Max (daily-vo2-max / vo2-max / run-vo2-max)
         vo2_points, vo2_used, vo2_err_dt, vo2_err = self._fetch_first_available_type(
@@ -2409,19 +2479,32 @@ class GoogleHealthClient:
         elif vo2_points and vo2_used:
             vo2_by_date: Dict[str, List[float]] = {}
             for pt in vo2_points:
-                raw_points_collected.append(_build_raw_point(vo2_used, pt))
+                raw = register(vo2_used, pt)
+                if raw is None:
+                    continue
                 st = _extract_date_ref_from_point(pt, vo2_used)
                 v_obj = _extract_data_obj(pt, vo2_used)
                 vo2_val = _first_not_none(v_obj.get("vo2Max"), v_obj.get("runVo2Max"), pt.get("value"))
                 if st and vo2_val is not None:
                     vo2_by_date.setdefault(st, []).append(float(vo2_val))
-                    attach_device(ensure_day(st), pt)
+                    note(st, raw, "vo2_max")
 
             for d_str, vals in vo2_by_date.items():
                 if vals:
-                    ensure_day(d_str)["vo2_max"] = round(sum(vals) / len(vals), 2)
+                    ensure_day(d_str)["vo2_max"] = round(fsum(vals) / len(vals), 2)
 
         self.last_collected_raw_points = raw_points_collected
+        self.last_collected_metric_provenance = {}
+        for (day, key), points in contributions.items():
+            streams = {point["stream"] for point in points}
+            instants = [point["measured_at"] for point in points if point["measured_at"]]
+            self.last_collected_metric_provenance[(day, key)] = {
+                "device_id": points[0]["device_id"] if len(streams) == 1 else None,
+                "measured_at": max(instants) if instants else None,
+                "method": points[0]["method"],
+                "raw_ids": sorted(point["id"] for point in points),
+                "sample_count": None if "daily_rollup" in points[0]["method"] else len(points),
+            }
 
         non_metric_keys = {
             "date_ref",
