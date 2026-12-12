@@ -29,9 +29,8 @@ def get_clinical_lab_snapshot(repo: LongevityRepository, selected_lab_ids: list[
     if selected_lab_ids is None:
         labs = repo.get_latest_labs_by_key(record_origins=CLINICALLY_ELIGIBLE_LAB_ORIGINS)
     else:
-        selected = set(selected_lab_ids)
         labs = {f"{row['metric_key']}:{row['id']}": row for row in repo.get_lab_results(
-            limit=100000, record_origins=CLINICALLY_ELIGIBLE_LAB_ORIGINS) if row['id'] in selected}
+            limit=len(selected_lab_ids), record_origins=CLINICALLY_ELIGIBLE_LAB_ORIGINS, ids=selected_lab_ids)}
     return ClinicalLabSnapshot(
         latest_labs=labs,
         latest_phenoage=phenoage_history[0] if phenoage_history else None,

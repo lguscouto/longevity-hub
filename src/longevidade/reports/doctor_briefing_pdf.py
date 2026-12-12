@@ -15,7 +15,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from longevidade.db.repository import LongevityRepository
 from longevidade.reports.doctor_briefing import briefing_goals, briefing_identity
-from longevidade.reports.briefing_context import briefing_context, profile_local_today
+from longevidade.reports.briefing_context import briefing_context, briefing_lab_evidence, profile_local_today
 from longevidade.reports.lab_selection import get_clinical_lab_snapshot
 from longevidade.reports.lab_reference import lab_reference_status
 
@@ -151,7 +151,8 @@ def generate_doctor_briefing_pdf(
             if lab_reference_status(lab) == "noncanonical_unit":
                 target_str = "—"
             labs_table_data.append([
-                Paragraph(html.escape(str(lab.get("metric_name", ""))), body_style),
+                Paragraph(html.escape(str(lab.get("metric_name", ""))) + "<br/>" +
+                          html.escape(briefing_lab_evidence(lab)), body_style),
                 Paragraph(html.escape(f"{lab.get('value', '')} {lab.get('unit', '')}".strip()), body_style),
                 Paragraph(html.escape(f"{ref_str} ({status})"), body_style),
                 Paragraph(html.escape(target_str), body_style),

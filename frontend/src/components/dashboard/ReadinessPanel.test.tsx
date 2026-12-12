@@ -158,7 +158,7 @@ describe('dashboard Longevidade Hub 3.0', () => {
     expect(await screen.findByText('65/100')).toBeInTheDocument()
     expect(screen.getByText(/Semana anterior: 60\/100 · \+5 pontos/)).toBeInTheDocument()
     expect(screen.getByText('8h 00min')).toBeInTheDocument()
-    expect(screen.getByText('1 noites')).toBeInTheDocument()
+    expect(screen.getByText('1/6 noites elegíveis')).toBeInTheDocument()
     expect(screen.getByText(/sem deduplicação cruzada/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Baixar relatório semanal em Markdown' })).toHaveAttribute(
       'download', 'longevidade-resumo-2026-11-23.md',

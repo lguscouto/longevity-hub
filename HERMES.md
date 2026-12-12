@@ -78,6 +78,7 @@ Veja comandos e regras de teste em [docs/development-and-validation.md](docs/dev
 | Área | Implementação atual |
 |---|---|
 | Visão geral | Cartões de passos, RHR, HRV, sono, VO2 máximo e pressão; gráficos de HRV e fases do sono; filtro de 7/30/90 dias; indicação de confiança dos dados. |
+| Hub 3.0 | Modelo opcional com revisão semanal e evidências por dia. O calendário mantém o período visível independente do dia consultado. [Critérios do piloto](docs/evolucao-fase-7.md) |
 | Orientação & Bateria | Daily Guidance compartilha a prontidão noturna do Hub e explicita o progresso enquanto os sinais estão em calibração. Energy Bank tem critérios próprios de cobertura. |
 | Perfil | Perfil, data de nascimento, altura, meta de peso, IMC, conexão Google e histórico completo de pipelines na parte inferior. |
 | Métricas | Consulta e upsert de métricas diárias; sincronização combinada Zepp + Google Health + Hevy com consulta da fonte em andamento em `/api/sync/status`. |

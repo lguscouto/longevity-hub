@@ -47,6 +47,7 @@ for (const theme of ['dark', 'light'] as const) {
 for (const theme of ['dark', 'light'] as const) {
   for (const width of [375, 1280]) test(`Hub 3.0 responsivo em ${width}px e tema ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 800 })
+    await page.clock.setFixedTime(new Date('2026-11-28T15:00:00Z'))
     await page.addInitScript(value => localStorage.setItem('longevity-hub-theme', value), theme)
     await page.route('**/api/**', async route => {
       const path = new URL(route.request().url()).pathname
@@ -81,7 +82,8 @@ for (const theme of ['dark', 'light'] as const) {
         in_progress: true, coverage: { days_with_readiness: 0, scored_days: 0, days_elapsed: 6, comparable_method: false },
         average_readiness: null,
         previous_week: { average_readiness: null, comparable_days: 0, delta: null, comparable: false },
-        days: [], training: { session_count: 0, record_count: 0, sources: [], source_counts: [], deduplication: 'not_cross_source_deduplicated' },
+        days: [{ date_ref: '2026-11-27', readiness: null, sleep_minutes: null, sleep_eligible: false, sleep_status: 'no_observation', checkin: true }],
+        training: { session_count: 0, record_count: 0, sources: [], source_counts: [], deduplication: 'not_cross_source_deduplicated' },
         checkin_days: 0, report_markdown: '# Resumo semanal de saúde\nDados insuficientes.',
       } })
       if (path === '/api/metrics') return route.fulfill({ json: [] })
@@ -105,6 +107,28 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(page.getByRole('region', { name: 'Insights de saúde' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Resumo semanal' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Baixar relatório semanal em Markdown' })).toBeVisible()
+
+    const calendar = page.getByRole('region', { name: 'Calendário de saúde' })
+    const currentDay = calendar.getByRole('button', { name: /28 de nov.*sem dados/i })
+    await currentDay.focus()
+    await expect(currentDay).toHaveAttribute('aria-pressed', 'true')
+    await expect(currentDay).toMatchAriaSnapshot(`- button /28 de nov.*sem dados/ [pressed]`)
+    const touchTarget = await currentDay.boundingBox()
+    expect(touchTarget?.width).toBeGreaterThanOrEqual(44)
+    expect(touchTarget?.height).toBeGreaterThanOrEqual(44)
+    await page.keyboard.press('ArrowLeft')
+    const previousDay = calendar.getByRole('button', { name: /27 de nov.*sem dados/i })
+    await expect(previousDay).toBeFocused()
+    await expect(previousDay).toHaveAttribute('aria-pressed', 'false')
+    await calendar.getByRole('button', { name: 'Anterior' }).click()
+    await expect(calendar.getByRole('button', { name: /31 de out.*sem dados/i })).toBeVisible()
+    await calendar.getByRole('button', { name: 'Próximo' }).click()
+    await expect(currentDay).toHaveAttribute('aria-pressed', 'true')
+    await page.getByText('Evidências por dia', { exact: true }).click()
+    await expect(page.getByText('Sono · sem medição', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /Abrir indicadores de 27 de nov/i }).click()
+    await expect(page.getByRole('group', { name: 'Data dos indicadores' })).toBeFocused()
+    await expect(previousDay).toHaveAttribute('aria-pressed', 'true')
 
     const root = page.locator('html')
     await expect(root).toHaveClass(new RegExp(`\\b${theme}\\b`))

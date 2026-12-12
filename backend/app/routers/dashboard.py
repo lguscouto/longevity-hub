@@ -23,6 +23,13 @@ from longevidade.metrics.scoring import _finite_number, score_indicator
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
+_WEEKLY_SLEEP_STATUS = {
+    "no_observation": "sem medição",
+    "quality_unknown": "qualidade indisponível",
+    "not_verifiable": "qualidade não verificável",
+    "invalid": "medição inválida",
+}
+
 SERIES_METRICS = {
     *OBJECTIVE_WEIGHTS,
     "readiness",
@@ -484,6 +491,14 @@ def get_dashboard_weekly(
     scored_days = 0
     comparison_key = None
     last_readiness = None
+    step_details, _ = _load_zepp_step_details()
+    previous_sleep_device = next((
+        device
+        for offset in range(1, 8)
+        if (record := indexed.get((monday - timedelta(days=offset)).isoformat()))
+        and record.get("sleep_minutes") is not None
+        and (device := _provenance_for_day(record, "sleep_minutes").get("device_id"))
+    ), None)
     for offset in range((end_day - monday).days + 1):
         day = monday + timedelta(days=offset)
         row = indexed.get(day.isoformat())
@@ -497,18 +512,42 @@ def get_dashboard_weekly(
             if day_key == comparison_key:
                 scores.append(int(readiness["score"]))
         sleep_value = row.get("sleep_minutes") if row else None
-        sleep_quality = _provenance_for_day(row, "sleep_minutes").get("quality_status")
+        sleep_provenance = _provenance_for_day(row, "sleep_minutes")
+        sleep_quality = sleep_provenance.get("quality_status")
         sleep_eligible = (
             isinstance(sleep_value, (int, float))
             and math.isfinite(sleep_value)
             and 0 < sleep_value <= 1080
             and sleep_quality in {"high", "verified", "accepted", "medium", "partial"}
         )
+        sleep_device = sleep_provenance.get("device_id") if sleep_value is not None else None
+        device_changed = bool(sleep_device and previous_sleep_device and sleep_device != previous_sleep_device)
+        if sleep_device:
+            previous_sleep_device = sleep_device
+        day_ref = day.isoformat()
+        step_goal, step_goal_source = resolve_daily_step_goal(day_ref, step_details)
+        step_result = score_indicator(
+            "steps", row, [], date_ref=day_ref, steps_target=step_goal, steps_target_source=step_goal_source,
+        )
+        step_adherence = (
+            step_result["value"] >= step_goal
+            if step_result.get("status") == "scored" and step_goal is not None else None
+        )
         days.append({
-            "date_ref": day.isoformat(),
+            "date_ref": day_ref,
             "readiness": readiness.get("score"),
+            "readiness_comparable": day_key is not None and day_key == comparison_key,
             "sleep_minutes": sleep_value,
             "sleep_eligible": sleep_eligible,
+            "sleep_status": "eligible" if sleep_eligible else (
+                "no_observation" if sleep_value is None else (
+                    "invalid" if not isinstance(sleep_value, (int, float)) or not 0 < sleep_value <= 1080
+                    else sleep_quality or "quality_unknown"
+                )
+            ),
+            "sleep_device_changed": device_changed,
+            "checkin": day_ref in checkins,
+            "step_adherence": step_adherence,
             "hrv_ms": row.get("hrv_ms") if row else None,
             "rhr_bpm": row.get("rhr_bpm") if row else None,
             "steps": row.get("steps") if row else None,
@@ -550,7 +589,9 @@ def get_dashboard_weekly(
         if day["sleep_eligible"]
     ]
     sleep_average = round(sum(sleep_values) / len(sleep_values)) if sleep_values else None
-    checkin_days = sum(day["date_ref"] in checkins for day in days)
+    checkin_days = sum(day["checkin"] for day in days)
+    step_days = sum(day["step_adherence"] is not None for day in days)
+    step_met = sum(day["step_adherence"] is True for day in days)
     week_end_text = sunday.strftime("%d/%m/%Y")
     week_start_text = monday.strftime("%d/%m/%Y")
     readiness_text = f"{current_average}/100 ({len(scores)} dias comparáveis)" if current_average is not None else "sem dados comparáveis"
@@ -575,6 +616,7 @@ def get_dashboard_weekly(
         f"- Prontidão média: {readiness_text}.",
         f"- Semana anterior: {previous_text}.",
         f"- Cobertura: {len(scores)}/{len(days)} dias pontuáveis comparáveis; {checkin_days} dias com check-in.",
+        f"- Meta de passos atingida em {step_met}/{step_days} dias com medida e meta elegíveis; {len(days) - step_days} dias sem comparação.",
         "",
         "## Sono",
         f"- Média observada: {sleep_text}.",
@@ -585,8 +627,8 @@ def get_dashboard_weekly(
         "- As contagens preservam a origem e ainda não deduplicam sessões importadas por fontes diferentes.",
         "",
         "## Evidências diárias",
-        "| Data | Prontidão | Sono elegível |",
-        "|---|---:|---:|",
+        "| Data | Prontidão | Sono elegível | Check-in | Meta de passos |",
+        "|---|---:|---|---|---|",
     ]
     for item in days:
         readiness_value = f"{item['readiness']}/100" if item["readiness"] is not None else "—"
@@ -594,7 +636,15 @@ def get_dashboard_weekly(
             f"{int(item['sleep_minutes']) // 60}h {int(item['sleep_minutes']) % 60:02d}min"
             if item["sleep_eligible"] else "—"
         )
-        markdown_lines.append(f"| {item['date_ref']} | {readiness_value} | {sleep_value} |")
+        if item["readiness"] is not None and not item["readiness_comparable"]:
+            readiness_value += " (fora da comparação)"
+        if not item["sleep_eligible"]:
+            sleep_value = _WEEKLY_SLEEP_STATUS.get(item["sleep_status"], "qualidade não elegível")
+        if item["sleep_device_changed"]:
+            sleep_value += " · troca de dispositivo registrada"
+        adherence = {True: "atingida", False: "abaixo da meta", None: "indisponível"}[item["step_adherence"]]
+        checkin = "registrado" if item["checkin"] else "sem registro"
+        markdown_lines.append(f"| {item['date_ref']} | {readiness_value} | {sleep_value} | {checkin} | {adherence} |")
     if last_readiness:
         markdown_lines.extend(["", "## Orientação informativa", f"{last_readiness['primary_action']}"])
     markdown_lines.extend([
@@ -631,5 +681,6 @@ def get_dashboard_weekly(
             "deduplication": "not_cross_source_deduplicated",
         },
         "checkin_days": checkin_days,
+        "step_adherence": {"eligible_days": step_days, "days_meeting_goal": step_met},
         "report_markdown": "\n".join(markdown_lines),
     }

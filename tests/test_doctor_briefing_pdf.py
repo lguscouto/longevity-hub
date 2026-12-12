@@ -136,10 +136,20 @@ def test_briefing_selects_labs_events_and_questions(client: TestClient, monkeypa
                         'category': 'symptom', 'title': 'Evento escolhido'}).json()
     options = client.get('/api/reports/doctor-briefing/options').json()
     assert any(lab['id'] == selected for lab in options['labs'])
+    matches = client.get('/api/reports/doctor-briefing/options', params={
+        'q': 'apob', 'collected_from': '2026-01-01', 'collected_until': '2026-01-01',
+    })
+    assert matches.headers['cache-control'] == 'no-store'
+    assert [lab['id'] for lab in matches.json()['labs']] == [selected]
+    assert client.get('/api/reports/doctor-briefing/options?collected_from=2026-02-01&collected_until=2026-01-01').status_code == 422
     payload = {'selected_lab_ids': [selected], 'selected_event_ids': [event['id']], 'questions': ['Pergunta sintética?']}
     markdown = client.post('/api/reports/doctor-briefing', json=payload).json()['markdown']
     assert 'ApoB escolhido' in markdown and 'HbA1c omitido' not in markdown
+    assert '01/01/2026 · laudo do paciente' in markdown
+    assert 'doctor-briefing@2' in markdown
     assert 'Evento escolhido' in markdown and 'Pergunta sintética?' in markdown
     pdf = client.post('/api/reports/doctor-briefing/pdf', json=payload)
     assert pdf.status_code == 200 and b'Evento escolhido' in pdf.content and b'ApoB escolhido' in pdf.content
     assert b'HbA1c omitido' not in pdf.content
+    assert b'01/01/2026' in pdf.content and b'laudo do paciente' in pdf.content
+    assert b'doctor-briefing@2' in pdf.content

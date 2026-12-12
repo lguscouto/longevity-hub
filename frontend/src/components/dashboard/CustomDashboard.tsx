@@ -73,7 +73,7 @@ export function CustomDashboard({
       data-testid={`dashboard-${model}`}
       className={`min-w-0 space-y-5 rounded-radius-xl border p-3 sm:p-5 ${rootStyle}`}
     >
-      <div className="flex flex-col gap-3 border-b border-slate-300/70 pb-4 dark:border-slate-700/80 lg:flex-row lg:items-center lg:justify-between">
+      <div id="dashboard-date-controls" tabIndex={-1} role="group" aria-label="Data dos indicadores" className="focus-visible:outline focus-visible:outline-border-focus flex flex-col gap-3 border-b border-slate-300/70 pb-4 dark:border-slate-700/80 lg:flex-row lg:items-center lg:justify-between">
         <DateNavigator
           compact
           rangeAccent={model === 'day' ? 'emerald' : model === 'trends' ? 'cyan' : 'violet'}

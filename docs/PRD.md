@@ -58,6 +58,8 @@ Itens do ciclo de profissionalização e hardening:
 
 Esta implementação acrescenta **Hub 3.0** como modelo selecionável, sem substituir o modelo atual, mudar a versão unificada `2.5.0` ou promover pontuações experimentais a escalas clínicas.
 
+A revisão semanal apresenta até três destaques com evidências por data. O piloto de quatro a seis semanas mede cobertura, uso, compreensão e utilidade antes de uma eventual promoção do layout. [Protocolo e critérios](evolucao-fase-7.md)
+
 - **P0 concluído nesta entrega:** corrige a seleção do histórico da orientação diária para consultar `D−60…D−1`; o construtor do contexto da IA usa a data civil do perfil.
 - **P1 em piloto:** prontidão noturna `health-scoring@2.1.0` com baselines e confiança separados. Sono usa duração, tempo acordado, sono profundo e REM; a duração abaixo de 80% da meta recebe curva experimental não linear e as duas noites anteriores geram ajuste decrescente de débito, sem contar a noite atual duas vezes. VFC e FC usam séries comparáveis. A prontidão geral depende dos três sinais objetivos, com disposição e regularidade exibidas como contexto.
 - **P2 disponível no modelo opcional:** painel de prontidão, comparações compatíveis, fatores, sparklines, detalhe de método/proveniência e quatro pilares sem nota agregada.

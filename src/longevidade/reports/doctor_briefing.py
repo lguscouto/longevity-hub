@@ -11,7 +11,7 @@ from typing import Any, Dict, List
 import numpy as np
 
 from longevidade.db.repository import LongevityRepository
-from longevidade.reports.briefing_context import briefing_context, profile_local_today
+from longevidade.reports.briefing_context import briefing_context, briefing_lab_evidence, profile_local_today
 from longevidade.reports.lab_selection import get_clinical_lab_snapshot
 from longevidade.reports.lab_reference import lab_reference_status
 
@@ -133,7 +133,7 @@ def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None
             if lab_reference_status(lab) == "noncanonical_unit":
                 opt_str = "—"
 
-            lines.append(f"| {lab['metric_name']} | **{val_str}** | {ref_str} | {opt_str} | {status} |")
+            lines.append(f"| {lab['metric_name']} ({briefing_lab_evidence(lab)}) | **{val_str}** | {ref_str} | {opt_str} | {status} |")
 
     excluded_count = clinical_snapshot.excluded_lab_results + clinical_snapshot.excluded_phenoage_records
     if excluded_count:

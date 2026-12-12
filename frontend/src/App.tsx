@@ -1018,6 +1018,11 @@ export default function App({
     showToast('Composição do painel salva neste navegador.')
   }
 
+  const historicalAgeNotice = selectedDate !== todayDate && (
+    <p className="mb-2 text-xs text-content-secondary">
+      Estimativas mais recentes, fora do filtro histórico. PhenoAge · {formatIsoDatePtBr(phenoHistory[0]?.calculated_at)} · KDM · {formatIsoDatePtBr(latestKdmRecord?.calculated_at)}
+    </p>
+  )
   const renderCustomWidget = (id: WidgetId): React.ReactNode => {
     switch (id) {
       case 'guidance':
@@ -1042,11 +1047,14 @@ export default function App({
           cgmSummary={cgmSummaries.find(summary => summary.date_ref === selectedDate) ?? null}
         />
       case 'healthmap':
-        return <HealthHeatmap selectedDate={selectedDate} onSelectDate={setSelectedDate} refreshKey={guidanceRevision} />
+        return <HealthHeatmap selectedDate={selectedDate} todayDate={todayDate} onSelectDate={setSelectedDate} refreshKey={guidanceRevision} />
       case 'insights':
         return <HubInsights selectedDate={selectedDate} refreshKey={guidanceRevision} />
       case 'weekly':
-        return <WeeklySummary selectedDate={selectedDate} refreshKey={guidanceRevision} />
+        return <WeeklySummary selectedDate={selectedDate} refreshKey={guidanceRevision} onSelectDate={day => {
+          setSelectedDate(day)
+          document.getElementById('dashboard-date-controls')?.focus()
+        }} />
       case 'longevity':
         return (
           <section aria-label="Painel de longevidade" className="surface-card space-y-4 rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
@@ -1059,7 +1067,7 @@ export default function App({
               <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">VO₂ máximo · {customActiveMetric?.vo2_max_measured_at ?? 'data não informada'}</p><p className="mt-1 font-semibold tabular-nums">{customActiveMetric?.vo2_max != null ? `${formatDecimal(customActiveMetric.vo2_max)} mL/kg/min` : 'Sem registro nesta data'}</p></div>
               <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Estimativas biológicas</p><p className="mt-1 text-sm text-slate-700 dark:text-slate-300">PhenoAge e KDM têm metodologias e limitações distintas.</p></div>
             </div>
-            {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} />}
+            {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <>{historicalAgeNotice}<PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} /></>}
           </section>
         )
       case 'metrics':
@@ -1125,7 +1133,7 @@ export default function App({
       case 'age':
         return moduleErrors['PhenoAge'] || moduleErrors['KDM']
           ? <div role="status" className="surface-card rounded-radius-xl p-4">Não foi possível carregar as estimativas de idade biológica.</div>
-          : <PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} />
+          : <>{historicalAgeNotice}<PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} /></>
       case 'glucose':
         {
           const selectedCgmSummary = cgmSummaries.find(summary => summary.date_ref === selectedDate)
@@ -1452,11 +1460,11 @@ export default function App({
                   storageKey="longevidade_overview_advanced_collapsed"
                 >
                   <div className="grid gap-6 lg:grid-cols-2">
-                    {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <PhenoAgeWidget
+                    {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <>{historicalAgeNotice}<PhenoAgeWidget
                       latestRecord={phenoHistory[0]}
                       latestKdmRecord={latestKdmRecord}
                       onRecalculate={handleRecalculatePheno}
-                    />}
+                    /></>}
                     {moduleErrors['Glicemia'] ? <div role="status">Não foi possível carregar os dados de glicemia.</div> : <CGMDashboard summaries={cgmSummaries} onRefreshData={fetchDashboardData} />}
                   </div>
 

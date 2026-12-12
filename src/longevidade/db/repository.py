@@ -899,6 +899,11 @@ class LongevityRepository:
         limit: int = 200,
         record_origins: Collection[str] | None = None,
         collected_at: str | None = None,
+        *,
+        collected_from: str | None = None,
+        collected_until: str | None = None,
+        name_query: str | None = None,
+        ids: Collection[int] | None = None,
     ) -> List[Dict[str, Any]]:
         origins = tuple(normalize_lab_record_origin(origin) for origin in record_origins) if record_origins is not None else ()
         if record_origins is not None and not origins:
@@ -912,6 +917,21 @@ class LongevityRepository:
         if collected_at:
             conditions.append("(collected_at = ? OR DATE(collected_at) = DATE(?))")
             params.extend([collected_at, collected_at])
+        if collected_from:
+            conditions.append("DATE(collected_at) >= ?")
+            params.append(collected_from)
+        if collected_until:
+            conditions.append("DATE(collected_at) <= ?")
+            params.append(collected_until)
+        if name_query:
+            conditions.append("(instr(lower(metric_name), lower(?)) > 0 OR instr(lower(metric_key), lower(?)) > 0)")
+            params.extend([name_query, name_query])
+        if ids is not None:
+            if not ids:
+                return []
+            placeholders = ", ".join("?" for _ in ids)
+            conditions.append(f"id IN ({placeholders})")
+            params.extend(ids)
         where_clause = f" WHERE {' AND '.join(conditions)}" if conditions else ""
         sql = f"SELECT * FROM lab_results{where_clause} ORDER BY collected_at DESC, id DESC LIMIT ?;"
         params.append(limit)

@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 import json
 from zoneinfo import ZoneInfo
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.config import get_db_path
@@ -440,3 +441,39 @@ def test_weekly_summary_compares_compatible_weeks_and_exports_auditable_data(
     ]
     assert "deduplic" in body["report_markdown"]
     assert "Orientação sintética para validação." in body["report_markdown"]
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_weekly_review_explains_coverage_and_device_changes(client: TestClient, monkeypatch, complete):
+    from backend.app.routers import dashboard
+
+    repo = LongevityRepository(get_db_path())
+    monday = date(2026, 11, 23)
+    sunday = monday + timedelta(days=6)
+    monkeypatch.setattr(dashboard, "_local_date", lambda _profile: (sunday, "America/Sao_Paulo"))
+    monkeypatch.setattr(dashboard, "resolve_daily_step_goal", lambda *_args: (8000, "synthetic"))
+    for offset in (range(7) if complete else (0, 2)):
+        ref = (monday + timedelta(days=offset)).isoformat()
+        repo.upsert_daily_metric({"date_ref": ref, "sleep_minutes": 450, "steps": 8200 if offset == 0 else 2000})
+        repo.save_daily_metric_quality([{
+            "date_ref": ref, "metric_key": key, "source": "Zepp", "method": "sintetico",
+            "device_id": "sleep-a" if offset == 0 else "sleep-b",
+            "quality_status": "not_verifiable" if not complete and key == "sleep_minutes" and offset == 2 else "verified",
+        } for key in ("steps", "sleep_minutes")])
+    repo.upsert_daily_checkin({"date_ref": monday.isoformat(), "notes": "Registro sintético"})
+
+    response = client.get("/api/dashboard/weekly", params={"week_of": monday.isoformat()})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["coverage"]["days_elapsed"] == 7
+    assert result["checkin_days"] == 1
+    assert result["step_adherence"] == {"days_meeting_goal": 1, "eligible_days": 7 if complete else 2}
+    assert sum(day["sleep_eligible"] for day in result["days"]) == (7 if complete else 1)
+    assert sum(day["sleep_device_changed"] for day in result["days"]) == 1
+    assert result["days"][0]["checkin"] is True
+    assert "troca de dispositivo registrada" in result["report_markdown"]
+    if not complete:
+        assert result["days"][1]["sleep_status"] == "no_observation"
+        assert result["days"][1]["step_adherence"] is None
+        assert result["days"][2]["sleep_status"] == "not_verifiable"
+        assert "qualidade não verificável" in result["report_markdown"]

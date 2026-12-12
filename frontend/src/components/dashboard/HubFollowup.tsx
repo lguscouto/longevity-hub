@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, CalendarDays, Download, Lightbulb, Moon } from 'lucide-react'
 import { requestJson } from '../../lib/api'
-import { Select } from '../ui'
+import { Button, Select } from '../ui'
 
 type SeriesPoint = { date_ref: string; value: number | null; status: string; observed_value: number | null; has_observation?: boolean }
 type SeriesResponse = { label: string; points: SeriesPoint[] }
@@ -26,6 +26,12 @@ const UNSCORED_DAY: Record<string, string> = {
   insufficient_coverage: 'cobertura insuficiente',
   invalid: 'medição inválida',
   target_missing: 'meta indisponível',
+}
+const WEEKLY_SLEEP_STATUS: Record<string, string> = {
+  no_observation: 'sem medição',
+  quality_unknown: 'qualidade indisponível',
+  not_verifiable: 'qualidade não verificável',
+  invalid: 'medição inválida',
 }
 
 function describeEvidence(item: InsightEvidence): string {
@@ -56,37 +62,59 @@ function cellStyle(point: SeriesPoint | undefined): string {
   return 'border-red-600 bg-red-400 dark:border-red-500 dark:bg-red-700'
 }
 
-export function HealthHeatmap({ selectedDate, onSelectDate, refreshKey = 0 }: { selectedDate: string; onSelectDate: (date: string) => void; refreshKey?: number }) {
+export function HealthHeatmap({ selectedDate, todayDate = selectedDate, onSelectDate, refreshKey = 0 }: { selectedDate: string; todayDate?: string; onSelectDate: (date: string) => void; refreshKey?: number }) {
   const [metric, setMetric] = useState<HeatMetric>('readiness')
   const [range, setRange] = useState<HeatRange>('month')
+  const [visibleDate, setVisibleDate] = useState(selectedDate)
+  const [focusDate, setFocusDate] = useState(selectedDate)
   const [data, setData] = useState<SeriesResponse | null>(null)
+  const [loadedQuery, setLoadedQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const date = useMemo(() => {
-    const [year, month, day] = selectedDate.split('-').map(Number)
+    const [year, month, day] = visibleDate.split('-').map(Number)
     return new Date(Date.UTC(year, month - 1, day))
-  }, [selectedDate])
+  }, [visibleDate])
   const start = range === 'month'
     ? dateKey(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)))
     : dateKey(new Date(Date.UTC(date.getUTCFullYear(), 0, 1)))
+
+  const last = range === 'month'
+    ? dateKey(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)))
+    : dateKey(new Date(Date.UTC(date.getUTCFullYear(), 11, 31)))
+  const end = last < todayDate ? last : todayDate
+  const query = new URLSearchParams({ metric, start_date: start, end_date: end }).toString()
+  const periodLabel = new Intl.DateTimeFormat('pt-BR', {
+    ...(range === 'month' ? { month: 'long' } : {}), year: 'numeric', timeZone: 'UTC',
+  }).format(date)
+  const movePeriod = (offset: number) => {
+    const next = range === 'month'
+      ? new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1))
+      : new Date(Date.UTC(date.getUTCFullYear() + offset, 0, 1))
+    const key = dateKey(next)
+    if (key <= todayDate) {
+      setVisibleDate(key)
+      setFocusDate(key)
+    }
+  }
 
   useEffect(() => {
     let current = true
     setLoading(true)
     setError(false)
-    const query = new URLSearchParams({ metric, start_date: start, end_date: selectedDate })
-    requestJson<SeriesResponse>(`/api/dashboard/series?${query.toString()}`)
-      .then(result => { if (current) setData(result) })
+    requestJson<SeriesResponse>(`/api/dashboard/series?${query}`)
+      .then(result => { if (current) { setData(result); setLoadedQuery(query) } })
       .catch(() => { if (current) { setData(null); setError(true) } })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
-  }, [metric, start, selectedDate, refreshKey])
+  }, [query, refreshKey])
 
-  const points = data?.points ?? []
+  const points = (loadedQuery === query ? data?.points : null) ?? []
   const byDate = new Map(points.map(point => [point.date_ref, point]))
   const dates: string[] = []
   const startDate = new Date(`${start}T00:00:00Z`)
-  for (const cursor = new Date(startDate); cursor <= date; cursor.setUTCDate(cursor.getUTCDate() + 1)) dates.push(dateKey(cursor))
+  for (const cursor = new Date(startDate); dateKey(cursor) <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) dates.push(dateKey(cursor))
+  const activeFocus = dates.includes(focusDate) ? focusDate : dates.includes(selectedDate) ? selectedDate : dates[0]
 
   const monthlyOffset = (new Date(`${start}T00:00:00Z`).getUTCDay() + 6) % 7
   const monthlyCells: Array<string | null> = [...Array(monthlyOffset).fill(null), ...dates]
@@ -96,15 +124,32 @@ export function HealthHeatmap({ selectedDate, onSelectDate, refreshKey = 0 }: { 
   for (let index = 0; index < annualPadded.length; index += 7) weeks.push(annualPadded.slice(index, index + 7))
 
   const describe = (dateRef: string, point?: SeriesPoint) => {
+    if (loadedQuery !== query && loading) return `${formatDate(dateRef)} · carregando medição`
     if (!point || (!point.has_observation && point.value == null)) return `${formatDate(dateRef)} · sem dados`
     if (point.value == null) return `${formatDate(dateRef)} · ${UNSCORED_DAY[point.status] ?? 'dado sem nota'}`
     return `${formatDate(dateRef)} · ${Math.round(point.value)}/100`
   }
   const renderCell = (day: string | null, index: number) => {
-    if (!day) return <span key={`blank-${index}`} aria-hidden="true" className="h-5 w-5" />
+    if (!day) return <span key={`blank-${index}`} aria-hidden="true" className="h-11 w-11" />
     const point = byDate.get(day)
     const label = describe(day, point)
-    return <button key={day} type="button" onClick={() => onSelectDate(day)} aria-label={label} aria-pressed={day === selectedDate} title={label} className={`h-5 w-5 rounded-radius-sm border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${cellStyle(point)} ${day === selectedDate ? 'ring-2 ring-slate-950 ring-offset-1 dark:ring-white dark:ring-offset-slate-950' : ''}`} />
+    return <button key={day} type="button" onClick={() => { setFocusDate(day); onSelectDate(day) }}
+      onFocus={() => setFocusDate(day)} tabIndex={day === activeFocus ? 0 : -1}
+      onKeyDown={event => {
+        const offsets: Record<string, number> = range === 'month'
+          ? { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
+          : { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }
+        const offset = offsets[event.key]
+        if (offset == null) return
+        event.preventDefault()
+        const next = dates[dates.indexOf(day) + offset]
+        if (next) event.currentTarget.closest('[data-calendar-days]')?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)?.focus()
+      }}
+      data-date={day} aria-label={label} aria-pressed={day === selectedDate} title={label}
+      className={`h-11 w-11 shrink-0 rounded-radius-sm border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 ${cellStyle(point)} ${day === selectedDate ? 'ring-2 ring-inset ring-slate-950 dark:ring-white' : ''}`}>
+        <span aria-hidden="true" className="rounded-radius-sm bg-surface-panel px-1 text-xs font-semibold text-content-primary">{day.slice(-2)}</span>
+      </button>
+
   }
 
   return (
@@ -122,12 +167,19 @@ export function HealthHeatmap({ selectedDate, onSelectDate, refreshKey = 0 }: { 
           </div>
         </div>
       </div>
-      {loading ? <p role="status" className="mt-4 text-sm text-slate-500">Carregando calendário…</p> : error ? <p role="alert" className="mt-4 text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar a série deste calendário.</p> : (
-        <div className="mt-4 overflow-x-auto pb-1">
-          {range === 'month' ? <div className="grid w-fit grid-cols-7 gap-1.5" aria-label="Dias do período selecionado">
-            {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((weekday, index) => <span key={`${weekday}-${index}`} aria-hidden="true" className="mb-1 flex h-5 w-5 items-center justify-center text-xs text-slate-500">{weekday}</span>)}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button variant="secondary" size="sm" className="min-h-11" onClick={() => movePeriod(-1)}>Anterior</Button>
+        <span aria-live="polite" className="text-sm font-semibold text-content-primary">{periodLabel}</span>
+        <Button variant="secondary" size="sm" className="min-h-11" disabled={last >= todayDate} onClick={() => movePeriod(1)}>Próximo</Button>
+      </div>
+      {loading && <p role="status" className="mt-2 text-sm text-content-secondary">Carregando medições do calendário…</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar a série deste calendário.</p>}
+      {(data || !loading) && !error && (
+        <div data-calendar-days role="group" aria-label="Dias do período selecionado. Use as setas para navegar e Enter para abrir o dia." aria-busy={loading} className="mt-4 overflow-x-auto p-1">
+          {range === 'month' ? <div className="grid w-fit grid-cols-7 gap-0.5">
+            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(weekday => <span key={weekday} aria-hidden="true" className="flex justify-center text-xs text-content-secondary">{weekday}</span>)}
             {monthlyCells.map(renderCell)}
-          </div> : <div className="flex w-fit gap-1" aria-label="Dias do ano selecionado">{weeks.map((week, index) => <div key={index} className="flex flex-col gap-1">{Array.from({ length: 7 }, (_, day) => renderCell(week[day] ?? null, index * 7 + day))}</div>)}</div>}
+          </div> : <div className="flex w-fit gap-0.5">{weeks.map((week, index) => <div key={index} className="flex w-11 flex-col gap-0.5">{Array.from({ length: 7 }, (_, day) => renderCell(week[day] ?? null, index * 7 + day))}</div>)}</div>}
         </div>
       )}
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-400" aria-label="Legenda do calendário">
@@ -176,7 +228,18 @@ export function HubInsights({ selectedDate, refreshKey = 0 }: { selectedDate: st
   )
 }
 
-type WeeklyDay = { date_ref: string; readiness: number | null; sleep_minutes: number | null; sleep_eligible: boolean; workout_count: number | null }
+type WeeklyDay = {
+  date_ref: string
+  readiness: number | null
+  readiness_comparable?: boolean
+  sleep_minutes: number | null
+  sleep_eligible: boolean
+  sleep_status?: string
+  sleep_device_changed?: boolean
+  workout_count: number | null
+  checkin?: boolean
+  step_adherence?: boolean | null
+}
 type WeeklyResponse = {
   week_start: string
   week_end: string
@@ -187,11 +250,12 @@ type WeeklyResponse = {
   days: WeeklyDay[]
   training: { session_count: number; record_count: number; sources: string[]; source_counts: Array<{ source: string; records: number }>; deduplication: string }
   checkin_days: number
+  step_adherence?: { eligible_days: number; days_meeting_goal: number }
   report_markdown: string
 }
 
-export function WeeklySummary({ selectedDate, refreshKey = 0 }: { selectedDate: string; refreshKey?: number }) {
-  const [payload, setPayload] = useState<WeeklyResponse | null>(null)
+export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0 }: { selectedDate: string; onSelectDate?: (day: string) => void; refreshKey?: number }) {
+  const [loaded, setPayload] = useState<WeeklyResponse | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
     let current = true
@@ -201,6 +265,7 @@ export function WeeklySummary({ selectedDate, refreshKey = 0 }: { selectedDate: 
       .catch(() => { if (current) { setPayload(null); setError(true) } })
     return () => { current = false }
   }, [selectedDate, refreshKey])
+  const payload = loaded && selectedDate >= loaded.week_start && selectedDate <= loaded.week_end ? loaded : null
   const sleepValues = payload?.days
     .filter(day => day.sleep_eligible)
     .map(day => day.sleep_minutes)
@@ -219,12 +284,31 @@ export function WeeklySummary({ selectedDate, refreshKey = 0 }: { selectedDate: 
       </div>
       {error ? <p role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar o resumo semanal.</p> : payload ? <>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{formatDate(payload.week_start)} a {formatDate(payload.week_end)} · {payload.in_progress ? 'semana em andamento' : 'semana fechada'}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Prontidão média comparável</p><p className="mt-1 font-semibold tabular-nums">{payload.average_readiness == null ? 'Sem dados comparáveis' : `${payload.average_readiness}/100`}</p><p className="text-xs text-slate-500">{payload.coverage.days_with_readiness} comparáveis · {payload.coverage.scored_days} notas · {payload.coverage.days_elapsed} dias</p><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{previousWeekText}</p></div>
-          <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Sono médio observado</p><p className="mt-1 font-semibold tabular-nums">{sleepAverage == null ? 'Sem registro' : `${Math.floor(sleepAverage / 60)}h ${String(sleepAverage % 60).padStart(2, '0')}min`}</p><p className="text-xs text-slate-500">{sleepValues.length} noites</p></div>
-          <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Treinos registrados</p><p className="mt-1 font-semibold tabular-nums">{payload.training.record_count} registros</p><p className="text-xs text-slate-500">{payload.training.source_counts.map(item => `${item.source}: ${item.records}`).join(' · ') || 'sem registros'}</p>{payload.training.sources.length > 1 && <p className="mt-1 text-xs text-slate-500">Contagens por origem; sem deduplicação cruzada.</p>}</div>
-          <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Dias com dados</p><p className="mt-1 font-semibold tabular-nums">{payload.days.filter(day => day.sleep_minutes != null || day.readiness != null || day.workout_count != null).length}</p><p className="text-xs text-slate-500">até a data selecionada</p></div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Prontidão média comparável</p><p className="mt-1 font-semibold tabular-nums">{payload.average_readiness == null ? 'Sem dados comparáveis' : `${payload.average_readiness}/100`}</p><p className="text-xs text-content-secondary">{payload.coverage.days_with_readiness}/{payload.coverage.days_elapsed} dias compatíveis · {payload.coverage.scored_days} dias com nota</p><p className="mt-1 text-xs text-content-secondary">{previousWeekText}</p>{payload.previous_week.comparable && <p className="text-xs text-content-secondary">{payload.previous_week.comparable_days}/7 dias compatíveis na semana anterior</p>}</div>
+          <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Sono médio observado</p><p className="mt-1 font-semibold tabular-nums">{sleepAverage == null ? 'Sem registro elegível' : `${Math.floor(sleepAverage / 60)}h ${String(sleepAverage % 60).padStart(2, '0')}min`}</p><p className="text-xs text-content-secondary">{sleepValues.length}/{payload.coverage.days_elapsed} noites elegíveis</p></div>
+          <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Adesão registrada</p><p className="mt-1 font-semibold tabular-nums">{payload.checkin_days}/{payload.coverage.days_elapsed} dias com check-in</p><p className="text-xs text-content-secondary">{payload.step_adherence?.eligible_days ? `Meta de passos atingida em ${payload.step_adherence.days_meeting_goal}/${payload.step_adherence.eligible_days} dias com medida e meta` : 'Sem dias comparáveis para a meta de passos'}</p></div>
         </div>
+        <p className="mt-3 text-xs text-content-secondary">Treinos · {payload.training.source_counts.map(item => `${item.source}: ${item.records}`).join(' · ') || 'sem registros'}{payload.training.sources.length > 1 && ' · sem deduplicação cruzada'}</p>
+        <details className="mt-3 rounded-radius-md border border-border-subtle px-3">
+          <summary className="cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-border-focus">Evidências por dia</summary>
+          <ul className="divide-y divide-border-subtle">
+            {payload.days.map(day => {
+              const sleep = day.sleep_eligible && day.sleep_minutes != null
+                ? `${Math.floor(day.sleep_minutes / 60)}h ${String(day.sleep_minutes % 60).padStart(2, '0')}min`
+                : WEEKLY_SLEEP_STATUS[day.sleep_status ?? ''] ?? 'qualidade não elegível'
+              return <li key={day.date_ref} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                <div>
+                  <p className="font-semibold">{formatDate(day.date_ref)}</p>
+                  <p className="text-content-secondary">Prontidão · {day.readiness ?? 'sem nota'}{day.readiness_comparable === false && day.readiness != null ? ' (fora da comparação)' : ''}</p>
+                  <p className="text-content-secondary">Sono · {sleep}{day.sleep_device_changed && ' · troca de dispositivo registrada'}</p>
+                  <p className="text-content-secondary">Check-in · {day.checkin ? 'registrado' : 'sem registro'} · Meta de passos · {day.step_adherence == null ? 'indisponível' : day.step_adherence ? 'atingida' : 'abaixo da meta'}</p>
+                </div>
+                {onSelectDate && <Button variant="ghost" size="sm" aria-label={`Abrir indicadores de ${formatDate(day.date_ref)}`} onClick={() => onSelectDate(day.date_ref)}>Abrir dia</Button>}
+              </li>
+            })}
+          </ul>
+        </details>
       </> : <p role="status" className="mt-3 text-sm text-slate-500">Carregando resumo…</p>}
     </section>
   )

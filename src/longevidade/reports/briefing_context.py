@@ -27,6 +27,11 @@ PHENOAGE_INPUTS = (
 )
 ORIGINS = {"patient_lab": "laudo do paciente", "imported": "importado"}
 DEFAULT_TIMEZONE = "America/Sao_Paulo"
+BRIEFING_METHOD = "doctor-briefing@2"
+
+
+def briefing_lab_evidence(lab: dict) -> str:
+    return f"{_date_label(lab.get('collected_at'))} · {ORIGINS.get(lab.get('record_origin'), 'origem não detalhada')}"
 
 
 def _profile_zone(timezone_name: str | None) -> ZoneInfo:
@@ -85,11 +90,13 @@ def _age_models(repo, phenoage) -> list[str]:
     lines = []
     if phenoage:
         lines.append(f"PhenoAge de {_date_label(phenoage['calculated_at'])}: {phenoage['pheno_age']} anos.")
+        lines.append(f"Versão do cálculo PhenoAge · {_text(phenoage.get('algorithm_version')) or 'não registrada'}.")
         inputs = [f"{label}: {phenoage[key]:g} {unit}" for key, label, unit in PHENOAGE_INPUTS if _numeric(phenoage.get(key))]
         lines.append(f"Insumos registrados no PhenoAge: {', '.join(inputs) or 'indisponíveis'}.")
     kdm = repo.get_latest_kdm_record()
     if kdm and _numeric(kdm.get("kdm_age")):
         lines.append(f"KDM de {_date_label(kdm['calculated_at'])}: {kdm['kdm_age']:g} anos.")
+        lines.append(f"Versão do cálculo KDM · {_text(kdm.get('algorithm_version')) or 'não registrada'}.")
         lines.append(f"Insumos registrados no KDM: {', '.join(_kdm_inputs(kdm.get('biomarkers_used'))) or 'indisponíveis'}.")
     return lines or ["Sem estimativas registradas."]
 
@@ -178,6 +185,7 @@ def briefing_context(
     sources = sorted({_text(row.get("source")) for row in rows} - {""})
     lab_origins = sorted({ORIGINS.get(lab.get("record_origin"), "origem não detalhada") for lab in labs.latest_labs.values()})
     sections = [("Cobertura e origem dos dados", [
+        f"Método do resumo · {BRIEFING_METHOD}. Metas históricas aparecem com o valor armazenado quando disponível.",
         f"{len(rows)}/90 dias com registro diário ({_date_label(start)} a {_date_label(end)}).",
         f"Fontes registradas nas linhas diárias: {', '.join(sources) or 'indisponíveis'}. Uma linha pode reunir medições de fontes diferentes.",
         f"{len(labs.latest_labs)} marcadores laboratoriais elegíveis. Origem: {', '.join(lab_origins) or 'indisponível'}.",

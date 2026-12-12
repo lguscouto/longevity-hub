@@ -1,7 +1,8 @@
 from typing import Annotated
 from tempfile import TemporaryFile
+from datetime import date
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
@@ -43,15 +44,31 @@ class DoctorBriefingRequest(BaseModel):
 
 
 @router.get('/doctor-briefing/options')
-def doctor_briefing_options(response: Response):
+def doctor_briefing_options(
+    response: Response,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    collected_from: date | None = None,
+    collected_until: date | None = None,
+):
     from longevidade.lab_provenance import CLINICALLY_ELIGIBLE_LAB_ORIGINS
     response.headers['Cache-Control'] = 'no-store'
+    if collected_from and collected_until and collected_from > collected_until:
+        raise HTTPException(422, "A data inicial deve ser anterior ou igual à data final.")
     try:
         repo = LongevityRepository(get_db_path())
-        labs = repo.get_lab_results(limit=500, record_origins=CLINICALLY_ELIGIBLE_LAB_ORIGINS)
+        labs = repo.get_lab_results(
+            limit=501, record_origins=CLINICALLY_ELIGIBLE_LAB_ORIGINS,
+            collected_from=collected_from.isoformat() if collected_from else None,
+            collected_until=collected_until.isoformat() if collected_until else None,
+            name_query=q.strip() if q else None,
+        )
         with repo._get_connection() as conn:
             events = [dict(row) for row in conn.execute('SELECT id, date_ref, title, source FROM health_events ORDER BY date_ref DESC, id LIMIT 500')]
-        return {'labs': [{'id': row['id'], 'metric_name': row['metric_name'], 'collected_at': row['collected_at'], 'record_origin': row['record_origin']} for row in labs], 'events': events}
+        return {
+            'labs': [{'id': row['id'], 'metric_name': row['metric_name'], 'collected_at': row['collected_at'],
+                      'record_origin': row['record_origin']} for row in labs[:500]],
+            'labs_truncated': len(labs) > 500, 'events': events,
+        }
     except FileNotFoundError:
         return {'labs': [], 'events': []}
 

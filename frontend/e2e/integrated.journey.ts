@@ -60,7 +60,14 @@ test('baixar PDF do resumo com seleção explícita', async ({ page }) => {
   await page.getByRole('button', { name: 'Resumo para consulta' }).click();
   const dialog = page.getByRole('dialog', { name: 'Resumo para consulta médica' });
   await dialog.getByLabel('Selecionar exames e eventos para o resumo').check();
-  await dialog.getByLabel(/2025-01-01 — ApoB/).check();
+  await dialog.getByLabel('Buscar exame').fill('ApoB');
+  await dialog.getByLabel('Coletas a partir de').fill('2025-01-01');
+  await dialog.getByLabel('Coletas até', { exact: true }).fill('2025-01-01');
+  await dialog.getByRole('button', { name: 'Filtrar exames' }).click();
+  await expect(dialog.getByLabel(/2025-01-01 — ApoB/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Selecionar exames exibidos' }).click();
+  await dialog.getByRole('button', { name: 'Atualizar prévia selecionada' }).click();
+  await expect(dialog.getByText(/doctor-briefing@2/)).toBeVisible();
   const requested = page.waitForRequest('**/api/reports/doctor-briefing/pdf');
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Baixar PDF' }).click();
