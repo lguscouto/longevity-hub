@@ -23,6 +23,8 @@ def main() -> None:
         runtime = Path(directory)
         db = runtime / "data" / "longevity.sqlite3"
         env = {"LONGEVIDADE_ENV_FILE": "0", "LONGEVIDADE_DB_PATH": str(db),
+               # O processo de prévia de PDF precisa do pacote local mesmo sem instalação editável.
+               "PYTHONPATH": str(build.parent / "src"),
                "HERMES_HOME": directory, "LONGEVIDADE_OWNER_USERNAME": "owner",
                "TEMP": directory, "TMP": directory, "TMPDIR": directory,
                "PYTEST_CURRENT_TEST": "synthetic-browser"}

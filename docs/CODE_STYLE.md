@@ -68,6 +68,8 @@
 
 ## 6. Checklist Antes de Concluir uma Tarefa
 
+Na validação de instalação limpa, execute as [jornadas integradas](../frontend/e2e/integrated.journey.ts) com o ambiente dos locks, sem depender de instalação editável prévia. O [servidor sintético](../scripts/serve_synthetic_e2e.py) limpa o ambiente e define o `PYTHONPATH` do processo de leitura de PDF com o diretório `src` dessa mesma cópia. Confira também os [cinco filtros de biomarcadores](../frontend/e2e/biomarkers-navigation.spec.ts) em ambos os temas e larguras. [Resultados da Fase 8](evolucao-fase-8.md)
+
 - [ ] `ruff check src backend tests` e `pytest` passando sem tocar `data/longevity.sqlite3` nem `keyring` real.
 - [ ] `npm run lint`, `npm run typecheck`, `npm run test:run`, `npm run audit:design-system` (sem `FAIL`) e `npm run build` passando quando houver alterações no frontend.
 - [ ] Sem arquivos alterados fora do escopo, sem `console.log` de depuração e com documentação canônica atualizada se houve mudança de contrato.

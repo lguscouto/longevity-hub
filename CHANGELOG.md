@@ -2,6 +2,15 @@
 
 Todas as alterações notáveis deste projeto serão documentadas neste arquivo.
 
+## Em desenvolvimento — ciclo de 12/12/2026
+
+- IA com prévia, confirmação do conteúdo e controles de privacidade. Registro manual no dia civil do perfil, com pressão em par e preservação das demais medições.
+- Sincronização com estado persistido por fonte e restauração verificada. Novas medições preservam a origem por campo. O histórico foi avaliado em simulação.
+- Experimentos N-of-1 mostram cobertura, lacunas e limites da comparação. A revisão semanal permite conferir cada destaque no dia de origem. O resumo para consulta respeita a seleção de exames.
+- CI Windows com instalação pelos locks, exportação ZIP com menor uso de memória e verificação dos contadores de biomarcadores. Corrigida a localização do pacote Python pelo leitor de PDF no servidor de testes isolado.
+
+O Hub 3.0 permanece opcional. [Evidências, implantação e reversão](docs/evolucao-fase-8.md). Versão de referência `2.5.0`, SQLite 29, sem nova publicação.
+
 ## [2.5.0] - 2026-11-28
 
 ### Adicionado

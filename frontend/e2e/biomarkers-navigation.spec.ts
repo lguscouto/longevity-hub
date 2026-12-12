@@ -1,5 +1,49 @@
 import { test, expect } from '@playwright/test'
 
+for (const theme of ['dark', 'light']) for (const width of [375, 1280]) {
+  test(`contadores correspondem aos cartões visíveis em ${width}px no tema ${theme}`, async ({ page }) => {
+    const metric = (category: string, id: string, value: number | null) => ({
+      category, metric_id: id, display_name: `Indicador ${id}`, value,
+      status: value === null ? 'missing_inputs' : 'calculated',
+      missing_inputs: [], algorithm_version: 'synthetic',
+    })
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript(value => localStorage.setItem('longevity-hub-theme', value), theme)
+    await page.route('**/api/**', route => {
+      const path = new URL(route.request().url()).pathname
+      if (path === '/api/owner/session') return route.fulfill({ json: { authenticated: true } })
+      if (path === '/api/profile') return route.fulfill({ json: { onboarding_completed: true } })
+      if (path !== '/api/biomarkers/derived') return route.fulfill({ json: [] })
+      return route.fulfill({ json: {
+        collected_at: '2026-03-10', available_dates: ['2026-03-10'], cohort: 'nhanes',
+        context: { chronological_age: 45, biological_sex: 'male' },
+        metrics_by_category: {
+          biological_age: [metric('biological_age', 'phenoage', 41)],
+          metabolic_insulin: [metric('metabolic_insulin', 'homa_ir', 1.45), metric('metabolic_insulin', 'mcauley_index', null)],
+          direct_biomarkers: [metric('direct_biomarkers', 'hs_crp', 1.34)],
+          body_composition: [metric('body_composition', 'bmi', 33)],
+          extra: [metric('extra', 'unavailable', null)],
+        },
+        direct_biomarkers_series: { hs_crp: [{ collected_at: '2026-03-10', value: 1.34, unit: 'mg/L' }] },
+      } })
+    })
+    await page.goto('/#biomarkers')
+    const groups = {
+      'Faixa Ótima': ['phenoage'], 'Faixa Normal': ['homa_ir'],
+      'Atenção': ['hs_crp'], 'Alerta': ['bmi'], 'Pendentes': ['mcauley_index', 'unavailable'],
+    }
+    for (const [label, ids] of Object.entries(groups)) {
+      const filter = page.getByRole('button', { name: new RegExp(`^${label} [0-9]+`) })
+      await expect(filter).toBeVisible()
+      const count = Number((await filter.innerText()).match(/\d+/)?.[0])
+      expect(count).toBe(ids.length)
+      await filter.click()
+      await expect(page.getByText(/^Indicador /).filter({ visible: true })).toHaveCount(count)
+      for (const id of ids) await expect(page.getByText(`Indicador ${id}`, { exact: true })).toBeVisible()
+    }
+  })
+}
+
 for (const theme of ['dark', 'light']) for (const width of [320, 1440]) {
   test(`exames e biomarcadores separados em ${width}px no tema ${theme}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 320 ? 700 : 900 })

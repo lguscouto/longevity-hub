@@ -73,7 +73,7 @@ longevidade/
 └── frontend/                        # Web App React + Vite + TypeScript + Tailwind CSS + Recharts
 ```
 
-O andamento de implementação e as referências para regressão visual estão em [Plano por fases](docs/plano-implementacao-fases.md) e [Baselines visuais](docs/screenshots/README.md).
+Consulte o [fechamento do ciclo de dezembro, implantação e reversão](docs/evolucao-fase-8.md), o [piloto opcional do Hub 3.0](docs/evolucao-fase-7.md), o [plano histórico de novembro](docs/plano-implementacao-fases.md) e as [referências de regressão visual](docs/screenshots/README.md).
 
 ---
 
