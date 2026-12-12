@@ -22,9 +22,13 @@ def test_google_health_sync_unauthenticated(client: TestClient, tmp_path: Path):
         resp = client.post("/api/google-health/sync", json={"days": 7})
         assert resp.status_code == 200
         data = resp.json()
-        assert data["status"] == "ok"
+        assert data["status"] == "disconnected"
+        assert data["outcome"] == "not_configured"
         assert data["records_inserted"] == 0
-        assert "Google Health API" in data["summary"]
+        assert "Conecte o Google Health" in data["summary"]
+        detail = client.get("/api/sync/status?details=true").json()["sources"]["google_health"]
+        assert detail["status"] == "not_configured"
+        assert detail["recovery"] == "configure"
 
 
 def test_google_health_sync_dry_run(client: TestClient, tmp_path: Path):

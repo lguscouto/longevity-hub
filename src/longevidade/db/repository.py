@@ -1300,14 +1300,19 @@ class LongevityRepository:
             return res
 
     # --- PIPELINE RUN ---
-    def log_pipeline_run(self, source: str, records_inserted: int, status: str, logs: str = "") -> None:
+    def log_pipeline_run(
+        self, source: str, records_inserted: int, status: str, logs: str = "", *, busy_timeout_ms: int | None = None,
+    ) -> None:
         sql = "INSERT INTO pipeline_run (source, records_inserted, status, logs) VALUES (?, ?, ?, ?);"
         with self._get_connection() as conn:
+            if busy_timeout_ms is not None:
+                conn.execute(f"PRAGMA busy_timeout = {int(busy_timeout_ms)}")
             conn.execute(sql, (source, records_inserted, status, logs))
             conn.commit()
 
     def get_pipeline_runs(self, limit: int = 20) -> List[Dict[str, Any]]:
-        sql = "SELECT id, source, run_at, records_inserted, status, logs FROM pipeline_run ORDER BY run_at DESC, id DESC LIMIT ?;"
+        sql = """SELECT id, source, run_at, records_inserted, status, logs FROM pipeline_run
+                 WHERE source NOT LIKE 'SyncState:%' ORDER BY run_at DESC, id DESC LIMIT ?;"""
         with self._get_connection() as conn:
             rows = conn.execute(sql, (limit,)).fetchall()
             results: List[Dict[str, Any]] = []
@@ -1317,6 +1322,44 @@ class LongevityRepository:
                 entry["log_summary"] = self._sanitize_log_summary(raw_logs)
                 results.append(entry)
             return results
+
+    def get_latest_pipeline_event(
+        self, sources: tuple[str, ...], statuses: tuple[str, ...] = (), *, older_than_source: str | None = None,
+    ) -> Dict[str, Any] | None:
+        source_slots = ", ".join("?" for _ in sources)
+        sql = f"SELECT id, source, run_at, status, records_inserted, logs FROM pipeline_run WHERE source IN ({source_slots})"
+        params: tuple[Any, ...] = (*sources, *statuses)
+        if statuses:
+            status_slots = ", ".join("?" for _ in statuses)
+            sql += f" AND status IN ({status_slots})"
+        if older_than_source:
+            sql += " AND id < COALESCE((SELECT MIN(id) FROM pipeline_run WHERE source = ?), 9223372036854775807)"
+            params += (older_than_source,)
+        with self._get_connection() as conn:
+            row = conn.execute(sql + " ORDER BY id DESC LIMIT 1", params).fetchone()
+            return dict(row) if row else None
+
+    def get_latest_sync_data(self) -> Dict[str, str | None]:
+        with self._get_connection() as conn:
+            # Use the stored observations and their source, never the run timestamp.
+            return {
+                "zepp": conn.execute("""
+                    SELECT MAX(date_ref) FROM (
+                        SELECT date_ref FROM daily_metric_quality WHERE source = 'Zepp'
+                        UNION ALL SELECT workout_date FROM workouts WHERE source = 'Zepp'
+                        UNION ALL SELECT date_ref FROM daily_metrics
+                                  WHERE source = 'Zepp'
+                    )
+                    """).fetchone()[0],
+                "google_health": conn.execute("""
+                    SELECT MAX(date_ref) FROM (
+                        SELECT date_ref FROM daily_metric_quality WHERE source LIKE 'Google%'
+                        UNION ALL SELECT date_ref FROM daily_metrics WHERE source LIKE 'Google%'
+                        UNION ALL SELECT SUBSTR(MAX(start_time), 1, 10) FROM health_data_points WHERE provider = 'google_health'
+                    )
+                    """).fetchone()[0],
+                "hevy": conn.execute("SELECT MAX(workout_date) FROM workouts WHERE source = 'Hevy'").fetchone()[0],
+            }
 
     @staticmethod
     def _sanitize_log_summary(raw_logs: str) -> str:

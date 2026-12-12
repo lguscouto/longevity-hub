@@ -9,10 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import subprocess
 import sys
-import uuid
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -22,33 +19,10 @@ for import_root in (ROOT, ROOT / "src"):
         sys.path.insert(0, str(import_root))
 
 from backend.app.config import get_db_path
+from longevidade.backup import create_verified_backup
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.zepp_importer import _has_importable_daily_value, import_zepp_data
 from longevidade.sync_lock import file_sync_lock
-
-
-def _backup_and_verify(db_path: Path) -> None:
-    env = dict(os.environ)
-    env["PYTHONPATH"] = ""
-    archive = ROOT / "data" / "backups" / f"longevity_backup_zepp-replay-{uuid.uuid4().hex}.zip"
-    created = subprocess.run(
-        [sys.executable, "-m", "src.longevidade.backup", "create", "--db", str(db_path), "--output", str(archive),
-         "--notes", "Reprocessamento offline de snapshots Zepp"],
-        cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, check=False,
-    )
-    if created.returncode != 0:
-        raise RuntimeError("O backup consistente falhou; nenhum snapshot foi reprocessado.")
-    if not archive.is_file():
-        raise RuntimeError("O arquivo de backup não foi localizado; nenhum snapshot foi reprocessado.")
-    verified = subprocess.run(
-        [sys.executable, "-m", "src.longevidade.backup", "verify", str(archive)],
-        cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, check=False,
-    )
-    # `backup verify` exits 0 and reports `valid` (not `success`) after its
-    # SHA-256 and SQLite integrity checks. Its human-readable prefix is also
-    # locale/console-encoding dependent, so use the process result as contract.
-    if verified.returncode != 0:
-        raise RuntimeError("A verificação do backup falhou; nenhum snapshot foi reprocessado.")
 
 
 def _preview(data_dir: Path, db_path: Path, start: date, end: date) -> dict:
@@ -128,7 +102,7 @@ def main() -> int:
         parser.error(f"Banco de dados não encontrado: {db_path}")
 
     with file_sync_lock(lock_path=db_path.parent / "sync.lock", timeout_seconds=5.0):
-        _backup_and_verify(db_path)
+        create_verified_backup(db_path, "Reprocessamento offline de snapshots Zepp")
         from longevidade.db.schema import initialize_db
         initialize_db(db_path)
         result = import_zepp_data(data_dir, LongevityRepository(db_path), collect=False,

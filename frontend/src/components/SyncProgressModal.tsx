@@ -27,6 +27,7 @@ export interface SyncSourceDetail {
 
 export interface SyncResult {
   status: 'ok' | 'error' | 'warning' | 'partial' | 'expired' | 'disconnected' | 'stale'
+  outcome?: 'success' | 'partial' | 'error' | 'no_new_data' | 'not_configured'
   message?: string
   zepp_records_imported?: number
   google_health_records_imported?: number

@@ -338,6 +338,37 @@ test.describe('Data civil do registro', () => {
   });
 });
 
+for (const width of [375, 1280]) {
+  for (const theme of ['light', 'dark']) {
+    test(`Status persistido por fonte — ${width}px, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.addInitScript(value => localStorage.setItem('longevity-hub-theme', value), theme);
+      await mockApi(page);
+      await page.route('**/api/sync/status?details=true', route => route.fulfill({
+        json: {
+          last_attempt_status: 'lock_busy',
+          sources: {
+            zepp: { status: 'no_new_data', last_attempt: '2026-12-11 20:00:00', last_success: '2026-12-11 20:00:01', latest_data: '2026-12-10' },
+            google_health: { status: 'not_configured', recovery: 'configure' },
+            hevy: { status: 'error', last_attempt: '2026-12-11 20:00:10', last_success: '2026-12-10 16:00:00', latest_data: '2026-12-09', recovery: 'retry' },
+          },
+        },
+      }));
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Perfil' }).click();
+      await page.getByRole('navigation', { name: 'Sub-navegação de Perfil' }).getByRole('button', { name: 'Integrações' }).click();
+      const panel = page.getByRole('region', { name: 'Integrações e dispositivos' });
+      await expect(panel.getByText('Sem dados novos', { exact: true })).toBeVisible();
+      await expect(panel.getByText('Configuração ausente')).toBeVisible();
+      await expect(panel.getByText('Falhou', { exact: true })).toBeVisible();
+      await expect(panel.getByText('Confira a conexão e tente sincronizar novamente.')).toBeVisible();
+      await expect(panel.getByText('09/12/2026', { exact: true })).toBeVisible();
+      await expect(panel.getByRole('status')).toContainText('Outra sincronização ocupava o sistema');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+}
+
 const VIEWPORTS = [
   { name: 'iPhone SE', width: 375, height: 667 },
   { name: 'iPhone 14', width: 390, height: 844 },

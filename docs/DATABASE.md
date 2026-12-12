@@ -34,7 +34,7 @@
 | `zepp_sync_state` | `stream` (PK) | Estado incremental por fluxo Zepp (`window_start`, `window_end`, `cursor`, `status`, contadores `received`/`accepted`/`rejected`/`duplicate`, `error_code`, `last_success_at`). |
 | `zepp_reconciliation_log` | `id` (PK) | Auditoria antes/depois e reversão condicional (`reverted_at`) de reconciliações históricas de HRV. |
 | `google_health_sync_state` | `data_type` (PK) | Cursor/estado incremental, contadores e política de retry (`last_successful_sync`, `last_error`, `next_retry`) da Google Health API v4. |
-| `pipeline_run` | `id` (PK) | Histórico sanitizado das execuções de sincronização (`run_at`, `source`, `records_inserted`, `status`, `logs`). |
+| `pipeline_run` | `id` (PK) | Histórico sanitizado das execuções de sincronização (`run_at`, `source`, `records_inserted`, `status`, `logs`). Entradas internas `SyncState:` persistem início, resultado e contenção, em ordem de gravação, e alimentam o estado por fonte. |
 | `daily_checkins` | `date_ref` (PK) | Check-in subjetivo diário (energia, disposição para hoje `readiness_self_score`, qualidade percebida do sono `perceived_sleep_quality`, humor, estresse, dor, sintomas, doença, álcool, cafeína, horário de dormir, `tags_json`, `notes`). As duas notas novas aceitam nulo ou inteiros de 1 a 5; registros anteriores permanecem nulos. |
 | `manual_entries` | `id` (PK) | Estrutura tabular de entradas manuais (`entry_date`, `metric_key`, `value`, `unit`, `notes`). |
 
@@ -134,7 +134,7 @@ Para a prontidão diária, a leitura mantém o intervalo de métricas civis soli
   ```powershell
   .venv\Scripts\python.exe -m src.longevidade.backup create
   .venv\Scripts\python.exe -m src.longevidade.backup verify CAMINHO_DO_ZIP
-  .venv\Scripts\python.exe -m src.longevidade.backup restore CAMINHO_DO_ZIP --db CAMINHO_ISOLADO\longevity.sqlite3 --photos CAMINHO_ISOLADO\fotos
+  .venv\Scripts\python.exe -m src.longevidade.backup restore CAMINHO_DO_ZIP --into CAMINHO_ISOLADO
   .venv\Scripts\python.exe -m src.longevidade.backup retention --dir data\backups --keep 10
   ```
 - **Obrigatório antes de ingestões em lote/reconciliações** (ver `AGENTS.md` e [operacao-backup-e-fontes.md](file:///e:/hermes/longevidade/docs/operacao-backup-e-fontes.md)).

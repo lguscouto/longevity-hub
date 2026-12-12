@@ -53,6 +53,7 @@ from longevidade.ingestion.hevy_client import (
 )
 from longevidade.ingestion.zepp_importer import import_zepp_data
 from longevidade.lab_provenance import CLINICALLY_ELIGIBLE_LAB_ORIGINS
+from longevidade.sync_status import SyncRun, aggregate_sync, record_sync_contention, sync_outcome, track_sync
 
 
 def setup_logger(log_file: Optional[Path] = None) -> logging.Logger:
@@ -120,6 +121,7 @@ def run_sync(
                 start_time=start_time,
             )
     except SyncLockTimeoutError:
+        record_sync_contention(resolved_db, "scheduled")
         logger.warning("Sincronização abortada: outra operação de sincronização está em andamento (lock de arquivo ocupado).")
         return {
             "timestamp": start_time.isoformat(),
@@ -128,6 +130,7 @@ def run_sync(
             "hevy": None,
             "kdm": None,
             "success": False,
+            "status": "lock_busy",
             "errors": ["Lock de sincronização ocupado por outro processo."],
             "skipped": True,
         }
@@ -148,6 +151,22 @@ def _run_sync_locked(
         initialize_db(resolved_db)
         repo = LongevityRepository(resolved_db)
 
+    with track_sync(repo, "scheduled") as run:
+        return _run_tracked(run, resolved_db, skip_zepp, skip_google, skip_hevy, skip_kdm, logger, days, start_time)
+
+
+def _run_tracked(
+    run: SyncRun,
+    resolved_db: Path,
+    skip_zepp: bool,
+    skip_google: bool,
+    skip_hevy: bool,
+    skip_kdm: bool,
+    logger: logging.Logger,
+    days: int | None,
+    start_time: datetime,
+) -> dict[str, Any]:
+    repo = run.repo
     results: Dict[str, Any] = {
         "timestamp": start_time.isoformat(),
         "zepp": None,
@@ -161,13 +180,15 @@ def _run_sync_locked(
     # 1. Zepp Ingestion
     if not skip_zepp:
         logger.info("[1/4] Sincronizando Zepp/Amazfit...")
+        run.start("zepp")
         try:
             zepp_res = import_zepp_data(ZEPP_DATA_DIR, repo, days=days)
             results["zepp"] = zepp_res
+            outcome = run.finish("zepp", zepp_res)
             status = zepp_res.get("status", "DESCONHECIDO")
             inserted = zepp_res.get("records_inserted", 0)
             logger.info(f"Zepp finalizado: status={status}, inseridos={inserted}.")
-            if status == "ERRO":
+            if outcome in {"error", "partial"}:
                 results["success"] = False
                 results["errors"].append("Zepp falhou durante a sincronização.")
                 exception_type = zepp_res.get("exception_type")
@@ -182,6 +203,7 @@ def _run_sync_locked(
                 else:
                     logger.error("Zepp falhou durante a sincronização (tipo=%s).", exception_type or "não informado")
         except Exception:
+            run.finish("zepp", {"status": "error"})
             results["success"] = False
             err_msg = "Zepp falhou durante a sincronização."
             results["errors"].append(err_msg)
@@ -192,6 +214,7 @@ def _run_sync_locked(
     # 2. Google Health Ingestion
     if not skip_google:
         logger.info("[2/4] Sincronizando Google Health API...")
+        run.start("google_health")
         google_summary = []
         try:
             # 2a. Reconciliação de dados locais (arquivos gerados por scripts/exportações)
@@ -203,18 +226,21 @@ def _run_sync_locked(
             if gh_client.is_authenticated() and not gh_client.is_reauthentication_required():
                 pending_retry = claim_google_retry(resolved_db)
                 api_res = sync_google_health_api(repo=repo, days=30, client=gh_client)
-                if api_res.get("status") == "SUCESSO":
+                if sync_outcome(api_res) in {"success", "no_new_data"}:
                     pending_retry.unlink(missing_ok=True)
-                else:
-                    results["errors"].append("A coleta do Google Health não foi concluída.")
                 google_summary.append(f"API v4: {api_res.get('status')} ({api_res.get('records_inserted', 0)} ins)")
                 results["google_health"] = {"local": local_res, "api": api_res}
             else:
                 google_summary.append("API v4: não autenticada (ignorado)")
                 results["google_health"] = {"local": local_res, "api": None}
 
+            outcome = aggregate_sync([sync_outcome(local_res), sync_outcome(results["google_health"]["api"])])
+            run.finish("google_health", {"outcome": outcome})
+            if outcome in {"error", "partial"}:
+                results["errors"].append("A coleta do Google Health não foi concluída.")
             logger.info(f"Google Health finalizado: {'; '.join(google_summary)}")
         except Exception:
+            run.finish("google_health", {"status": "error"})
             err_msg = "Google Health falhou durante a sincronização."
             results["errors"].append(err_msg)
             logger.warning(err_msg)
@@ -224,16 +250,21 @@ def _run_sync_locked(
     # 3. Hevy Workouts Ingestion
     if not skip_hevy:
         logger.info("[3/4] Sincronizando Hevy Workouts...")
+        run.start("hevy")
         try:
             if HevyCredentials.get_api_key():
                 hevy_client = HevyClient()
                 hevy_res = sync_hevy_workouts(repo=repo, client=hevy_client, max_pages=100)
                 results["hevy"] = hevy_res
+                if run.finish("hevy", hevy_res) in {"error", "partial"}:
+                    results["errors"].append("Hevy falhou durante a sincronização.")
                 logger.info(f"Hevy finalizado: {hevy_res.get('status')} ({hevy_res.get('records_inserted', 0)} treinos novos/atualizados)")
             else:
                 logger.info("Chave do Hevy não configurada. Pulei etapa.")
                 results["hevy"] = {"status": "skipped", "reason": "No API key"}
+                run.finish("hevy", None)
         except Exception:
+            run.finish("hevy", {"status": "error"})
             err_msg = "Hevy falhou durante a sincronização."
             results["errors"].append(err_msg)
             logger.warning(err_msg)
@@ -250,7 +281,9 @@ def _run_sync_locked(
 
     # Registrar execução do pipeline geral
     elapsed = (datetime.now(timezone.utc) - start_time).total_seconds()
-    overall_status = "SUCESSO" if results["success"] and not results["errors"] else ("AVISO" if results["success"] else "ERRO")
+    results["status"] = run.outcome
+    results["success"] = not results["errors"]
+    overall_status = {"partial": "AVISO", "error": "ERRO"}.get(run.outcome, "SUCESSO")
     consolidated_summary = (
         f"Sincronização agendada concluída em {elapsed:.1f}s. Status: {overall_status}. "
         f"Erros/Avisos: {len(results['errors'])}."

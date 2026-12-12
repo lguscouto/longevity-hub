@@ -99,7 +99,8 @@ def test_run_sync_resilient_to_partial_failure(tmp_path: Path, caplog):
     runs = repo.get_pipeline_runs(limit=10)
     scheduled_run = next((r for r in runs if r.get("source") == "ScheduledSync"), None)
     assert scheduled_run is not None
-    assert scheduled_run["status"] == "ERRO"
+    assert result["status"] == "partial"
+    assert scheduled_run["status"] == "AVISO"
 
 
 def test_run_sync_skip_flags(tmp_path: Path):

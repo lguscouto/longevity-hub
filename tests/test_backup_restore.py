@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path
 import sqlite3
 import zipfile
@@ -12,6 +13,7 @@ from longevidade.backup import (
     BackupError,
     create_backup,
     restore_backup,
+    restore_package,
     verify_backup,
     retention_candidates,
 )
@@ -194,4 +196,56 @@ def test_retention_lists_only_standard_backups_without_deleting(tmp_path: Path):
     assert all((tmp_path / name).exists() for name in names)
     with pytest.raises(ValueError):
         retention_candidates(tmp_path, 0)
+
+
+def test_restore_package_with_photo_link_retries_cleanly_after_interruption(tmp_path: Path, monkeypatch):
+    from longevidade import backup
+
+    source = tmp_path / "original" / "longevity.sqlite3"
+    initialize_db(source)
+    photo = source.parent / "physical_assessments" / "assessment" / "test.jpg"
+    photo.parent.mkdir(parents=True)
+    contents = b"synthetic photograph"
+    photo.write_bytes(contents)
+    conn = sqlite3.connect(source)
+    with conn:
+        conn.execute("INSERT INTO physical_assessments (id, assessment_date) VALUES ('assessment', '2026-01-01')")
+        conn.execute(
+            """INSERT INTO physical_assessment_photos
+               (id, assessment_id, angle, stored_filename, relative_path, mime_type, file_size, sha256)
+               VALUES ('photo', 'assessment', 'front', 'test.jpg',
+                       'data/physical_assessments/assessment/test.jpg', 'image/jpeg', ?, ?)""",
+            (len(contents), sha256(contents).hexdigest()),
+        )
+    conn.close()
+    archive = tmp_path / "copies" / "backup.zip"
+    create_backup(source, archive)
+    first_hash = sha256(archive.read_bytes()).hexdigest()
+    photo.write_bytes(b"changed after registration")
+    with pytest.raises(BackupIntegrityError, match="vínculo"):
+        create_backup(source, archive)
+    assert sha256(archive.read_bytes()).hexdigest() == first_hash
+
+    destination = tmp_path / "recovery" / "isolated"
+    copy = backup._copy_and_hash
+
+    def interrupt_photo(source, target=None):
+        if source.name.startswith("photos/"):
+            raise InterruptedError("interrupção ao preparar fotos")
+        return copy(source, target)
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(backup, "_copy_and_hash", interrupt_photo)
+        with pytest.raises(InterruptedError):
+            restore_package(archive, destination)
+    assert not destination.exists()
+    assert not list(destination.parent.glob(".longevidade_restore_*"))
+
+    result = restore_package(archive, destination)
+    restored = destination / "longevity.sqlite3"
+    assert sha256(restored.read_bytes()).hexdigest() == result["manifest"]["database"]["sha256"]
+    assert (destination / "physical_assessments/assessment/test.jpg").read_bytes() == contents
+    assert backup._run_sqlite_integrity_check(restored) == "ok"
+    with pytest.raises(BackupError, match="inexistente"):
+        restore_package(archive, destination)
 

@@ -1010,7 +1010,8 @@ def import_zepp_data(
             records_rejected=0,
             source_path=data_dir,
             status="ERRO",
-            summary=f"Diretório {data_dir} não existe",
+            summary="O diretório de dados do Zepp não existe.",
+            exception_type="MISSING_CONFIGURATION",
         )
         repo.log_pipeline_run("Zepp", 0, result["status"], result["summary"])
         return result

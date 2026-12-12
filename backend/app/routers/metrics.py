@@ -1,4 +1,5 @@
 import threading
+import logging
 from datetime import date, datetime, timezone
 from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Query
@@ -11,6 +12,7 @@ from longevidade.db.schema import initialize_db
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.zepp_importer import import_zepp_data
 from longevidade.ingestion.google_importer import import_google_health_data
+from longevidade.sync_status import SyncRun, get_sync_snapshot, record_sync_contention, sync_outcome, track_sync
 
 router = APIRouter(prefix="/api/metrics", tags=["Metrics"])
 
@@ -35,16 +37,8 @@ def _set_sync_progress(current_source: Optional[str], **source_statuses: str) ->
 
 
 def _sync_source_status(result: Any) -> str:
-    if not isinstance(result, dict):
-        return "completed"
-    status = str(result.get("status", "")).strip().lower()
-    if status in {"erro", "error"}:
-        return "error"
-    if status in {"aviso", "warning", "partial"}:
-        return "partial"
-    if status == "skipped":
-        return "skipped"
-    return "completed"
+    outcome = sync_outcome(result)
+    return {"success": "completed", "no_new_data": "completed", "not_configured": "skipped"}.get(outcome, outcome)
 
 
 class DailyMetricInput(BaseModel):
@@ -180,24 +174,16 @@ def add_or_update_metric(input_data: DailyMetricInput):
 
 
 @router.get("/sync/status")
-def get_sync_status():
+def get_sync_status(details: bool = False):
     status = dict(_zepp_sync_state)
     status["source_statuses"] = dict(_zepp_sync_state.get("source_statuses") or {})
-    if not status.get("last_sync"):
-        try:
-            db_path = get_db_path()
-            if db_path.exists():
-                repo = LongevityRepository(db_path)
-                runs = repo.get_pipeline_runs(limit=1)
-                if runs:
-                    status["last_sync"] = runs[0].get("run_at")
-                    status["last_status"] = (
-                        "success"
-                        if runs[0].get("status") in ("SUCESSO", "ok")
-                        else "partial"
-                    )
-        except Exception:
-            pass
+    db_path = get_db_path()
+    if db_path.is_file():
+        saved = get_sync_snapshot(LongevityRepository(db_path), live_details=details)
+        if status["is_syncing"]:
+            saved.update({key: status[key] for key in ("is_syncing", "started_at", "current_source", "source_statuses")})
+            saved["last_status"] = "running"
+        return saved
     return status
 
 
@@ -213,6 +199,7 @@ def sync_all_sources(days: Optional[int] = Query(None), full: bool = Query(False
 
 def _execute_sync(days: Optional[int] = None, full: bool = False, include_hevy: bool = True):
     if not _zepp_sync_lock.acquire(blocking=False):
+        record_sync_contention(get_db_path(), "http")
         raise HTTPException(
             status_code=409,
             detail="Sincronização com a nuvem Zepp já está em andamento. Aguarde a conclusão da sincronização atual.",
@@ -226,6 +213,7 @@ def _execute_sync(days: Optional[int] = None, full: bool = False, include_hevy: 
             with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1):
                 return _execute_sync_locked(days=days, full=full, include_hevy=include_hevy)
         except SyncLockTimeoutError:
+            record_sync_contention(get_db_path(), "http")
             raise HTTPException(
                 status_code=409,
                 detail="Outra operação de sincronização está em andamento no sistema operacional (lock de arquivo ocupado).",
@@ -235,6 +223,14 @@ def _execute_sync(days: Optional[int] = None, full: bool = False, include_hevy: 
 
 
 def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include_hevy: bool = True):
+    db_path = get_db_path()
+    initialize_db(db_path)
+    repo = LongevityRepository(db_path)
+    with track_sync(repo, "http" if include_hevy else "http-zepp") as run:
+        return _execute_sync_tracked(run, days, full, include_hevy)
+
+
+def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_hevy: bool):
     _zepp_sync_state["is_syncing"] = True
     _zepp_sync_state["started_at"] = datetime.now(timezone.utc).isoformat()
     _zepp_sync_state["last_status"] = "running"
@@ -246,16 +242,16 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
     }
     _zepp_sync_state["current_source"] = "zepp"
     try:
-        db_path = get_db_path()
-        initialize_db(db_path)
-        repo = LongevityRepository(db_path)
+        repo = run.repo
 
         # 1. Importa dados do Zepp (Fonte primária de wearable)
+        run.start("zepp")
         zepp_result = import_zepp_data(ZEPP_DATA_DIR, repo, days=days, full=full)
+        zepp_outcome = run.finish("zepp", zepp_result)
 
         # Não mascarar falha de coleta Zepp como sucesso nem reconciliar fontes
         # secundárias sobre snapshots sabidamente antigos.
-        if isinstance(zepp_result, dict) and zepp_result.get("status") == "ERRO":
+        if zepp_outcome == "error":
             _set_sync_progress("zepp", zepp="error")
             detail = "Não foi possível atualizar os dados do Zepp."
             _zepp_sync_state["last_status"] = "error"
@@ -271,11 +267,16 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
         from longevidade.ingestion.google_health_client import GoogleHealthClient
         from longevidade.ingestion.google_importer import sync_google_health_api
 
-        gh_client = GoogleHealthClient()
-        if gh_client.is_authenticated() and not gh_client.is_reauthentication_required():
-            google_result = sync_google_health_api(repo=repo, days=days or 90, client=gh_client)
-        else:
-            google_result = import_google_health_data(GOOGLE_DATA_DIR, repo)
+        run.start("google_health")
+        try:
+            gh_client = GoogleHealthClient()
+            if gh_client.is_authenticated() and not gh_client.is_reauthentication_required():
+                google_result = sync_google_health_api(repo=repo, days=days or 90, client=gh_client)
+            else:
+                google_result = import_google_health_data(GOOGLE_DATA_DIR, repo)
+        except Exception:
+            google_result = {"status": "error", "records_inserted": 0}
+        run.finish("google_health", google_result)
         _set_sync_progress(
             "hevy" if include_hevy else "finalizing",
             google_health=_sync_source_status(google_result),
@@ -286,6 +287,7 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
         hevy_count = 0
         if include_hevy:
             _set_sync_progress("hevy", hevy="running")
+            run.start("hevy")
             try:
                 from longevidade.ingestion.hevy_client import (
                     HevyClient,
@@ -314,6 +316,7 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
                     "summary": "Não foi possível sincronizar o Hevy.",
                 }
             _set_sync_progress("finalizing", hevy=_sync_source_status(hevy_result))
+            run.finish("hevy", hevy_result)
 
         zepp_count = (
             zepp_result.get("records_inserted", 0)
@@ -329,30 +332,30 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
         try:
             repo.sync_latest_profile_weight()
         except Exception:
-            pass
+            logging.getLogger(__name__).warning("Não foi possível atualizar o peso do perfil após o sync.")
 
         try:
-            import logging
             from longevidade.calculators.kdm_age import recalculate_kdm_silently
 
             recalculate_kdm_silently(repo, logging.getLogger("backend.app.routers.metrics"))
         except Exception:
-            pass
+            logging.getLogger(__name__).warning("Não foi possível recalcular o KDM após o sync.")
 
-        warnings = []
-        if isinstance(zepp_result, dict) and zepp_result.get("warnings"):
-            warnings.extend(zepp_result["warnings"])
-        if isinstance(google_result, dict) and google_result.get("warnings"):
-            warnings.extend(google_result["warnings"])
-        if isinstance(hevy_result, dict) and hevy_result.get("warnings"):
-            warnings.extend(hevy_result["warnings"])
+        warnings = [
+            f"A sincronização de {label} requer revisão."
+            for source, label in (("zepp", "Zepp"), ("google_health", "Google Health"), ("hevy", "Hevy"))
+            if run.outcomes.get(source) in {"partial", "error"}
+        ]
 
-        data_covered_until = None
-        if isinstance(zepp_result, dict) and zepp_result.get("data_covered_until"):
-            data_covered_until = zepp_result["data_covered_until"]
+        data_covered_until = zepp_result.get("data_covered_until") if isinstance(zepp_result, dict) else None
+        if data_covered_until:
+            try:
+                datetime.fromisoformat(data_covered_until)
+            except (TypeError, ValueError):
+                data_covered_until = None
 
         _zepp_sync_state["last_sync"] = datetime.now(timezone.utc).isoformat()
-        partial = any(isinstance(result, dict) and str(result.get('status', '')).lower() in ('erro', 'error', 'aviso', 'partial') for result in (google_result, hevy_result)) or bool(warnings)
+        partial = run.outcome == "partial"
         _zepp_sync_state["last_status"] = "partial" if partial else "success"
         _zepp_sync_state["last_error"] = None
 
@@ -364,13 +367,14 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
                 logs=f"Sincronização unificada: Zepp ({zepp_count}), Google ({google_count}), Hevy ({hevy_count})",
             )
         except Exception:
-            pass
+            logging.getLogger(__name__).warning("Não foi possível registrar o resumo do sync integrado.")
 
         return {
-            "status": "partial" if partial else "ok",
-            "zepp": zepp_result,
-            "google_health": google_result,
-            "hevy": hevy_result,
+            "status": {"partial": "partial", "not_configured": "disconnected"}.get(run.outcome, "ok"),
+            "outcome": run.outcome,
+            "zepp": _public_sync_result(zepp_result),
+            "google_health": _public_sync_result(google_result),
+            "hevy": _public_sync_result(hevy_result),
             "zepp_records_imported": zepp_count,
             "google_health_records_imported": google_count,
             "hevy_records_imported": hevy_count,
@@ -396,4 +400,20 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
     finally:
         _zepp_sync_state["is_syncing"] = False
         _zepp_sync_state["current_source"] = None
+
+
+def _public_sync_result(result):
+    if not isinstance(result, dict):
+        return result
+    counts = {
+        key: result[key]
+        for key in ("records_inserted", "records_read", "records_rejected", "records_skipped", "records_updated")
+        if isinstance(result.get(key), int)
+    }
+    outcome = sync_outcome(result)
+    status = {
+        "error": "error", "partial": "partial", "not_configured": "skipped",
+        "success": "SUCESSO", "no_new_data": "SUCESSO",
+    }[outcome]
+    return {**counts, "status": status, "outcome": outcome}
 

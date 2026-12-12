@@ -619,14 +619,11 @@ export default function App({
       if (syncStatus?.last_sync) {
         const timestamp = syncStatus.last_sync.replace(' ', 'T')
         setLastSyncAt(/(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp) ? timestamp : `${timestamp}Z`)
-        if (syncStatus.last_status === 'success' || syncStatus.last_status === 'ok') {
-          setSyncState('success')
-        } else if (syncStatus.last_status === 'partial') {
-          setSyncState('partial')
-        } else if (syncStatus.last_status === 'error') {
-          setSyncState('error')
-        }
       }
+      if (syncStatus?.last_status === 'success' || syncStatus?.last_status === 'ok') setSyncState('success')
+      else if (syncStatus?.last_status === 'partial') setSyncState('partial')
+      else if (syncStatus?.last_status === 'error' || syncStatus?.last_status === 'interrupted') setSyncState('error')
+      else if (syncStatus?.last_status === 'not_configured') setSyncState('disconnected')
 
       setMetrics(Array.isArray(nextMetrics) ? nextMetrics : [])
       setLabs(Array.isArray(nextLabs) ? nextLabs : [])
@@ -713,21 +710,25 @@ export default function App({
       const result = await requestJson<SyncResult>(endpoint, { method: 'POST' })
       setSyncProgress(null)
       setSyncResult(result)
+      if (result.status === 'disconnected') {
+        setSyncState('disconnected')
+        return
+      }
 
       const zeppCount =
-        typeof result.zepp === 'object'
+        result.zepp && typeof result.zepp === 'object'
           ? result.zepp.records_inserted ?? 0
           : typeof result.zepp === 'number'
           ? result.zepp
           : result.zepp_records_imported ?? 0
       const googleCount =
-        typeof result.google_health === 'object'
+        result.google_health && typeof result.google_health === 'object'
           ? result.google_health.records_inserted ?? 0
           : typeof result.google_health === 'number'
           ? result.google_health
           : result.google_health_records_imported ?? 0
       const hevyCount =
-        typeof result.hevy === 'object'
+        result.hevy && typeof result.hevy === 'object'
           ? (result.hevy as { records_inserted?: number }).records_inserted ?? 0
           : typeof result.hevy === 'number'
           ? result.hevy
@@ -842,15 +843,20 @@ export default function App({
     try {
       const result = await requestJson<SyncResult>('/api/google-health/sync', { method: 'POST' })
       setSyncResult(result)
-      if (result.status === 'ok') {
-        setSyncState('success')
+      if (result.status === 'ok' || result.status === 'partial') {
+        const partial = result.status === 'partial'
+        setSyncState(partial ? 'partial' : 'success')
         showToast({
-          title: 'Google Health sincronizado',
-          message: 'Dados de saúde sincronizados com sucesso.',
-          type: 'success',
+          title: partial ? 'Google Health sincronizado parcialmente' : 'Google Health sincronizado',
+          message: result.outcome === 'no_new_data'
+            ? 'Nenhum dado novo encontrado.'
+            : result.message ?? 'Sincronização do Google Health concluída.',
+          type: partial ? 'partial' : 'success',
         })
         await requestJson('/api/kdm/calculate', { method: 'POST' }).catch(() => null)
         await fetchDashboardData()
+      } else {
+        setSyncState(result.status === 'disconnected' ? 'disconnected' : 'error')
       }
     } catch (caught) {
       const errMsg = caught instanceof ApiError ? caught.message : 'Falha ao sincronizar com Google Health API.'

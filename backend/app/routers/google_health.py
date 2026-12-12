@@ -552,33 +552,40 @@ def sync_google_health(req: GoogleHealthSyncRequest = GoogleHealthSyncRequest())
         }
 
     db_path = get_db_path()
-    initialize_db(db_path)
-    repo = LongevityRepository(db_path)
-
     from longevidade.sync_lock import file_sync_lock, SyncLockTimeoutError
+    from longevidade.sync_status import record_sync_contention, track_sync
 
     lock_file = db_path.parent / "sync.lock"
     try:
         with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1):
-            result = sync_google_health_api(repo=repo, days=days, client=client, selected_types=req.types)
-            try:
-                repo.sync_latest_profile_weight()
-            except Exception:
-                pass
+            initialize_db(db_path)
+            repo = LongevityRepository(db_path)
+            with track_sync(repo, "http-google") as run:
+                run.start("google_health")
+                result = sync_google_health_api(repo=repo, days=days, client=client, selected_types=req.types)
+                outcome = run.finish("google_health", result)
     except SyncLockTimeoutError:
+        record_sync_contention(db_path, "http-google")
         raise HTTPException(
             status_code=409,
             detail="Outra operação de sincronização está em andamento no sistema operacional (lock de arquivo ocupado).",
         )
-    status = "ok" if result["status"] in ("SUCESSO", "AVISO") else "error"
+    status = {"success": "ok", "no_new_data": "ok", "partial": "partial", "not_configured": "disconnected"}.get(outcome, "error")
+    summary = {
+        "ok": "Sincronização do Google Health concluída.",
+        "partial": "Parte dos dados do Google Health não pôde ser sincronizada.",
+        "disconnected": "Conecte o Google Health para sincronizar.",
+        "error": "Não foi possível sincronizar o Google Health.",
+    }[status]
     return {
         "status": status,
+        "outcome": outcome,
         "records_read": result["records_read"],
         "records_inserted": result["records_inserted"],
         "google_health_records_imported": result["records_inserted"],
-        "summary": result["summary"],
-        "message": result["summary"],
-        "exception_message": result.get("exception_message"),
+        "summary": summary,
+        "message": summary,
+        "exception_message": summary if status in {"partial", "error"} else None,
     }
 
 
@@ -693,6 +700,7 @@ def _process_webhook_sync(
     db_path = get_db_path()
     from longevidade.ingestion.google_retry import mark_google_retry
     from longevidade.sync_lock import file_sync_lock, SyncLockTimeoutError
+    from longevidade.sync_status import record_sync_contention, track_sync
     try:
         with file_sync_lock(lock_path=db_path.parent / 'sync.lock', timeout_seconds=0.1):
             initialize_db(db_path)
@@ -715,10 +723,13 @@ def _process_webhook_sync(
                                 (str(del_dt), str(st_iso), str(et_iso)),
                             )
                     conn.commit()
-            result = sync_google_health_api(repo=repo, days=days, client=client, selected_types=types_to_sync)
-            if result.get("status") == "SUCESSO":
-                return
+            with track_sync(repo, "webhook") as run:
+                run.start("google_health")
+                result = sync_google_health_api(repo=repo, days=days, client=client, selected_types=types_to_sync)
+                if run.finish("google_health", result) in {"success", "no_new_data"}:
+                    return
     except SyncLockTimeoutError:
+        record_sync_contention(db_path, "webhook")
         logger.warning('Sincronização de webhook não iniciada: outra sincronização está em andamento.')
     except Exception:
         logger.error('Falha na sincronização de webhook do Google Health.')

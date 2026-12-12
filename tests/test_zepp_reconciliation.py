@@ -46,7 +46,7 @@ def test_zepp_hrv_reconciliation_applies_and_rolls_back_in_temporary_database(tm
 
     monkeypatch.setattr(reconcile, "ROOT", tmp_path)
     monkeypatch.setattr(reconcile, "get_db_path", lambda: db_path)
-    monkeypatch.setattr(reconcile, "_create_backup", lambda: None)
+    monkeypatch.setattr(reconcile, "create_verified_backup", lambda *_args: None)
     monkeypatch.setattr(reconcile, "file_sync_lock", fake_lock)
     monkeypatch.setattr(reconcile, "_record", lambda _data_dir, _ref: (42.0, "RMSSD_mean"))
 
@@ -94,7 +94,7 @@ def test_reconciliation_refuses_rollback_after_later_value_change(tmp_path, monk
 
     monkeypatch.setattr(reconcile, "ROOT", tmp_path)
     monkeypatch.setattr(reconcile, "get_db_path", lambda: db_path)
-    monkeypatch.setattr(reconcile, "_create_backup", lambda: None)
+    monkeypatch.setattr(reconcile, "create_verified_backup", lambda *_args: None)
     monkeypatch.setattr(reconcile, "file_sync_lock", fake_lock)
     monkeypatch.setattr(reconcile, "_record", lambda _data_dir, _ref: (42.0, "RMSSD_mean"))
     monkeypatch.setattr(sys, "argv", ["reconcile_zepp_history.py", "--start", day, "--end", day, "--apply"])

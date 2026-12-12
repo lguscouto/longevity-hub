@@ -13,19 +13,20 @@ obrigatória via `PRAGMA integrity_check`.
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
 import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
-import shutil
 import sqlite3
 import tempfile
 from typing import Any, Dict, List, Optional
 import zipfile
 
 from longevidade.version import __version__
+from longevidade.sync_lock import file_sync_lock
 
 
 class BackupError(Exception):
@@ -37,11 +38,13 @@ class BackupIntegrityError(BackupError):
 
 
 def _safe_relative_path(value: object) -> str:
-    if not isinstance(value, str) or not value or '\\' in value:
+    if not isinstance(value, str) or not value or '\\' in value or ':' in value:
         raise BackupIntegrityError('Caminho inválido no manifesto de backup.')
     posix = PurePosixPath(value)
     windows = PureWindowsPath(value)
-    if posix.is_absolute() or windows.is_absolute() or windows.drive or any(part in ('..', '.') for part in value.split('/')):
+    if posix.is_absolute() or windows.is_absolute() or windows.drive or any(
+        not part or part.endswith(('.', ' ')) for part in value.split('/')
+    ):
         raise BackupIntegrityError('Caminho inseguro no manifesto de backup.')
     return value
 
@@ -59,6 +62,8 @@ def _validate_manifest_paths(manifest: dict, names: list[str]) -> None:
         if arc != f'photos/{relative}' or names.count(arc) != 1 or relative.casefold() in seen:
             raise BackupIntegrityError('Foto inválida ou duplicada no backup.')
         seen.add(relative.casefold())
+    if not all(isinstance(manifest["database"].get(key), int) for key in ("user_version", "tables_count")):
+        raise BackupIntegrityError("Metadados do banco inválidos no manifesto.")
 
 
 def retention_candidates(directory: Path | str, keep: int) -> list[Path]:
@@ -83,6 +88,34 @@ def _calculate_sha256(file_path: Path) -> str:
         while chunk := f.read(65536):
             hasher.update(chunk)
     return hasher.hexdigest()
+
+
+def _copy_and_hash(source, target=None) -> str:
+    digest = hashlib.sha256()
+    while chunk := source.read(1024 * 1024):
+        digest.update(chunk)
+        if target is not None:
+            target.write(chunk)
+    return digest.hexdigest()
+
+
+def _verify_photo_links(database: Path, photos: list[dict]) -> None:
+    """Match the assessment service's <assessment_id>/<stored_filename> layout."""
+    expected = {photo["relative_path"]: photo["sha256"] for photo in photos}
+    conn = sqlite3.connect(database)
+    try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='physical_assessment_photos'").fetchone():
+            return
+        for assessment_id, stored_filename, sha256, parent in conn.execute("""
+            SELECT photo.assessment_id, photo.stored_filename, photo.sha256, assessment.id
+            FROM physical_assessment_photos AS photo
+            LEFT JOIN physical_assessments AS assessment ON photo.assessment_id = assessment.id
+        """):
+            relative = _safe_relative_path(f"{assessment_id}/{stored_filename}")
+            if parent is None or expected.get(relative) != sha256:
+                raise BackupIntegrityError("Foto ausente ou divergente do vínculo registrado no banco.")
+    finally:
+        conn.close()
 
 
 def _run_sqlite_integrity_check(db_path: Path) -> str:
@@ -120,7 +153,7 @@ def create_backup(
     dest_zip_path = Path(output_zip)
     dest_zip_path.parent.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.TemporaryDirectory(prefix="longevidade_backup_") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix=".longevidade_backup_", dir=dest_zip_path.parent) as tmp_dir:
         tmp_path = Path(tmp_dir)
         temp_db = tmp_path / "longevity.sqlite3"
 
@@ -177,15 +210,16 @@ def create_backup(
                     for file in files:
                         file_path = Path(root) / file
                         rel_path = file_path.relative_to(effective_photos_dir).as_posix()
-                        sha = _calculate_sha256(file_path)
-                        size = file_path.stat().st_size
+                        if file_path.is_symlink():
+                            continue
                         arc_name = f"photos/{rel_path}"
-                        zf.write(file_path, arcname=arc_name)
+                        with file_path.open("rb") as source, zf.open(arc_name, mode="w", force_zip64=True) as target:
+                            sha = _copy_and_hash(source, target)
                         files_manifest.append({
                             "arcname": arc_name,
                             "relative_path": rel_path,
                             "sha256": sha,
-                            "size_bytes": size,
+                            "size_bytes": zf.getinfo(arc_name).file_size,
                         })
 
             # Monta o manifesto
@@ -208,78 +242,99 @@ def create_backup(
             }
 
             zf.writestr("manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False))
+            _validate_manifest_paths(manifest, zf.namelist())
 
-        # Move o arquivo ZIP finalizado de forma atômica
-        shutil.move(str(temp_zip), str(dest_zip_path))
+        _verify_photo_links(temp_db, files_manifest)
+        with temp_zip.open("r+b") as archive:
+            os.fsync(archive.fileno())
+        temp_zip.replace(dest_zip_path)
 
     return dest_zip_path
 
 
-def verify_backup(zip_path: Path | str) -> Dict[str, Any]:
-    """Valida um arquivo de backup sem alterar dados operacionais.
-
-    Verifica a existência do manifesto, confere os hashes SHA-256 de todos os
-    arquivos contidos no ZIP e executa PRAGMA integrity_check no banco embutido.
-
-    Returns:
-        Dicionário com o manifesto e status de validação.
-    """
-    path = Path(zip_path)
-    if not path.exists():
+def _stage_archive(path: Path, db: Path, photos: Path | None = None) -> dict:
+    if not path.is_file():
         raise FileNotFoundError(f"Arquivo de backup não encontrado em '{path}'")
+    try:
+        with zipfile.ZipFile(path) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            _validate_manifest_paths(manifest, archive.namelist())
+            database = manifest["database"]
+            with archive.open(database["arcname"]) as source, db.open("xb") as target:
+                digest = _copy_and_hash(source, target)
+            if digest != database["sha256"]:
+                raise BackupIntegrityError("Incompatibilidade de hash SHA-256 no banco.")
+            if _run_sqlite_integrity_check(db).lower() != "ok":
+                raise BackupIntegrityError("Integridade do SQLite comprometida.")
+            for item in manifest.get("photos", []):
+                with archive.open(item["arcname"]) as source:
+                    if photos is None:
+                        digest = _copy_and_hash(source)
+                    else:
+                        target_path = photos / item["relative_path"]
+                        target_path.parent.mkdir(parents=True, exist_ok=True)
+                        with target_path.open("xb") as target:
+                            digest = _copy_and_hash(source, target)
+                if digest != item["sha256"]:
+                    raise BackupIntegrityError("Hash inválido em uma foto do backup.")
+            _verify_photo_links(db, manifest.get("photos", []))
+            return manifest
+    except (zipfile.BadZipFile, sqlite3.DatabaseError, KeyError, TypeError, AttributeError, ValueError) as exc:
+        raise BackupIntegrityError("Pacote de backup ou manifesto inválido.") from exc
 
-    if not zipfile.is_zipfile(path):
-        raise BackupError(f"Arquivo '{path}' não é um arquivo ZIP válido.")
 
-    with tempfile.TemporaryDirectory(prefix="longevidade_verify_") as tmp_dir:
-        tmp_path = Path(tmp_dir)
-        with zipfile.ZipFile(path, "r") as zf:
-            if "manifest.json" not in zf.namelist():
-                raise BackupIntegrityError("Manifesto 'manifest.json' ausente no pacote de backup.")
-
-            manifest_bytes = zf.read("manifest.json")
-            try:
-                manifest = json.loads(manifest_bytes.decode("utf-8"))
-            except Exception as exc:
-                raise BackupIntegrityError(f"Falha ao interpretar manifest.json: {exc}")
-
-            _validate_manifest_paths(manifest, zf.namelist())
-
-            db_arcname = manifest.get("database", {}).get("arcname", "database/longevity.sqlite3")
-            if db_arcname not in zf.namelist():
-                raise BackupIntegrityError(f"Banco de dados '{db_arcname}' ausente no arquivo de backup.")
-
-            # Extrai o banco e valida sha256 + integrity_check
-            extracted_db = zf.extract(db_arcname, path=tmp_path)
-            extracted_db_path = Path(extracted_db)
-            calc_sha = _calculate_sha256(extracted_db_path)
-            expected_sha = manifest["database"]["sha256"]
-            if calc_sha != expected_sha:
-                raise BackupIntegrityError(
-                    f"Incompatibilidade de hash SHA-256 no banco: esperado {expected_sha}, obtido {calc_sha}"
-                )
-
-            integrity = _run_sqlite_integrity_check(extracted_db_path)
-            if integrity.lower() != "ok":
-                raise BackupIntegrityError(f"Integridade do SQLite comprometida: {integrity}")
-
-            # Valida hashes das fotos
-            for photo_entry in manifest.get("photos", []):
-                arc = photo_entry["arcname"]
-                if arc not in zf.namelist():
-                    raise BackupIntegrityError(f"Foto '{arc}' declarada no manifesto não encontrada no arquivo ZIP.")
-                extracted_photo = Path(zf.extract(arc, path=tmp_path))
-                photo_sha = _calculate_sha256(extracted_photo)
-                if photo_sha != photo_entry["sha256"]:
-                    raise BackupIntegrityError(
-                        f"Hash inválido na foto '{arc}': esperado {photo_entry['sha256']}, obtido {photo_sha}"
-                    )
-
+def verify_backup(zip_path: Path | str) -> Dict[str, Any]:
+    """Verify the hashes, the SQLite snapshot and the database/photo links."""
+    with tempfile.TemporaryDirectory(prefix="longevidade_verify_") as temp:
+        manifest = _stage_archive(Path(zip_path), Path(temp) / "longevity.sqlite3")
     return {
         "status": "valid",
         "manifest": manifest,
         "verified_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def create_verified_backup(db_path: Path, notes: str) -> Path:
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    archive = db_path.parent / "backups" / f"longevity_backup_{timestamp}.zip"
+    create_backup(db_path, archive, notes=notes)
+    verify_backup(archive)
+    return archive
+
+
+def _restore_result(db: Path, manifest: dict) -> dict:
+    return {
+        "status": "success",
+        "restored_at": datetime.now(timezone.utc).isoformat(),
+        "database_restored": str(db),
+        "user_version": manifest["database"]["user_version"],
+        "tables_count": manifest["database"]["tables_count"],
+        "photos_restored": len(manifest.get("photos", [])),
+        "manifest": manifest,
+    }
+
+
+def restore_package(zip_path: Path | str, destination: Path | str) -> dict:
+    """Stage the complete restore next to a new destination and publish it once."""
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with file_sync_lock(destination.parent / ".longevidade_restore.lock"):
+        if os.path.lexists(destination):
+            raise BackupError("A restauração exige um diretório de destino ainda inexistente.")
+        with tempfile.TemporaryDirectory(prefix=".longevidade_restore_", dir=destination.parent) as temp:
+            staged = Path(temp) / "package"
+            staged.mkdir()
+            manifest = _stage_archive(Path(zip_path), staged / "longevity.sqlite3", staged / "physical_assessments")
+            staged.rename(destination)
+    return _restore_result(destination / "longevity.sqlite3", manifest)
+
+
+def _publish_file(staged: Path, destination: Path) -> None:
+    # rename on Windows and a hard link on POSIX both refuse an existing file.
+    if os.name == "nt":
+        staged.rename(destination)
+    else:
+        os.link(staged, destination)
 
 
 def restore_backup(
@@ -288,90 +343,50 @@ def restore_backup(
     target_photos_dir: Optional[Path | str] = None,
     verify_first: bool = True,
 ) -> Dict[str, Any]:
-    """Restaura o banco de dados e arquivos de mídia a partir de um backup verificado.
-
-    Args:
-        zip_path: Caminho do arquivo .zip contendo o backup.
-        target_db_path: Destino para o arquivo longevity.sqlite3 restaurado.
-        target_photos_dir: Destino opcional para restaurar a árvore de fotos.
-        verify_first: Se True, executa `verify_backup` antes de substituir os arquivos.
-
-    Returns:
-        Dicionário com o resultado da restauração e metadados.
-    """
-    path = Path(zip_path)
-    if not path.exists():
-        raise FileNotFoundError(f"Arquivo de backup não encontrado em '{path}'")
-
-    if verify_first:
-        verify_result = verify_backup(path)
-        manifest = verify_result["manifest"]
-    else:
-        with zipfile.ZipFile(path, "r") as zf:
-            manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-            _validate_manifest_paths(manifest, zf.namelist())
-
+    """Restore to explicit paths, publishing the database after all photographs."""
     dest_db = Path(target_db_path)
-    if dest_db.exists():
-        raise BackupError('A restauração exige um caminho de banco ainda inexistente.')
-    photos_dest = Path(target_photos_dir) if target_photos_dir is not None else dest_db.parent / 'physical_assessments'
-    for photo_entry in manifest.get('photos', []):
-        photo_path = photos_dest / photo_entry['relative_path']
-        if not photo_path.resolve().is_relative_to(photos_dest.resolve()) or photo_path.exists():
-            raise BackupError('A restauração exige destino isolado para todas as fotos.')
+    photos_dest = Path(target_photos_dir) if target_photos_dir is not None else dest_db.parent / "physical_assessments"
     dest_db.parent.mkdir(parents=True, exist_ok=True)
+    # Keep the argument for callers of the original API. Publication always
+    # verifies the bytes being restored, including when verify_first was False.
+    with file_sync_lock(dest_db.parent / ".longevidade_restore.lock"), ExitStack() as stack:
+        if os.path.lexists(dest_db):
+            raise BackupError("A restauração exige um caminho de banco ainda inexistente.")
+        staged_db_dir = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix=".longevidade_restore_", dir=dest_db.parent)))
+        photos_dest.parent.mkdir(parents=True, exist_ok=True)
+        staged_photos = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix=".longevidade_restore_", dir=photos_dest.parent)))
+        staged_db = staged_db_dir / "longevity.sqlite3"
+        manifest = _stage_archive(Path(zip_path), staged_db, staged_photos)
+        destinations = []
+        for item in manifest.get("photos", []):
+            relative = item["relative_path"]
+            destination = photos_dest / relative
+            if not destination.resolve().is_relative_to(photos_dest.resolve()) or os.path.lexists(destination):
+                raise BackupError("A restauração exige destino isolado para todas as fotos.")
+            destinations.append((staged_photos / relative, destination))
 
-    with tempfile.TemporaryDirectory(prefix="longevidade_restore_") as tmp_dir:
-        tmp_path = Path(tmp_dir)
-        with zipfile.ZipFile(path, "r") as zf:
-            db_arcname = manifest["database"]["arcname"]
-            extracted_db = Path(zf.extract(db_arcname, path=tmp_path))
+        published: list[Path] = []
+        sidecars: list[tuple[Path, Path]] = []
+        try:
+            for staged, destination in destinations:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                _publish_file(staged, destination)
+                published.append(destination)
+            for suffix in ("-wal", "-shm", "-journal"):
+                sidecar = dest_db.with_name(dest_db.name + suffix)
+                if sidecar.is_file():
+                    held = staged_db_dir / ("orphan" + suffix)
+                    sidecar.rename(held)
+                    sidecars.append((held, sidecar))
+            _publish_file(staged_db, dest_db)
+        except BaseException:
+            for held, sidecar in reversed(sidecars):
+                _publish_file(held, sidecar)
+            for destination in reversed(published):
+                destination.unlink()
+            raise
 
-            # Validação rigorosa final de integridade
-            integrity = _run_sqlite_integrity_check(extracted_db)
-            if integrity.lower() != "ok":
-                raise BackupIntegrityError(f"Falha no integrity_check antes da restauração final: {integrity}")
-
-            # Remove arquivos WAL/SHM legados ou residuais no destino para evitar "disk I/O error" ou salt mismatch
-            dest_wal = dest_db.with_name(dest_db.name + "-wal")
-            dest_shm = dest_db.with_name(dest_db.name + "-shm")
-            if dest_wal.exists():
-                try:
-                    dest_wal.unlink()
-                except OSError:
-                    pass
-            if dest_shm.exists():
-                try:
-                    dest_shm.unlink()
-                except OSError:
-                    pass
-
-            # Substituição atômica do banco de dados
-            tmp_target = dest_db.with_suffix(".tmp_restore")
-            shutil.copyfile(extracted_db, tmp_target)
-            tmp_target.replace(dest_db)
-
-            # Restauração das fotos se diretório alvo foi informado ou determinado
-            restored_photos_count = 0
-            for photo_entry in manifest.get("photos", []):
-                arc = photo_entry["arcname"]
-                rel = photo_entry["relative_path"]
-                final_photo_path = photos_dest / rel
-                final_photo_path.parent.mkdir(parents=True, exist_ok=True)
-
-                extracted_photo = Path(zf.extract(arc, path=tmp_path))
-                shutil.copyfile(extracted_photo, final_photo_path)
-                restored_photos_count += 1
-
-    return {
-        "status": "success",
-        "restored_at": datetime.now(timezone.utc).isoformat(),
-        "database_restored": str(dest_db),
-        "user_version": manifest["database"]["user_version"],
-        "tables_count": manifest["database"]["tables_count"],
-        "photos_restored": restored_photos_count,
-        "manifest": manifest,
-    }
+    return _restore_result(dest_db, manifest)
 
 
 if __name__ == "__main__":
@@ -395,7 +410,9 @@ if __name__ == "__main__":
     # Subcomando restore
     restore_p = subparsers.add_parser("restore", help="Restaura um backup verificado")
     restore_p.add_argument("zip_path", help="Caminho do arquivo ZIP")
-    restore_p.add_argument("--db", default="data/longevity.sqlite3", help="Caminho de destino do banco SQLite")
+    restore_destination = restore_p.add_mutually_exclusive_group()
+    restore_destination.add_argument("--into", help="Diretório novo para publicar banco e fotos em uma única operação")
+    restore_destination.add_argument("--db", help="Caminho de destino do banco SQLite")
     restore_p.add_argument("--photos", help="Diretório de destino para fotos")
 
     retention_p = subparsers.add_parser("retention", help="Lista backups antigos para retenção; não remove por padrão")
@@ -413,7 +430,7 @@ if __name__ == "__main__":
         if args.output:
             out_zip = Path(args.output)
         else:
-            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             out_zip = Path("data/backups") / f"longevity_backup_{ts}.zip"
 
         print(f"Iniciando backup online consistente de '{db_path}'...")
@@ -427,7 +444,12 @@ if __name__ == "__main__":
         print(json.dumps(res["manifest"], indent=2, ensure_ascii=False))
 
     elif args.command == "restore":
-        res = restore_backup(args.zip_path, args.db, target_photos_dir=args.photos)
+        if args.into and args.photos:
+            restore_p.error("--photos é compatível apenas com o modo de caminhos explícitos")
+        res = (
+            restore_package(args.zip_path, args.into)
+            if args.into else restore_backup(args.zip_path, args.db or "data/longevity.sqlite3", target_photos_dir=args.photos)
+        )
         print("Restauração concluída com sucesso:")
         print(json.dumps(res, indent=2, ensure_ascii=False))
 

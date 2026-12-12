@@ -457,7 +457,7 @@ class TestResultContract:
 
         assert set(resultado.keys()) == self.CONTRACT_KEYS
         assert resultado["status"] == "ERRO"
-        assert resultado["exception_type"] is None  # erro estrutural, não exceção
+        assert resultado["exception_type"] == "MISSING_CONFIGURATION"
 
     def test_contrato_sucesso(self, repo: LongevityRepository, zepp_env: Path):
         data_dir = zepp_env / "zepp_data"

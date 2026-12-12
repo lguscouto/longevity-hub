@@ -13,16 +13,20 @@ O backup contém um snapshot consistente do SQLite, fotos encontradas em `data/p
 ```powershell
 .venv\Scripts\python.exe -m src.longevidade.backup create
 .venv\Scripts\python.exe -m src.longevidade.backup verify CAMINHO_DO_ZIP
-.venv\Scripts\python.exe -m src.longevidade.backup restore CAMINHO_DO_ZIP --db CAMINHO_ISOLADO\longevity.sqlite3 --photos CAMINHO_ISOLADO\fotos
+.venv\Scripts\python.exe -m src.longevidade.backup restore CAMINHO_DO_ZIP --into CAMINHO_ISOLADO
 ```
 
-A restauração recusa um banco de destino existente e fotos que seriam sobrescritas. Ela valida o manifesto, hashes e integridade SQLite; use uma pasta isolada e mantenha a instalação operacional fechada durante qualquer procedimento manual de recuperação. A substituição do banco operacional não é realizada automaticamente por este fluxo.
+Com `--into`, indique um diretório novo. Banco e fotos são preparados no próprio volume de destino e publicados juntos após conferir manifesto, hashes, integridade SQLite e o vínculo de cada foto cadastrada no banco. O resultado contém `longevity.sqlite3` e, quando houver arquivos, `physical_assessments/`. O modo com `--db` e `--photos` continua aceitando destinos explícitos e publica o banco após as fotos. Prefira `--into` para recuperar o conjunto em uma única operação. [Documentação do Python sobre renomeação no sistema de arquivos](https://docs.python.org/3/library/os.html#os.rename)
 
-O backup é obrigatório antes de ingestões em lote e reconciliação histórica. A reconciliação da linha do tempo na inicialização e no comando explícito adquire o lock compartilhado, cria e verifica um backup antes de processar; se falhar, não reconcilia. A inicialização pode levar mais tempo e produzir novos arquivos de backup.
+Se o processo de backup ou de restauração com `--into` for interrompido antes da publicação, confira que o destino definitivo está ausente ou, para uma cópia já existente, verifique que a versão anterior continua íntegra. Repita o mesmo comando. Um encerramento forçado pode deixar diretórios ocultos com prefixo `.longevidade_backup_` ou `.longevidade_restore_` no volume de destino. Inspecione e remova apenas os temporários de uma operação encerrada. Uma saída que já foi publicada deve ser verificada antes de ser usada.
+
+Para ensaiar a recuperação, use a restauração isolada e confira a consulta de registros e fotos antes de qualquer troca operacional. Mantenha o servidor e a tarefa agendada parados durante uma troca manual aprovada. Após validar o conjunto recuperado, reconecte as integrações nas respectivas configurações com as credenciais guardadas separadamente. É possível criar uma segunda cópia diretamente no volume protegido escolhido com `create --output CAMINHO_PROTEGIDO\longevity_backup.zip` e verificar esse ZIP no próprio destino. Restrinja o acesso ao armazenamento e use proteção de volume apropriada aos dados.
+
+O backup é obrigatório antes de ingestões em lote e reconciliação histórica. A reconciliação da linha do tempo, a correção ou reversão de HRV Zepp, o reprocessamento de snapshots Zepp e a opção `--apply` dos laudos históricos exigem o lock compartilhado e backup verificado antes de escrever. Lock ocupado ou backup inválido encerra a operação antes de modificar as medições. A simulação de laudos abre o SQLite somente para leitura. A reconciliação preserva valores e unidades originais já registrados.
 
 ## Retenção
 
-Não há exclusão automática. Escolha quantas cópias manter e revise primeiro os arquivos elegíveis:
+Como ponto de partida, mantenha os dez backups locais mais recentes e uma cópia verificada em volume separado com acesso restrito. Ensaie a restauração a cada trimestre e antes de uma migração importante. Revise o espaço, a idade da última cópia verificável e a lista de arquivos elegíveis antes de aprovar qualquer exclusão:
 
 ```powershell
 .venv\Scripts\python.exe -m src.longevidade.backup retention --dir data\backups --keep 10
@@ -35,6 +39,8 @@ O parâmetro `--keep` deve ser no mínimo 1; o comando considera apenas nomes ge
 Na sincronização integrada, o Zepp é processado primeiro e Google Health depois; Hevy contribui principalmente com treinos. Para a mesma data e campo, `daily_metrics` aceita o último valor não nulo gravado; não há prioridade fixa por fonte em todas as entradas. Um valor nulo não apaga o valor já existente. As avaliações físicas prevalecem sobre métricas diárias na linha de composição quando as datas coincidem. A tabela de qualidade registra fonte por métrica em alguns fluxos, com cobertura parcial. Novas gravações invalidam os registros de qualidade dos campos atualizados, na mesma transação. Registros anteriores a essa regra podem estar desatualizados e o histórico existente não é reatribuído. O campo `source` da linha diária não comprova a origem de cada campo. Não usar essa informação como proveniência completa até corrigir e validar todos os caminhos.
 
 O lock `sync.lock` coordena a sincronização HTTP, agendada, histórica e por webhook e a reconciliação da linha do tempo. A rotina histórica Zepp também cria e verifica backup antes de coletar ou importar. Em caso de contenção ou falha da coleta do webhook, um sinal vazio é salvo ao lado do banco. A próxima sincronização agendada e autenticada tenta coletar a janela habitual de 30 dias. O sinal é retirado após sucesso, e avisos recebidos durante a coleta ficam para a próxima execução. O mecanismo agrupa tentativas sem guardar conteúdo do evento e depende de uma execução agendada futura. A entrega ainda usa processamento em segundo plano. Os sinais locais ficam fora do backup. Os testes verificam exclusão mútua entre processos e não substituem a validação operacional das tarefas agendadas do usuário.
+
+Consulte **Perfil → Integrações** para verificar a última tentativa, o último sucesso e a data do dado mais recente de cada fonte. Uma falha do Hevy com outras fontes concluídas aparece como parcial. A tarefa agendada devolve código 1 quando uma fonte falha, fica parcial ou a tentativa perde o lock, e código 2 em falha crítica do runner. A chamada HTTP retorna 409 quando existe outra operação com o lock. A leitura do estado acompanha o registro persistido mais recente mesmo após reiniciar o servidor.
 
 ## Licenças e mídia
 

@@ -281,6 +281,7 @@ def sync_hevy_workouts(
         repo.log_pipeline_run("Hevy", 0, "AVISO", summary)
         return {
             "status": "AVISO",
+            "outcome": "not_configured",
             "records_read": 0,
             "records_inserted": 0,
             "summary": summary,
@@ -289,14 +290,14 @@ def sync_hevy_workouts(
 
     raw_workouts, err = hevy_client.fetch_all_workouts(max_pages=max_pages)
     if err and not raw_workouts:
-        summary = f"Falha na comunicação com a API do Hevy: {err}"
+        summary = "Falha na comunicação com a API do Hevy."
         repo.log_pipeline_run("Hevy", 0, "ERRO", summary)
         return {
             "status": "ERRO",
             "records_read": 0,
             "records_inserted": 0,
             "summary": summary,
-            "exception_message": err,
+            "exception_message": summary,
         }
 
     normalized = [normalize_hevy_workout(w) for w in raw_workouts]
@@ -305,7 +306,7 @@ def sync_hevy_workouts(
     status = "SUCESSO" if not err else "AVISO"
     summary = f"Sincronizados {inserted} treinos do Hevy ({len(raw_workouts)} lidos)"
     if err:
-        summary += f" | Advertência: {err}"
+        summary += " | Parte dos treinos não pôde ser consultada."
 
     repo.log_pipeline_run("Hevy", inserted, status, summary)
 
@@ -314,5 +315,5 @@ def sync_hevy_workouts(
         "records_read": len(raw_workouts),
         "records_inserted": inserted,
         "summary": summary,
-        "exception_message": err,
+        "exception_message": "Parte dos treinos não pôde ser consultada." if err else None,
     }

@@ -61,11 +61,15 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `GET`, `PUT` | `/api/checkins/{date_ref}` | Proprietário | Consulta ou grava check-in da data `YYYY-MM-DD`; inclui energia, disposição percebida e qualidade subjetiva do sono em escala opcional de 1–5 (valores omitidos por clientes antigos preservam os campos novos) |
 | `GET`, `POST` | `/api/metrics` | Proprietário | Consulta séries (`?days=` ou `start_date`/`end_date` ≤ 90 dias) ou faz upsert diário com proveniência. O POST aceita `rhr_protocol: "awake_resting"` com `rhr_bpm` válido quando a medição ocorreu em repouso acordado. O método fica na proveniência da FC. |
 | `GET` | `/api/steps/analytics` \| `/api/metrics/steps/analytics` | Proprietário | Analítica detalhada de passos diários/horários |
-| `GET` | `/api/metrics/sync/status` \| `/api/sync/status` | Proprietário | Estado da sincronização: `is_syncing`, `started_at`, `current_source` (`zepp`, `google_health`, `hevy` ou `finalizing`) e `source_statuses` (`pending`, `running`, `completed`, `partial`, `error`, `skipped`); sem progresso percentual |
+| `GET` | `/api/metrics/sync/status` \| `/api/sync/status` | Progresso e histórico persistido. Com `details=true`, acrescenta o estado e os horários de Zepp, Google Health e Hevy. |
 | `POST` | `/api/metrics/sync/zepp` \| `/api/v1/sync/zepp` | Proprietário | Executa sincronização Zepp (+ ingestão local) sob `file_sync_lock` |
 | `POST` | `/api/metrics/sync/all` \| `/api/sync/all` | Proprietário | Sincronização síncrona combinada Zepp + Google Health + Hevy; consultar `GET /api/sync/status` para identificar a etapa atual durante operações longas |
 
 No registro manual, `date_ref` é o dia civil da medição em `AAAA-MM-DD`. Datas inválidas ou posteriores ao dia atual no fuso do perfil retornam HTTP 422. Campos omitidos ou nulos no upsert preservam o valor e a proveniência existentes. Enviar os dois componentes não nulos da pressão no mesmo registro manual cria uma referência compartilhada. O GET retorna `blood_pressure_paired: true` quando ambos os componentes atuais têm essa referência na proveniência. Registros legados sem a referência e componentes atualizados independentemente retornam `false`. Os campos individuais continuam disponíveis.
+
+O estado da sincronização mantém `is_syncing`, `started_at`, `current_source` e `source_statuses` para acompanhamento da última execução. `last_attempt` e `last_attempt_status` identificam a tentativa mais recente, inclusive `lock_busy`. `last_sync` indica a última execução concluída com sucesso ou parcialmente. Quando o processo anterior perdeu o lock sem registrar conclusão, a execução aparece como `interrupted`. Com `details=true`, cada item de `sources` retorna `status`, `last_attempt`, `last_success`, `latest_data` (dia da última observação atribuível à fonte) e `recovery` (`retry`, `wait` ou `configure`, quando aplicável).
+
+As rotas de sincronização retornam `outcome` com `success`, `partial`, `error`, `not_configured` ou `no_new_data` quando aplicável. O HTTP 409 sinaliza o lock ocupado. O erro da coleta primária Zepp continua retornando HTTP 502 antes da importação secundária.
 
 ### 3.3 Zepp e Google Health API v4
 | Método | Caminho | Quem | Finalidade |

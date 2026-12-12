@@ -8,9 +8,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 import sqlite3
-import subprocess
 import sys
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -22,6 +20,7 @@ for import_root in (ROOT, ROOT / "src"):
     if str(import_root) not in sys.path:
         sys.path.insert(0, str(import_root))
 from backend.app.config import get_db_path
+from longevidade.backup import create_verified_backup
 from longevidade.sync_lock import file_sync_lock
 
 
@@ -130,25 +129,6 @@ def _preview(conn: sqlite3.Connection, data_dir: Path, start: date, end: date) -
     return changes
 
 
-def _create_backup() -> None:
-    env = dict(os.environ)
-    env["PYTHONPATH"] = ""
-    db_path = Path(env.get("LONGEVIDADE_DB_PATH") or ROOT / "data" / "longevity.sqlite3")
-    backup_path = ROOT / "data" / "backups" / f"longevity_backup_zepp-hrv-{uuid.uuid4().hex}.zip"
-    result = subprocess.run([sys.executable, "-m", "src.longevidade.backup", "create", "--db", str(db_path), "--output", str(backup_path)], cwd=ROOT,
-                            env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
-    if result.returncode != 0:
-        raise RuntimeError("O backup consistente falhou; nenhuma reconciliação foi aplicada.")
-    if not backup_path.is_file():
-        raise RuntimeError("O backup não foi localizado após a criação; nenhuma reconciliação foi aplicada.")
-    verified = subprocess.run([sys.executable, "-m", "src.longevidade.backup", "verify", str(backup_path)],
-                              cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
-    # `backup verify` exits 0 and reports `valid` (not `success`) after its
-    # SHA-256 and SQLite integrity checks; avoid locale-dependent text checks.
-    if verified.returncode != 0:
-        raise RuntimeError("A verificação do backup falhou; nenhuma reconciliação foi aplicada.")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", type=date.fromisoformat, help="Data inicial inclusiva (YYYY-MM-DD)")
@@ -157,13 +137,12 @@ def main() -> int:
     parser.add_argument("--rollback", help="Reverter um ID de reconciliação se o valor ainda não mudou")
     args = parser.parse_args()
     db_path = get_db_path()
-    os.environ["LONGEVIDADE_DB_PATH"] = str(db_path)
     if not db_path.is_file():
         parser.error(f"Banco de dados não encontrado: {db_path}")
 
     if args.rollback:
-        with file_sync_lock():
-            _create_backup()
+        with file_sync_lock(db_path.parent / "sync.lock"):
+            create_verified_backup(db_path, "Backup anterior à reversão de HRV Zepp")
             conn = sqlite3.connect(db_path)
             conn.row_factory = sqlite3.Row
             try:
@@ -199,18 +178,18 @@ def main() -> int:
     if args.start is None or args.end is None or args.end < args.start or (args.end - args.start).days > 3650:
         parser.error("Informe --start e --end em ordem cronológica, com no máximo dez anos.")
     data_dir = ROOT / "integrations" / "zepp" / "data"
-    conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    try:
-        changes = _preview(conn, data_dir, args.start, args.end)
-        if not args.apply:
-            print(json.dumps({"mode": "preview", "changes": changes}, ensure_ascii=False, indent=2))
-            return 0
-    finally:
-        conn.close()
+    if not args.apply:
+        conn = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        try:
+            changes = _preview(conn, data_dir, args.start, args.end)
+        finally:
+            conn.close()
+        print(json.dumps({"mode": "preview", "changes": changes}, ensure_ascii=False, indent=2))
+        return 0
 
-    with file_sync_lock():
-        _create_backup()
+    with file_sync_lock(db_path.parent / "sync.lock"):
+        create_verified_backup(db_path, "Backup anterior à reconciliação de HRV Zepp")
         conn = sqlite3.connect(db_path)
         conn.row_factory = sqlite3.Row
         try:

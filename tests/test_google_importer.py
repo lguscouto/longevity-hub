@@ -313,7 +313,7 @@ class TestResultContract:
 
         assert set(resultado.keys()) == self.CONTRACT_KEYS
         assert resultado["status"] == "AVISO"
-        assert resultado["exception_type"] is None
+        assert resultado["exception_type"] == "MISSING_CONFIGURATION"
 
     def test_contrato_sucesso(self, repo: LongevityRepository, google_data_dir: Path):
         """Com dados sintéticos, contrato é respeitado e exception é None."""

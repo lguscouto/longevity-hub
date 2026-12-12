@@ -85,6 +85,7 @@ def sync_google_health_api(
             source_path=gh_client.token_path,
             status="AVISO",
             summary=reason,
+            exception_type="MISSING_CONFIGURATION",
         )
         repo.log_pipeline_run("GoogleHealthAPI", 0, result["status"], result["summary"])
         return result
@@ -150,7 +151,7 @@ def sync_google_health_api(
         else:
             rejected += 1
 
-    status = "SUCESSO" if not errors else ("AVISO" if inserted > 0 else "ERRO")
+    status = "SUCESSO" if not errors else ("AVISO" if inserted > 0 or raw_inserted > 0 else "ERRO")
     summary = f"Sincronizados {inserted} registros da Google Health API v4 ({len(records)} lidos"
     if raw_inserted > 0:
         summary += f", {raw_inserted} pontos brutos arquivados"
@@ -179,6 +180,7 @@ def sync_google_health_api(
         exception_type="API_WARNING" if errors else None,
         exception_message="Falha na consulta ao Google Health." if errors else None,
     )
+    result["raw_inserted"] = raw_inserted
     repo.log_pipeline_run("GoogleHealthAPI", inserted, result["status"], result["summary"])
     try:
         repo.sync_latest_profile_weight()
@@ -200,7 +202,8 @@ def import_google_health_data(
             records_rejected=0,
             source_path=data_dir,
             status="AVISO",
-            summary=f"Diretório {data_dir} não existe",
+            summary="O diretório da fonte local do Google Health não existe.",
+            exception_type="MISSING_CONFIGURATION",
         )
         repo.log_pipeline_run("GoogleHealth", 0, result["status"], result["summary"])
         return result
@@ -370,10 +373,8 @@ def import_google_health_data(
             records_rejected += 1
 
     log_summary = f"Importados/Reconciliados {records_inserted} registros do Google Health ({records_rejected} rejeitados de {len(daily_records)} datas)"
-    if all_errors:
-        log_summary += f" | {total_errors} advertência(s): {'; '.join(all_errors[:5])}"
-        if len(all_errors) > 5:
-            log_summary += f" (+{len(all_errors) - 5} mais)"
+    if total_errors:
+        log_summary += f" | {total_errors} advertência(s) no processamento local."
 
     result = _make_result(
         records_read=records_read,

@@ -113,9 +113,9 @@ def test_scheduled_sync_reports_a_structured_hevy_failure(
     assert result["zepp"]["status"] == result["google_health"]["local"]["status"] == "SUCESSO"
     assert result["hevy"]["status"] == "ERRO"
     run = next(run for run in evolution_repository.get_pipeline_runs() if run["source"] == "ScheduledSync")
-    if run["status"] == "SUCESSO" and not result["errors"]:
-        pytest.xfail("F3: o agendador registra sucesso quando Hevy retorna uma falha estruturada.")
-    assert run["status"] in {"AVISO", "ERRO"}
+    assert run["status"] == "AVISO"
+    assert result["status"] == "partial"
+    assert result["success"] is False
     assert result["errors"]
 
 
@@ -129,15 +129,15 @@ def test_interrupted_backup_does_not_publish_an_archive_and_allows_retry(
     photo = photos / "synthetic.jpg"
     photo.write_bytes(b"synthetic")
     destination = tmp_path / "backup.zip"
-    original_write = zipfile.ZipFile.write
+    original_open = zipfile.ZipFile.open
 
-    def interrupt_photo_write(archive: zipfile.ZipFile, filename: str | Path, **kwargs: object) -> None:
-        if Path(filename) == photo:
+    def interrupt_photo_write(archive, name, mode="r", **kwargs):
+        if name == "photos/synthetic.jpg" and mode == "w":
             raise InterruptedError("interrupção sintética no empacotamento")
-        original_write(archive, filename, **kwargs)
+        return original_open(archive, name, mode, **kwargs)
 
     with monkeypatch.context() as interrupted:
-        interrupted.setattr(zipfile.ZipFile, "write", interrupt_photo_write)
+        interrupted.setattr(zipfile.ZipFile, "open", interrupt_photo_write)
         with pytest.raises(InterruptedError, match="interrupção sintética"):
             create_backup(database, destination, photos_dir=photos)
 

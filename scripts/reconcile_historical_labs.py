@@ -24,6 +24,8 @@ from typing import Any, Dict, List, Tuple
 
 from longevidade.ingestion.lab_parser import OPTIMAL_LONGEVITY_TARGETS
 from longevidade.metrics.unit_conversion import INPUT_KEY_TO_CANONICAL, normalize_clinical_inputs
+from longevidade.backup import create_verified_backup
+from longevidade.sync_lock import file_sync_lock
 
 
 def inspect_and_reconcile_labs(
@@ -45,9 +47,20 @@ def inspect_and_reconcile_labs(
     if not path.exists():
         raise FileNotFoundError(f"Banco de dados não encontrado em '{path}'")
 
-    conn = sqlite3.connect(path, timeout=30.0)
+    if not apply_changes:
+        return _inspect(path, False, verbose)
+    with file_sync_lock(path.parent / "sync.lock", timeout_seconds=0.1):
+        create_verified_backup(path, "Backup anterior à reconciliação de laudos")
+        return _inspect(path, True, verbose)
+
+
+def _inspect(path: Path, apply_changes: bool, verbose: bool) -> dict[str, Any]:
+    uri = path.resolve().as_uri() + ("?mode=rw" if apply_changes else "?mode=ro")
+    conn = sqlite3.connect(uri, uri=True, timeout=30.0)
     conn.row_factory = sqlite3.Row
     try:
+        if apply_changes:
+            conn.execute("BEGIN IMMEDIATE")
         # Verifica se as colunas raw_value e raw_unit existem
         cols_info = conn.execute("PRAGMA table_info(lab_results);").fetchall()
         col_names = {row["name"] for row in cols_info}
@@ -151,7 +164,7 @@ def inspect_and_reconcile_labs(
             print("Alterações persistidas com sucesso!")
         elif not apply_changes and needs_update:
             print("\n[MODO SIMULAÇÃO --dry-run]: Nenhuma alteração foi realizada no banco de dados.")
-            print("Para aplicar as mudanças, execute com a flag '--apply' após criar backup.")
+            print("O modo --apply cria e verifica um backup antes da reconciliação.")
 
         return {
             "total_checked": total_checked,

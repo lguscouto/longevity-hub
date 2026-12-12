@@ -176,18 +176,23 @@ class ExerciseLinkInput(BaseModel):
 def sync_hevy(req: HevySyncRequest = HevySyncRequest()) -> Dict[str, Any]:
     """Dispara a sincronização de treinos do Hevy para o repositório SQLite."""
     db_path = get_db_path()
-    initialize_db(db_path)
-    repo = LongevityRepository(db_path)
     client = HevyClient()
 
     from longevidade.sync_lock import file_sync_lock, SyncLockTimeoutError
+    from longevidade.sync_status import record_sync_contention, track_sync
 
     lock_file = db_path.parent / "sync.lock"
     try:
         with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1):
-            result = sync_hevy_workouts(repo=repo, client=client, max_pages=req.max_pages or 100)
+            initialize_db(db_path)
+            repo = LongevityRepository(db_path)
+            with track_sync(repo, "http-hevy") as run:
+                run.start("hevy")
+                result = sync_hevy_workouts(repo=repo, client=client, max_pages=req.max_pages or 100)
+                result = {**result, "outcome": run.finish("hevy", result)}
             return result
     except SyncLockTimeoutError:
+        record_sync_contention(db_path, "http-hevy")
         raise HTTPException(
             status_code=409,
             detail="Outra operação de sincronização está em andamento no sistema operacional (lock de arquivo ocupado).",
