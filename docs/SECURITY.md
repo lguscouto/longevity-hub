@@ -50,7 +50,8 @@
   - Laudos limitados a `16 MB`, `20` páginas, `20` megapixels e subprocesso isolado com timeout de `60s`.
   - Fotos corporais restritas a `JPEG`/`PNG`/`WEBP` ≤ `15 MB` (máx `20`/avaliação), validadas por Pillow + magic bytes, com remoção de metadados EXIF, hash `SHA-256` e validação estrita contra *path traversal* no download/stream.
 - **Webhooks Google Health:** exigem `GOOGLE_HEALTH_WEBHOOK_SECRET` ou `GOOGLE_HEALTH_ENDPOINT_AUTH` e/ou verificação de assinatura ECDSA P-256 (Tink).
-- **Privacidade no Copiloto IA:** modo padrão `minimal` omite identificadores pessoais; modo `full` é opt-in; toda chamada de chat/insights exige revisão prévia via `POST /api/ai/context-preview` (`review_hash` SHA-256).
+- **Consentimento para IA externa.** Chat, análise, suplementos e síntese contextual usam a mesma revisão. A prévia local apresenta o provedor, o modelo e as mensagens exatas de sistema e usuário. O `review_hash` assina o conteúdo com HMAC-SHA256, expira em dez minutos e é invalidado quando o processo reinicia. Mudanças no conteúdo revisado exigem nova prévia. O teste de conexão envia uma mensagem fixa. [Contrato da API](API.md#37-timeline-context-insights-copiloto-ia-e-relatórios) · [HMAC no Python](https://docs.python.org/3/library/hmac.html)
+- **Modo mínimo.** O contexto automático omite identificadores diretos do perfil e campos de texto livre como anotações de suplementos, títulos e descrições de eventos e detalhes livres da síntese. O texto digitado e as instruções personalizadas continuam visíveis para revisão. O histórico local de novos envios guarda metadados e títulos fixos, sem transcrever perguntas, respostas ou resultados narrativos. O modo `full` preserva conteúdo no histórico. Registros anteriores seguem a política de retenção existente.
 - **Logs e respostas:** nunca registrar chaves, tokens ou payload bruto clínico em logs (`data/sync.log`, `pipeline_run`) nem devolver stack traces ou caminhos locais ao cliente.
 
 ---

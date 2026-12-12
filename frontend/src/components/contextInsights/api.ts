@@ -27,11 +27,12 @@ export async function fetchContextExplanation(
 export async function synthesizeContextExplanation(
   metric: string,
   dateRef: string,
+  reviewHash: string,
 ): Promise<SynthesizeResponse> {
   return requestJson<SynthesizeResponse>('/api/context/explain/synthesize', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ metric, date_ref: dateRef }),
+    body: JSON.stringify({ metric, date_ref: dateRef, review_hash: reviewHash }),
   })
 }
 

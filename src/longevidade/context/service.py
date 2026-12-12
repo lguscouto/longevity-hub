@@ -46,15 +46,13 @@ from longevidade.context.timeline import (
 )
 
 
-from longevidade.ai.secrets_store import AISecretsStore
 
 
 class TimelineContextService:
     """Orquestrador do motor de Linha do Tempo e Contexto."""
 
-    def __init__(self, db_path: str | Path, secrets_store: Optional[AISecretsStore] = None):
+    def __init__(self, db_path: str | Path):
         self.db_path = Path(db_path)
-        self.secrets_store = secrets_store
 
     @contextmanager
     def _get_connection(self) -> Iterator[sqlite3.Connection]:
@@ -259,16 +257,6 @@ class TimelineContextService:
         user_tz = self.get_user_timezone()
         with self._get_connection() as conn:
             return compute_context_attribution(conn, metric, target_date, user_tz)
-
-    def synthesize_explanation(self, metric: str, target_date: str) -> Dict[str, Any]:
-        """Gera síntese narrativa da alteração (usando IA se disponível, com fallback determinístico)."""
-        from longevidade.context.explanations import synthesize_explanation_with_ai
-
-        explanation = self.explain_change(metric, target_date)
-        with self._get_connection() as conn:
-            return synthesize_explanation_with_ai(
-                explanation, conn, db_path=self.db_path, secrets_store=self.secrets_store
-            )
 
     def record_insight_feedback(
         self,
@@ -478,14 +466,11 @@ _SERVICE_INSTANCE: Optional[TimelineContextService] = None
 
 def get_timeline_service(
     db_path: Optional[str | Path] = None,
-    secrets_store: Optional[AISecretsStore] = None,
 ) -> TimelineContextService:
     """Factory singleton para o serviço da Timeline."""
     global _SERVICE_INSTANCE
-    if db_path is not None or secrets_store is not None:
-        from backend.app.config import get_db_path
-        resolved_path = db_path if db_path is not None else get_db_path()
-        _SERVICE_INSTANCE = TimelineContextService(resolved_path, secrets_store=secrets_store)
+    if db_path is not None:
+        _SERVICE_INSTANCE = TimelineContextService(db_path)
     elif _SERVICE_INSTANCE is None:
         from backend.app.config import get_db_path
         _SERVICE_INSTANCE = TimelineContextService(get_db_path())

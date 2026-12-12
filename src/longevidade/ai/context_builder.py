@@ -304,7 +304,9 @@ def build_patient_clinical_context(
             w_date = w.get("workout_date") or "N/A"
             w_title = w.get("title")
             w_act = w.get("activity_type")
-            if w_title and w_act and w_title != w_act:
+            if minimal_mode:
+                w_name = "Treino"
+            elif w_title and w_act and w_title != w_act:
                 w_name = f"{w_title} - {w_act}"
             else:
                 w_name = w_title or w_act or "Treino"
@@ -357,7 +359,8 @@ def build_patient_clinical_context(
             tit = ev.get("title") or "Evento"
             sig = ev.get("significance") or "normal"
             if minimal_mode:
-                lines.append(f"- Data: {d} | [{cat.upper()}] {tit} (Significância: {sig})")
+                event_type = (ev.get("event_type") or "evento").replace("_", " ")
+                lines.append(f"- Data: {d} | [{cat.upper()}] {event_type} (Significância: {sig})")
             else:
                 desc = f": {ev['description']}" if ev.get("description") else ""
                 lines.append(f"- Data: {d} | [{cat.upper()}] {tit}{desc} (Significância: {sig})")
@@ -428,7 +431,10 @@ def build_patient_clinical_context(
     if supplements:
         for s in supplements:
             cat = s.get("category", "Suplemento")
-            lines.append(f"- [{cat.upper()}] {s.get('name')}: {s.get('dosage')} (Horário: {s.get('timing')}) | Início: {s.get('start_date')} | Nota: {s.get('notes', '-')}")
+            details = f"- [{cat.upper()}] {s.get('name')}: {s.get('dosage')} (Horário: {s.get('timing')}) | Início: {s.get('start_date')}"
+            if not minimal_mode:
+                details += f" | Nota: {s.get('notes', '-')}"
+            lines.append(details)
     else:
         lines.append("Nenhum composto ativo registrado.")
 

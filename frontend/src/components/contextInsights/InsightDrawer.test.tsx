@@ -158,6 +158,10 @@ describe('InsightDrawer', () => {
     const user = userEvent.setup()
     requestJsonMock.mockResolvedValueOnce(mockExplanation)
     requestJsonMock.mockResolvedValueOnce({
+      provider: 'openai', model: 'gpt-4o', privacy_mode: 'minimal',
+      user_prompt: 'Contexto sintético da mudança', system_prompt: 'Instruções', review_hash: 'revisao-sintetica',
+    })
+    requestJsonMock.mockResolvedValueOnce({
       text: 'A análise sugere que a ingesta de 2 doses de álcool reduziu sua recuperação vagal noturna.',
       is_ai_generated: true,
       provider: 'openai',
@@ -179,12 +183,32 @@ describe('InsightDrawer', () => {
 
     const aiButton = screen.getByText('Aprofundar com o Copiloto')
     await user.click(aiButton)
+    expect(await screen.findByText('Contexto sintético da mudança')).toBeInTheDocument()
+    expect(requestJsonMock.mock.calls.some(([url]) => url === '/api/context/explain/synthesize')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Enviar e continuar' }))
+    expect(requestJsonMock).toHaveBeenCalledWith(
+      '/api/context/explain/synthesize',
+      expect.objectContaining({ body: JSON.stringify({ metric: 'hrv_ms', date_ref: '2026-09-24', review_hash: 'revisao-sintetica' }) }),
+    )
+
 
     await waitFor(() => {
       expect(
         screen.getByText(/A análise sugere que a ingesta de 2 doses de álcool/i)
       ).toBeInTheDocument()
     })
+  })
+
+  it('renders the local synthesis without opening a consent dialogue', async () => {
+    const user = userEvent.setup()
+    requestJsonMock.mockResolvedValueOnce(mockExplanation)
+    requestJsonMock.mockResolvedValueOnce({ local_result: { text: 'Resumo local sintético', note: 'Sem provedor' } })
+    render(<InsightDrawer isOpen onClose={vi.fn()} metric="hrv_ms" date="2026-09-24" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Aprofundar com o Copiloto' }))
+    expect(await screen.findByText('Resumo local sintético')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(requestJsonMock.mock.calls.some(([url]) => url === '/api/context/explain/synthesize')).toBe(false)
   })
 
   it('calls onClose when close button is clicked', async () => {

@@ -140,7 +140,10 @@ def test_analyze_supplements_endpoint(client, monkeypatch):
         lambda repo, provider, msg: "mock-key",
     )
 
-    res = client.post("/api/supplements/analyze-ai", json={"date_ref": "2026-09-22"})
+    body = {"date_ref": "2026-09-22"}
+    preview = client.post("/api/ai/context-preview", json={"action": "supplements", **body})
+    assert preview.status_code == 200
+    res = client.post("/api/supplements/analyze-ai", json={**body, "review_hash": preview.json()["review_hash"]})
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "ok"

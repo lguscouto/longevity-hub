@@ -8,6 +8,7 @@ import { AnalysisPanel } from './ai/AnalysisPanel';
 import { CopilotChat } from './ai/CopilotChat';
 import { ReportHistoryList } from './ai/ReportHistoryList';
 import { AIPrivacyDialog } from './ai/AIPrivacyDialog';
+import { useAIContextReview } from './ai/useAIContextReview';
 import {
   AICopilotMode,
   AIResponseData,
@@ -132,6 +133,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
             : '';
           const isAutomated =
             !item.user_prompt ||
+            (item.category && item.category !== 'chat') ||
             item.user_prompt.startsWith('Análise geral automatizada') ||
             item.user_prompt.startsWith('Análise automatizada');
           if (!isAutomated) {
@@ -159,23 +161,14 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
   const privacyModeLabel = PRIVACY_MODE_LABELS[privacyMode];
   const privacyModeDescription = PRIVACY_MODE_DESCRIPTIONS[privacyMode];
 
-  const [pendingConfirm, setPendingConfirm] = useState<{
-    actionLabel: string;
-    resolve: (ok: boolean) => void;
-    preview: { provider: string; model: string; privacy_mode: string; context: string; system_prompt: string; review_hash: string };
-  } | null>(null);
+  const review = useAIContextReview();
 
-  const confirmExternalAIRequest = async (actionLabel: string, action: 'chat' | 'analysis', timeWindow: TimeWindow = '30d', prompt = ''): Promise<string | null> => {
+  const confirmExternalAIRequest = async (...args: Parameters<typeof review.requestReview>) => {
     try {
-      const preview = await requestJson<{ provider: string; model: string; privacy_mode: string; context: string; system_prompt: string; review_hash: string }>('/api/ai/context-preview', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, time_window: timeWindow, prompt }),
-      });
-      if (!preview?.review_hash || typeof preview.context !== 'string') throw new Error('Prévia indisponível');
-      const accepted = await new Promise<boolean>((resolve) => setPendingConfirm({ actionLabel, resolve, preview }));
-      return accepted ? preview.review_hash : null;
-    } catch {
-      setErrorMsg('Não foi possível preparar a prévia dos dados para envio.');
+      const outcome = await review.requestReview(...args);
+      return outcome && 'reviewHash' in outcome ? outcome.reviewHash : null;
+    } catch (caught) {
+      setErrorMsg(caught instanceof ApiError ? caught.message : 'Não foi possível preparar a prévia dos dados para envio.');
       return null;
     }
   };
@@ -208,7 +201,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
 
   const handleGenerateAnalysis = async (win: TimeWindow = '30d') => {
     const actionText = TIME_WINDOW_ACTION_TEXTS[win] || 'os insights de saúde';
-    const reviewHash = await confirmExternalAIRequest(actionText, 'analysis', win);
+    const reviewHash = await confirmExternalAIRequest(actionText, { action: 'analysis', time_window: win });
     if (!reviewHash) return;
 
     const controller = new AbortController();
@@ -266,7 +259,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
   const handleSendChatMessage = async (promptText?: string) => {
     const textToSend = (promptText ?? chatInput).trim();
     if (!textToSend) return;
-    const reviewHash = await confirmExternalAIRequest('enviar sua mensagem ao chat do Copiloto', 'chat', '30d', textToSend);
+    const reviewHash = await confirmExternalAIRequest('enviar sua mensagem ao chat do Copiloto', { action: 'chat', prompt: textToSend });
     if (!reviewHash) return;
 
     const userTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -388,21 +381,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
       )}
 
       {/* Diálogo Acessível de Confirmação de Envio para IA Externa */}
-      <AIPrivacyDialog
-        pendingConfirm={pendingConfirm}
-        onClose={() => {
-          pendingConfirm?.resolve(false);
-          setPendingConfirm(null);
-        }}
-        onConfirm={() => {
-          pendingConfirm?.resolve(true);
-          setPendingConfirm(null);
-        }}
-        activeProvider={activeProvider}
-        selectedModel={selectedModel}
-        privacyModeLabel={pendingConfirm ? PRIVACY_MODE_LABELS[normalizePrivacyMode(pendingConfirm.preview.privacy_mode)] : privacyModeLabel}
-        privacyModeDescription={pendingConfirm ? PRIVACY_MODE_DESCRIPTIONS[normalizePrivacyMode(pendingConfirm.preview.privacy_mode)] : privacyModeDescription}
-      />
+      <AIPrivacyDialog pending={review.pending} onDecision={review.finishReview} />
     </div>
   );
 };

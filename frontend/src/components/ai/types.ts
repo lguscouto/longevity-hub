@@ -65,6 +65,11 @@ export const PRIVACY_MODE_DESCRIPTIONS: Record<PrivacyMode, string> = {
   full: 'O contexto automático inclui mais informações do perfil e do histórico, que serão enviadas ao provedor escolhido.',
 };
 
+export const PRIVACY_HISTORY_DESCRIPTIONS: Record<PrivacyMode, string> = {
+  minimal: 'O histórico local guarda apenas os detalhes do envio, sem a pergunta e a resposta.',
+  full: 'O conteúdo gerado é salvo no histórico local.',
+};
+
 export const TIME_WINDOW_LABELS: Record<TimeWindow, string> = {
   today: 'Hoje (24h)',
   '7d': 'Semana (7d)',

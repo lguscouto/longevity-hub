@@ -48,7 +48,7 @@ function mockAISettings(settings: Record<string, unknown> = {}) {
     if (path === '/api/ai/history') return []
     if (path === '/api/ai/reports/latest') return { status: 'empty', result: null }
     if (path === '/api/ai/reports') return []
-    if (path === '/api/ai/context-preview') return { provider: settings.active_provider || 'openai', model: settings.selected_model || 'gpt-4o-mini', privacy_mode: settings.privacy_mode || 'minimal', context: 'Dados sintéticos', system_prompt: 'Instruções', review_hash: 'a'.repeat(64) }
+    if (path === '/api/ai/context-preview') return { provider: settings.active_provider || 'openai', model: settings.selected_model || 'gpt-4o-mini', privacy_mode: settings.privacy_mode || 'minimal', user_prompt: 'Dados sintéticos', system_prompt: 'Instruções', review_hash: 'a'.repeat(64) }
     if (path === '/api/ai/generate-insights' && init?.method === 'POST') {
       return { result: { summary: 'Resumo fake de teste', insights: [] } }
     }
@@ -183,7 +183,7 @@ describe('AICopilotView external AI privacy consent', () => {
       if (path === '/api/ai/history') return []
       if (path === '/api/ai/reports/latest') return { status: 'empty', result: null }
       if (path === '/api/ai/reports') return []
-      if (path === '/api/ai/context-preview') return { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash-0731', privacy_mode: 'minimal', context: 'Dados sintéticos', system_prompt: 'Instruções', review_hash: 'a'.repeat(64) }
+      if (path === '/api/ai/context-preview') return { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash-0731', privacy_mode: 'minimal', user_prompt: 'Dados sintéticos', system_prompt: 'Instruções', review_hash: 'a'.repeat(64) }
       if (path === '/api/ai/generate-insights' && init?.method === 'POST') {
         return await insightsPromise
       }

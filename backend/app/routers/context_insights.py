@@ -24,13 +24,13 @@ from longevidade.context.models import (
 from longevidade.context.service import TimelineContextService, get_timeline_service
 
 
-from backend.app.routers.ai import get_ai_secrets_store
+from backend.app.routers.ai import SynthesizePayload, synthesize_reviewed_explanation
 
 router = APIRouter(prefix="/api/context", tags=["Context Insights"])
 
 
 def _get_service() -> TimelineContextService:
-    return get_timeline_service(get_db_path(), secrets_store=get_ai_secrets_store())
+    return get_timeline_service(get_db_path())
 
 
 class InsightFeedbackPayload(BaseModel):
@@ -42,11 +42,6 @@ class InsightFeedbackPayload(BaseModel):
     user_notes: Optional[str] = None
     additional_context: Optional[str] = None
     insight_id: Optional[str] = None
-
-
-class SynthesizePayload(BaseModel):
-    metric: str
-    date_ref: str
 
 
 @router.get("/changes/{metric}")
@@ -81,13 +76,7 @@ def explain_metric_change(
 @router.post("/explain/synthesize")
 def synthesize_explanation_endpoint(payload: SynthesizePayload):
     """Gera síntese narrativa da alteração (usando IA se configurada, com fallback determinístico)."""
-    service = _get_service()
-    try:
-        return service.synthesize_explanation(payload.metric, payload.date_ref)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Erro ao sintetizar explicação: {exc}")
+    return synthesize_reviewed_explanation(payload)
 
 
 @router.post("/feedback", status_code=status.HTTP_201_CREATED)

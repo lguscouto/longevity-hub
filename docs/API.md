@@ -137,7 +137,7 @@ O Hub opera em `v4` com o conjunto atual de permissões OAuth. A entrada `heart-
 | `DELETE` | `/api/supplements/catalog/{item_id}` | Proprietário | Remove item personalizado do catálogo |
 | `GET` | `/api/supplements/logs/{date_str}` | Proprietário | IDs marcados como tomados na data |
 | `POST` | `/api/supplements/toggle` | Proprietário | Alterna tomada diária |
-| `POST` | `/api/supplements/analyze-ai` | Proprietário | Parecer de IA sobre a pilha ativa |
+| `POST` | `/api/supplements/analyze-ai` | Proprietário | Alias da análise de suplementos, com o mesmo `review_hash` obrigatório |
 | `DELETE` | `/api/supplements/{supplement_id}` \| `POST /api/supplements/delete` | Proprietário | Remove composto com auditoria |
 | `POST` | `/api/compliance` | Proprietário | Registra os 4 pilares diários (`0..100%`) |
 | `GET` | `/api/compliance/history` | Proprietário | Histórico de conformidade |
@@ -172,21 +172,25 @@ O Hub opera em `v4` com o conjunto atual de permissões OAuth. A entrada `heart-
 | `POST`, `GET` | `/api/timeline/reconcile` \| `/api/timeline/reconcile/status` | Proprietário | Dispara/consulta reconciliação da timeline (com backup prévio) |
 | `GET`, `PUT` | `/api/timeline/timezone` | Proprietário | Lê ou altera timezone do perfil |
 | `GET` | `/api/context/changes/{metric}` \| `/api/context/explain/{metric}` | Proprietário | Mudanças recentes e explicação determinística |
-| `POST` | `/api/context/explain/synthesize` | Proprietário | Síntese explicativa via IA |
+| `POST` | `/api/context/explain/synthesize` | Proprietário | Recebe `metric`, `date_ref` e `review_hash` para síntese externa. Sem chave configurada, retorna a explicação local |
 | `POST` | `/api/context/feedback` | Proprietário | Registra feedback do usuário (`insight_feedback`) |
 | `GET`, `POST` | `/api/context/associations` \| `/api/context/associations/recompute` | Proprietário | Consulta ou recalcula `personal_associations` |
 | `GET`, `POST` | `/api/context/change-points` \| `/api/context/change-points/detect` | Proprietário | Lista ou detecta `metric_change_points` |
 | `GET` | `/api/context/before-after/{intervention_id}?days_before=30&days_during=30&days_after=30` | Proprietário | Mantém os campos legados da comparação e acrescenta médias, medianas e cobertura descritivas para antes/durante/após. Janelas entre 7 e 180 dias; o período posterior só aparece após o fim registrado. Não demonstra causalidade. |
 | `GET` | `/api/context/n-of-1/{experiment_id}/confounders` | Proprietário | Balanço de confundidores para experimento N-of-1 |
 | `POST` | `/api/context/confounders/balance` | Proprietário | Análise customizada de confundidores |
-| `POST` | `/api/ai/context-preview` | Proprietário | Prévia exata do provedor, prompt e contexto + `review_hash` SHA-256 (sem chamar LLM) |
+| `POST` | `/api/ai/context-preview` | Proprietário | Prévia local com provedor, modelo, privacidade, `user_prompt`, `system_prompt` e `review_hash` temporário |
 | `GET`, `POST` | `/api/ai/settings` | Proprietário | Lê/grava provedor, modelo, `privacy_mode` (`minimal`/`full`) e chaves no cofre (retorno mascarado) |
-| `POST` | `/api/ai/test-connection` | Proprietário | Testa conectividade com provedor de IA |
+| `POST` | `/api/ai/test-connection` | Proprietário | Testa conectividade com prompt fixo, sem contexto clínico |
 | `POST` | `/api/ai/generate-insights` \| `chat` \| `analyze-supplements` | Proprietário | Executa análise/chat/parecer usando o `review_hash` revisado e grava histórico |
 | `GET` | `/api/ai/history` \| `reports` \| `reports/latest` \| `reports/{report_id}` | Proprietário | Histórico de interações e relatórios de IA persistidos |
 | `GET` | `/api/reports/measurements-export` | Proprietário | ZIP portátil UTF-8 (`manifest.json`, `LEIA-ME.txt`, JSONs; sem fotos nem segredos) |
 | `GET` | `/api/reports/doctor-briefing/options` | Proprietário | Opções de exames elegíveis e eventos para seleção no relatório |
 | `GET`, `POST` | `/api/reports/doctor-briefing` \| `/api/reports/doctor-briefing/pdf` | Proprietário | Gera *Doctor Briefing* em Markdown ou PDF em memória (`Cache-Control: no-store`, ≤ 10 perguntas de ≤ 300 chars) |
+
+**Revisão de envio externo.** Solicite a prévia com `action=chat` e `prompt`, `action=analysis` e `time_window`, `action=supplements` e a mesma `date_ref` usada no envio, ou `action=synthesis` com `metric` e `date_ref`. A prévia retorna também `context` e `review_expires_in`, usa `Cache-Control: no-store` e não grava histórico. Uma síntese sem provedor configurado devolve `local_result` já na prévia.
+
+Após a confirmação, repita os parâmetros na rota correspondente com o `review_hash` retornado. O valor é opaco e dura até 600 segundos no processo que o emitiu. Revisão ausente, inválida, vencida ou incompatível retorna `409` antes da chamada ao provedor. Falhas do provedor retornam mensagem genérica `502` ou a síntese local, quando aplicável. A resposta imediata contém o texto gerado. No modo mínimo, o histórico contém somente metadados e o relatório salvo exibe um aviso em vez do conteúdo gerado.
 
 ### 3.8 Dashboard Hub 3.0
 | Método | Caminho | Quem | Finalidade |

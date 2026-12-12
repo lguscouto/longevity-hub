@@ -23,6 +23,8 @@ import {
   submitInsightFeedback,
   synthesizeContextExplanation,
 } from './api'
+import { AIPrivacyDialog } from '../ai/AIPrivacyDialog'
+import { useAIContextReview } from '../ai/useAIContextReview'
 import type { ContextExplanation, FactorAttribution } from './types'
 import { Drawer, Button, useToast, SourceTag } from '../ui'
 
@@ -42,6 +44,9 @@ export const InsightDrawer: React.FC<InsightDrawerProps> = ({
   onOpenAddEvent,
 }) => {
   const { showToast } = useToast()
+  const review = useAIContextReview()
+  const cancelSynthesisReview = review.cancelReview
+  useEffect(() => cancelSynthesisReview, [isOpen, metric, date, cancelSynthesisReview])
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<ContextExplanation | null>(null)
@@ -79,12 +84,19 @@ export const InsightDrawer: React.FC<InsightDrawerProps> = ({
   if (!isOpen) return null
 
   const handleSynthesizeWithAi = async () => {
-    if (!metric || !date) return
-    setSynthesizing(true)
+    if (!metric || !date || synthesizing) return
     try {
-      const res = await synthesizeContextExplanation(metric, date)
+      const outcome = await review.requestReview('sintetizar esta mudança de métrica', { action: 'synthesis', metric, date_ref: date })
+      if (!outcome) return
+      if ('local_result' in outcome) {
+        setAiText(outcome.local_result.text)
+        setAiNote(outcome.local_result.note ?? null)
+        return
+      }
+      setSynthesizing(true)
+      const res = await synthesizeContextExplanation(metric, date, outcome.reviewHash)
       setAiText(res.text)
-      if (res.note) setAiNote(res.note)
+      setAiNote(res.note ?? null)
     } catch (err: any) {
       showToast(err?.message || 'Não foi possível gerar síntese por IA.', 'error')
     } finally {
@@ -157,6 +169,7 @@ export const InsightDrawer: React.FC<InsightDrawerProps> = ({
   }
 
   return (
+    <>
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
@@ -399,5 +412,7 @@ export const InsightDrawer: React.FC<InsightDrawerProps> = ({
               </>
             ) : null}
     </Drawer>
+    <AIPrivacyDialog pending={review.pending} onDecision={review.finishReview} />
+    </>
   )
 }

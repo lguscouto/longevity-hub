@@ -4,13 +4,11 @@ associações pessoais, treinos e carga no construtor de contexto de IA.
 Respeita estritamente o AGENTS.md.
 """
 
-from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from longevidade.ai.context_builder import build_patient_clinical_context
-from longevidade.ai.secrets_store import MemorySecretsStore
 from longevidade.context.associations import ContextExplanation, FactorAttribution
-from longevidade.context.explanations import synthesize_explanation_with_ai
+from longevidade.context.explanations import build_synthesis_prompts
 from longevidade.db.repository import LongevityRepository
 from longevidade.db.schema import initialize_db
 
@@ -123,25 +121,13 @@ def test_context_builder_includes_timeline_workouts_and_associations(tmp_path):
     # Teste no modo MINIMAL (deve remover descrição livre / anotação de evento)
     ctx_min = build_patient_clinical_context(db_path, privacy_mode="minimal")
     assert "2 taças de vinho tinto seco com amigos" not in ctx_min
-    assert "Consumo de Vinho (Significância: notável)" in ctx_min
+    assert "Consumo de Vinho" not in ctx_min
+    assert "alcohol (Significância: notável)" in ctx_min
+    assert "Treino de Pernas" not in ctx_min
     assert "Modo de privacidade aplicado: minimal" in ctx_min
 
 
-def test_synthesize_explanation_with_secrets_store(tmp_path):
-    db_path = tmp_path / "test_synth.sqlite3"
-    initialize_db(db_path)
-
-    # Configura segredo no MemorySecretsStore
-    store = MemorySecretsStore()
-    store.set("openrouter", "sk-mock-valid-key")
-
-    repo = LongevityRepository(db_path, secrets_store=store)
-    repo.upsert_ai_settings({
-        "active_provider": "openrouter",
-        "selected_model": "deepseek/deepseek-v4-pro",
-        "openrouter_api_key": "sk-mock-valid-key",
-    })
-
+def test_synthesis_minimal_omits_event_identifiers_and_free_text():
     exp = ContextExplanation(
         metric="hrv_ms",
         metric_name="Variabilidade da FC (HRV)",
@@ -166,22 +152,19 @@ def test_synthesize_explanation_with_secrets_store(tmp_path):
                 strength_score=0.85,
                 summary="2 doses registradas na noite anterior",
                 window_hours=24.0,
+                event_id="evento-sintetico",
+                event_title="Título sintético",
             )
         ],
         disclaimer="Correlações temporais não provam causalidade.",
     )
 
-    with patch("longevidade.context.explanations.generate_llm_response") as mock_llm:
-        mock_llm.return_value = ("Análise contextual: a queda de HRV coincide com o consumo de álcool registrado.", None)
-
-        with repo._get_connection() as conn:
-            result = synthesize_explanation_with_ai(
-                exp, conn, db_path=db_path, secrets_store=store
-            )
-
-        assert result["is_ai_generated"] is True
-        assert result["provider"] == "openrouter"
-        assert "Análise contextual" in result["text"]
-        mock_llm.assert_called_once()
-        call_args = mock_llm.call_args[0]
-        assert call_args[1] == "sk-mock-valid-key"
+    minimal, _, minimal_user_prompt = build_synthesis_prompts(exp, "minimal")
+    full, _, full_user_prompt = build_synthesis_prompts(exp, "full")
+    assert '"factor_key": "alcohol"' in minimal
+    assert "2 doses registradas" not in minimal_user_prompt
+    assert "Queda associada" not in minimal_user_prompt
+    assert "evento-sintetico" not in minimal_user_prompt
+    assert "Título sintético" not in minimal_user_prompt
+    assert "2 doses registradas" in full_user_prompt
+    assert "Queda associada" in full

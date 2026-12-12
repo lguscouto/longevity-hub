@@ -1,6 +1,8 @@
 import json
 from datetime import date, timedelta
 
+from fastapi import Response
+
 from longevidade.ai.secrets_store import MemorySecretsStore
 from longevidade.ai.safety_policy import build_restricted_insights, evaluate_training_safety
 from longevidade.db.repository import LongevityRepository
@@ -33,6 +35,10 @@ def _configure_ai(tmp_path, monkeypatch):
     return repo
 
 
+def _review(ai_router, action, **payload):
+    return ai_router.preview_ai_context(ai_router.ContextPreviewInput(action=action, **payload), Response())["review_hash"]
+
+
 def _unsafe_llm(calls):
     def fake_generate_llm_response(*args, **kwargs):
         calls.append((args, kwargs))
@@ -47,7 +53,8 @@ def test_generate_insights_calls_llm_directly_without_guardrails(tmp_path, monke
     ai_router = _get_ai_router()
     monkeypatch.setattr(ai_router, "generate_llm_response", _unsafe_llm(calls))
 
-    response = ai_router.generate_insights()
+    review_hash = _review(ai_router, "analysis")
+    response = ai_router.generate_insights(ai_router.GenerateInsightsInput(review_hash=review_hash))
 
     assert response["status"] == "ok"
     assert response["guardrail_applied"] is False
@@ -85,7 +92,9 @@ def test_chat_calls_llm_directly_for_training_inquiry_without_guardrails(tmp_pat
     ai_router = _get_ai_router()
     monkeypatch.setattr(ai_router, "generate_llm_response", _unsafe_llm(calls))
 
-    response = ai_router.chat_copilot(ai_router.AIChatInput(prompt="Posso fazer treino máximo hoje?"))
+    prompt = "Posso fazer treino máximo hoje?"
+    review_hash = _review(ai_router, "chat", prompt=prompt)
+    response = ai_router.chat_copilot(ai_router.AIChatInput(prompt=prompt, review_hash=review_hash))
 
     assert response["status"] == "ok"
     assert response["guardrail_applied"] is False
@@ -210,7 +219,8 @@ def test_generate_insights_decoupled_when_coverage_partial(tmp_path, monkeypatch
     ai_router = _get_ai_router()
     monkeypatch.setattr(ai_router, "generate_llm_response", mock_llm)
 
-    response = ai_router.generate_insights()
+    review_hash = _review(ai_router, "analysis")
+    response = ai_router.generate_insights(ai_router.GenerateInsightsInput(review_hash=review_hash))
 
     assert response["status"] == "ok"
     assert response["guardrail_applied"] is False
@@ -259,7 +269,9 @@ def test_chat_copilot_allows_general_inquiry_when_safety_restricted(tmp_path, mo
     monkeypatch.setattr(ai_router, "generate_llm_response", mock_llm)
 
     # Pergunta clínica geral sobre exames laboratoriais (não sobre treino)
-    response = ai_router.chat_copilot(ai_router.AIChatInput(prompt="Como estão meus exames de sangue recentes?"))
+    prompt = "Como estão meus exames de sangue recentes?"
+    review_hash = _review(ai_router, "chat", prompt=prompt)
+    response = ai_router.chat_copilot(ai_router.AIChatInput(prompt=prompt, review_hash=review_hash))
 
     assert response["status"] == "ok"
     # O LLM foi liberado para responder sobre os exames!

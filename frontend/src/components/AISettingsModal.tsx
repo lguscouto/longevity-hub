@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Settings,
 } from 'lucide-react'
+import { normalizePrivacyMode, PRIVACY_HISTORY_DESCRIPTIONS, PRIVACY_MODE_DESCRIPTIONS, type PrivacyMode } from './ai/types'
 
 import { ApiError, requestJson } from '../lib/api'
 import { useTheme } from '../context/ThemeContext'
@@ -31,7 +32,6 @@ interface AISettingsModalProps {
 }
 
 type Provider = 'openai' | 'anthropic' | 'openrouter'
-type PrivacyMode = 'minimal' | 'full'
 type ModalTab = 'ai' | 'integrations'
 
 type SettingsPayload = {
@@ -44,15 +44,6 @@ type SettingsPayload = {
   openai_api_key_masked?: string
   anthropic_api_key_masked?: string
   openrouter_api_key_masked?: string
-}
-
-const PRIVACY_MODE_DESCRIPTIONS: Record<PrivacyMode, string> = {
-  minimal: 'O contexto automático omite nome e data de nascimento. O texto digitado por você pode conter informações pessoais.',
-  full: 'O contexto automático inclui mais informações do perfil e histórico, que serão enviadas ao provedor escolhido.',
-}
-
-function normalizePrivacyMode(mode?: string): PrivacyMode {
-  return mode === 'full' ? 'full' : 'minimal'
 }
 
 export const AISettingsModal: React.FC<AISettingsModalProps> = ({
@@ -483,7 +474,7 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({
                 </Select>
               </FormField>
               <p className="mt-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                {PRIVACY_MODE_DESCRIPTIONS[privacyMode]}
+                {PRIVACY_MODE_DESCRIPTIONS[privacyMode]} {PRIVACY_HISTORY_DESCRIPTIONS[privacyMode]}
               </p>
               {privacyMode === 'full' && (
                 <div role="alert" className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200 flex items-start gap-2">

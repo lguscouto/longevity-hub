@@ -180,6 +180,13 @@ describe('SupplementsView (UX-P1-19)', () => {
         };
       }
 
+      if (url === '/api/ai/context-preview' && init?.method === 'POST') {
+        return new Response(JSON.stringify({
+          provider: 'openai', model: 'modelo-sintetico', privacy_mode: 'minimal',
+          user_prompt: 'Contexto sintético de suplementos', system_prompt: 'Instruções',
+          review_hash: 'revisao-sintetica',
+        }), { status: 200 });
+      }
       if (url === '/api/supplements/analyze-ai' && init?.method === 'POST') {
         return {
           ok: true,
@@ -367,20 +374,23 @@ describe('SupplementsView (UX-P1-19)', () => {
       expect(screen.getByText(/análise integrada do copiloto/i)).toBeInTheDocument();
     });
 
-    // Trigger AI analysis
     const analyzeBtn = screen.getByRole('button', { name: /gerar nova análise/i });
     fireEvent.click(analyzeBtn);
+    expect(await screen.findByText('Contexto sintético de suplementos')).toBeInTheDocument();
+    expect(mockFetch.mock.calls.some(([url]) => url === '/api/supplements/analyze-ai')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(analyzeBtn);
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar e continuar' }));
 
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
         '/api/supplements/analyze-ai',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ date_ref: '2026-10-02' })
-        })
+          body: JSON.stringify({ date_ref: '2026-10-02', review_hash: 'revisao-sintetica' }),
+        }),
       );
     });
-
     // Check rendered analysis
     await waitFor(() => {
       expect(screen.getByText('Parecer Farmacológico')).toBeInTheDocument();

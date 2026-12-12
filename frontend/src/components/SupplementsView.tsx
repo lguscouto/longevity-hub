@@ -3,6 +3,8 @@ import { Pill, CheckCircle2, Plus, Sparkles, History, Calendar, Layers } from 'l
 import { ApiError, requestJson } from '../lib/api';
 import { formatIsoDatePtBr } from '../lib/formatters';
 import { useToast, Button } from './ui';
+import { AIPrivacyDialog } from './ai/AIPrivacyDialog';
+import { useAIContextReview } from './ai/useAIContextReview';
 import {
   Supplement,
   AuditLog,
@@ -34,6 +36,9 @@ const INITIAL_FORM_DATA: SupplementFormData = {
 
 export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }) => {
   const { showToast } = useToast();
+  const review = useAIContextReview();
+  const cancelAnalysisReview = review.cancelReview;
+  useEffect(() => cancelAnalysisReview, [selectedDate, cancelAnalysisReview]);
   const [supplements, setSupplements] = useState<Supplement[]>([]);
   const [customCatalogItems, setCustomCatalogItems] = useState<CustomCatalogApiItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
@@ -172,13 +177,17 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
   };
 
   const handleAnalyzeWithAI = async () => {
-    setIsAnalyzing(true);
-    setAiAnalysis(null);
+    if (isAnalyzing) return;
     try {
+      const outcome = await review.requestReview('analisar suplementos', { action: 'supplements', date_ref: selectedDate });
+      if (!outcome || !('reviewHash' in outcome)) return;
+      setIsAnalyzing(true);
+      setLoadError(null);
+      setAiAnalysis(null);
       const res = await requestJson<{ status: string; analysis?: string }>('/api/supplements/analyze-ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date_ref: selectedDate }),
+        body: JSON.stringify({ date_ref: selectedDate, review_hash: outcome.reviewHash }),
       });
       if (res.analysis) {
         setAiAnalysis(res.analysis);
@@ -390,6 +399,8 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
           onHideAnalysis={() => setAiAnalysis(null)}
         />
       )}
+
+      <AIPrivacyDialog pending={review.pending} onDecision={review.finishReview} />
 
       {/* Modais Compartilhados */}
       <SupplementModals

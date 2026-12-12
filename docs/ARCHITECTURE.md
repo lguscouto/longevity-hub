@@ -112,6 +112,12 @@ longevidade/
 6. O Doctor Briefing usa a data civil do fuso salvo no perfil. Timestamps sem offset das trilhas de auditoria SQLite são interpretados como UTC e convertidos para esse fuso antes de selecionar eventos no período.
 7. Favoritos de indicadores elegíveis ficam nas preferências do navegador; cards favoritados aparecem primeiro. A análise de intervenções mantém a resposta legada e acrescenta resumo descritivo por fase, sem inferir causalidade.
 
+### 5.4 Revisão de envios para IA
+
+O diálogo compartilhado pede a prévia local para chat, insights, suplementos e síntese contextual. O servidor usa o mesmo construtor no momento da prévia e do envio. Antes de acessar o provedor, confere o `review_hash` temporário contra a ação, o destino, o modo de privacidade, a janela e as mensagens exatas. A chave de assinatura existe no processo, sem tabela de revisões. A síntese determinística permanece disponível localmente.
+
+O resultado é entregue na resposta imediata. No modo mínimo, os registros de histórico e relatórios armazenam metadados e textos fixos. Erros do provedor saem por mensagens genéricas. [API](API.md#37-timeline-context-insights-copiloto-ia-e-relatórios) · [Segurança](SECURITY.md#4-validação-dados-de-saúde-e-ia)
+
 ---
 
 ## 6. Ambientes, Versionamento e Decisões

@@ -4,6 +4,7 @@ from typing import Optional, Dict, Any, List
 from datetime import date
 
 from backend.app.config import get_db_path
+from backend.app.routers.ai import AnalyzeSupplementsInput, analyze_supplements
 from longevidade.db.schema import initialize_db
 from longevidade.db.repository import LongevityRepository
 
@@ -163,14 +164,9 @@ def toggle_supplement_log(input_data: ToggleLogInput):
     repo.toggle_supplement_log(input_data.supplement_id, target_date)
     return {"status": "ok", "message": "Status do suplemento alterado"}
 
-class AnalyzeSupplementsInput(BaseModel):
-    date_ref: Optional[str] = None
-
 @router.post("/analyze-ai")
 def analyze_supplements_ai(payload: Optional[AnalyzeSupplementsInput] = None):
-    from backend.app.routers.ai import analyze_supplements, AnalyzeSupplementsInput as AiInput
-    ai_input = AiInput(date_ref=payload.date_ref) if payload else None
-    return analyze_supplements(payload=ai_input)
+    return analyze_supplements(payload=payload)
 
 @router.delete("/{supplement_id}")
 def delete_supplement(supplement_id: int):

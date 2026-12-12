@@ -239,6 +239,12 @@ def test_ai_reports_endpoints(client, monkeypatch):
     assert res_single.json()["id"] == report_id
 
 
+def _post_after_review(client, path, action, body):
+    preview = client.post("/api/ai/context-preview", json={"action": action, **body})
+    assert preview.status_code == 200
+    return client.post(path, json={**body, "review_hash": preview.json()["review_hash"]})
+
+
 def test_generate_insights_with_time_windows(client, monkeypatch):
     from backend.app.config import get_db_path
     from backend.app.routers import ai as ai_router
@@ -263,7 +269,7 @@ def test_generate_insights_with_time_windows(client, monkeypatch):
     )
 
     with patch("backend.app.routers.ai.generate_llm_response", return_value=mock_llm_response) as mock_llm:
-        res = client.post("/api/ai/generate-insights", json={"time_window": "7d"})
+        res = _post_after_review(client, "/api/ai/generate-insights", "analysis", {"time_window": "7d"})
         assert res.status_code == 200
         data = res.json()
         assert data["status"] == "ok"
@@ -289,7 +295,7 @@ def test_ai_chat_greeting_formatting_and_language(client, monkeypatch):
     with patch("backend.app.routers.ai.generate_llm_response") as mock_llm:
         mock_llm.return_value = ("Boa tarde! Como posso ajudar você hoje com seus dados de saúde?", None)
 
-        res = client.post("/api/ai/chat", json={"prompt": "boa tarde"})
+        res = _post_after_review(client, "/api/ai/chat", "chat", {"prompt": "boa tarde"})
         assert res.status_code == 200
         data = res.json()
         assert data["status"] == "ok"
@@ -316,7 +322,7 @@ def test_ai_chat_no_guardrail_blocking(client, monkeypatch):
         mock_llm.return_value = ("Resposta direta do modelo sem bloqueios.", None)
 
         # 1. Saudação vai diretamente para o LLM
-        res_greeting = client.post("/api/ai/chat", json={"prompt": "boa tarde"})
+        res_greeting = _post_after_review(client, "/api/ai/chat", "chat", {"prompt": "boa tarde"})
         assert res_greeting.status_code == 200
         greeting_data = res_greeting.json()
         assert greeting_data["status"] == "ok"
@@ -324,7 +330,7 @@ def test_ai_chat_no_guardrail_blocking(client, monkeypatch):
         assert mock_llm.call_count == 1
 
         # 2. Dúvida de treino NÃO é bloqueada por trava determinística e também vai direto para o LLM
-        res_training = client.post("/api/ai/chat", json={"prompt": "Posso fazer treino máximo hoje?"})
+        res_training = _post_after_review(client, "/api/ai/chat", "chat", {"prompt": "Posso fazer treino máximo hoje?"})
         assert res_training.status_code == 200
         training_data = res_training.json()
         assert training_data["status"] == "ok"

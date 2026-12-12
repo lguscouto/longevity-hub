@@ -95,8 +95,14 @@ def test_synthesize_and_feedback_endpoints(client: TestClient):
     )
     assert synth_resp.status_code == 200
     synth_data = synth_resp.json()
+    assert synth_data["is_ai_generated"] is False
     assert "text" in synth_data
     assert len(synth_data["text"]) > 10
+    preview = client.post("/api/ai/context-preview", json={
+        "action": "synthesis", "metric": "rhr_bpm", "date_ref": "2026-08-10",
+    })
+    assert preview.status_code == 200
+    assert preview.json() == {"local_result": synth_data}
 
     # 3. Testa submissão de feedback
     fb_resp = client.post(
