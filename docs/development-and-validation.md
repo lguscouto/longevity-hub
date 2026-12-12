@@ -53,6 +53,10 @@ A meta p95 de até 1 s foi atendida neste benchmark local de API. Isso não mede
 
 As verificações de implementação desta etapa passaram: `23 passed` nos testes direcionados de dashboard, janelas temporais e migrações; Ruff sem apontamentos nos arquivos alterados; `git diff --check` sem erros de whitespace. O build frontend também concluiu com 2.673 módulos transformados; permanece um aviso do Vite para o chunk principal de 526,93 kB.
 
+## Cache do frontend integrado
+
+O backend envia `Cache-Control: no-store` para `/` e `/index.html`, pois o HTML aponta para bundles Vite com nomes versionados por hash. Isso evita que o navegador reutilize um ponto de entrada antigo após um rebuild; os assets versionados continuam servidos normalmente. Se uma aba já estiver aberta durante a atualização, faça uma recarga completa uma vez para descartar os módulos antigos em memória.
+
 ## Estratégia de testes
 
 Use `LONGEVIDADE_ENV_FILE=0`, `PYTHONPATH=.;src` e um diretório de teste para `LONGEVIDADE_DB_PATH` e `HERMES_HOME` antes de rodar a suíte completa no Windows. A fixture `connector_snapshots` redireciona as leituras dos conectores do cliente HTTP para diretórios vazios criados em `tmp_path`. Preencha apenas os snapshots que o teste precisa exercitar.

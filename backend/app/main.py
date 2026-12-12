@@ -6,7 +6,7 @@ import threading
 from typing import Tuple
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -136,6 +136,14 @@ app = FastAPI(
 )
 
 app.middleware("http")(authorization_middleware)
+
+
+@app.middleware("http")
+async def prevent_stale_frontend_entrypoint(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path in {"/", "/index.html"}:
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 app.add_middleware(
     CORSMiddleware,
