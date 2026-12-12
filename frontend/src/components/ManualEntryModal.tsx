@@ -2,21 +2,27 @@ import React, { useState } from 'react'
 import { PlusCircle } from 'lucide-react'
 
 import { ApiError } from '../lib/api'
-import { formatLocalDateKey } from '../lib/formatters'
+import { formatIsoDatePtBr } from '../lib/formatters'
 import { Checkbox, Modal, FormField, Input } from './ui'
 
 interface ManualEntryModalProps {
   isOpen: boolean
+  initialDate: string
+  todayDate: string
   onClose: () => void
-  onSaveMetric: (metricData: any) => Promise<void>
+  onSaveMetric: (metricData: ManualMetricEntry) => Promise<void>
 }
+
+export type ManualMetricEntry = { date_ref: string; rhr_protocol?: 'awake_resting' } & Record<string, string | number>
 
 export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
   isOpen,
+  initialDate,
+  todayDate,
   onClose,
   onSaveMetric,
 }) => {
-  const [dateRef, setDateRef] = useState(() => formatLocalDateKey())
+  const [dateRef, setDateRef] = useState(initialDate)
   const [measurements, setMeasurements] = useState({
     systolic_bp: '',
     diastolic_bp: '',
@@ -37,7 +43,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!filledMeasurements.length) return
+    if (isSaving || !filledMeasurements.length) return
     setError(null)
     setIsSaving(true)
 
@@ -66,11 +72,12 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
       closeButtonAriaLabel="Fechar modal"
     >
       <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-        <FormField id="manual-entry-date" label="Data da medição">
+        <FormField id="manual-entry-date" label="Data da medição" helperText={dateRef ? `O registro será salvo em ${formatIsoDatePtBr(dateRef)}, no fuso do perfil.` : undefined}>
           <Input
             id="manual-entry-date"
             type="date"
             required
+            max={todayDate}
             value={dateRef}
             onChange={(event) => setDateRef(event.target.value)}
           />

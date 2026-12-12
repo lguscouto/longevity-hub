@@ -1,13 +1,9 @@
 import { Activity, HeartPulse, Scale, Wind } from 'lucide-react'
 import type { LabResult } from '../labs/labMarkers'
+import { displayMeasurement as display, metricSource, pressureRows } from './dailyMeasurements'
 
 type Row = { label: string; value: string | null; date?: string | null; source?: string | null }
 type Pillar = { id: string; title: string; icon: typeof Activity; rows: Row[] }
-
-function display(value: unknown, unit = ''): string | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null
-  return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)}${unit ? ` ${unit}` : ''}`
-}
 
 function latestLab(labs: LabResult[], keys: string[]): LabResult | undefined {
   return labs
@@ -17,15 +13,6 @@ function latestLab(labs: LabResult[], keys: string[]): LabResult | undefined {
 
 function makeRow(label: string, value: string | null, date?: string | null, source?: string | null): Row {
   return { label, value, date, source }
-}
-
-function metricSource(metric: Record<string, unknown> | null, metricKey: string): string | null {
-  const provenance = metric?.metric_provenance
-  if (!provenance || typeof provenance !== 'object') return null
-  const item = (provenance as Record<string, unknown>)[metricKey]
-  if (!item || typeof item !== 'object') return null
-  const source = (item as Record<string, unknown>).source
-  return typeof source === 'string' && source.trim() ? source : null
 }
 
 export function HealthPillars({
@@ -59,7 +46,7 @@ export function HealthPillars({
       id: 'cardiovascular', title: 'Saúde cardiovascular', icon: Activity,
       rows: [
         makeRow('VO₂ máximo', display(metric?.vo2_max, 'mL/kg/min'), String(metric?.vo2_max_measured_at ?? selectedDate), metricSource(metric, 'vo2_max')),
-        makeRow('Pressão arterial', metric?.systolic_bp != null && metric?.diastolic_bp != null ? `${metric.systolic_bp}/${metric.diastolic_bp} mmHg` : null, selectedDate, metricSource(metric, 'systolic_bp') === metricSource(metric, 'diastolic_bp') ? metricSource(metric, 'systolic_bp') : null),
+        ...pressureRows(metric).map(row => ({ ...row, date: selectedDate })),
         makeRow('Passos', display(metric?.steps, 'passos'), selectedDate, metricSource(metric, 'steps')),
         makeRow('SpO₂', display(metric?.spo2_avg_pct, '%'), selectedDate, metricSource(metric, 'spo2_avg_pct')),
       ],
@@ -78,6 +65,9 @@ export function HealthPillars({
         makeRow('Peso', weight, selectedDate, metricSource(metric, 'weight_kg')),
         makeRow('Gordura corporal', bodyFat, selectedDate, metricSource(metric, 'body_fat_pct')),
         makeRow('Circunferência abdominal', waist, selectedDate, metricSource(metric, 'waist_cm')),
+        ...(metric?.grip_strength_kg != null
+          ? [makeRow('Força de preensão', display(metric.grip_strength_kg, 'kg'), selectedDate, metricSource(metric, 'grip_strength_kg'))]
+          : []),
       ],
     },
   ]

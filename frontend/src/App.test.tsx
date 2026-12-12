@@ -116,6 +116,44 @@ describe('App', () => {
     )).toBe(true)
   })
 
+  it('shows historical pressure components separately with independent origins', async () => {
+    const original = requestJsonMock.getMockImplementation()!
+    requestJsonMock.mockImplementation((input, init) => {
+      const path = String(input)
+      if (!path.startsWith('/api/metrics?')) return original(input, init)
+      const date = new URLSearchParams(path.split('?')[1]).get('start_date')
+      return Promise.resolve([{
+        date_ref: date,
+        systolic_bp: 121,
+        diastolic_bp: 76,
+        blood_pressure_paired: false,
+        metric_provenance: { systolic_bp: { source: 'Manual' }, diastolic_bp: { source: 'Zepp' } },
+      }])
+    })
+    renderApp()
+    const readings = await screen.findByRole('region', { name: 'Medições do dia' })
+    expect(within(readings).getByText('Pressão sistólica').parentElement).toHaveTextContent(/121 mmHg.*Manual/)
+    expect(within(readings).getByText('Pressão diastólica').parentElement).toHaveTextContent(/76 mmHg.*Zepp/)
+    expect(within(readings).queryByText('121/76 mmHg')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ainda não há dados para este dia')).not.toBeInTheDocument()
+  })
+
+  it('shows zero steps and only the available component of a partial pressure reading', async () => {
+    const original = requestJsonMock.getMockImplementation()!
+    requestJsonMock.mockImplementation((input, init) => {
+      const path = String(input)
+      if (!path.startsWith('/api/metrics?')) return original(input, init)
+      const date = new URLSearchParams(path.split('?')[1]).get('start_date')
+      return Promise.resolve([{ date_ref: date, steps: 0, systolic_bp: 121 }])
+    })
+    renderApp()
+    const readings = await screen.findByRole('region', { name: 'Medições do dia' })
+    expect(within(readings).getByText('121 mmHg')).toBeInTheDocument()
+    expect(within(readings).queryByText('Pressão diastólica')).not.toBeInTheDocument()
+    expect(screen.getAllByText('0').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Ainda não há dados para este dia')).not.toBeInTheDocument()
+  })
+
   it('reports failed CGM loading instead of presenting it as an empty history', async () => {
     const original = requestJsonMock.getMockImplementation()!
     requestJsonMock.mockImplementation((input, init) => String(input) === '/api/cgm/summary'

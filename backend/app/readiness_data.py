@@ -11,14 +11,17 @@ from longevidade.metrics.nightly_observations import add_night_series, sleep_nig
 from longevidade.metrics.nightly_scoring import build_nightly_readiness
 
 
-def profile_local_date(profile: dict[str, Any]) -> tuple[date, str]:
+def profile_timezone(profile: dict[str, Any]) -> ZoneInfo:
     name = str(profile.get("timezone") or "America/Sao_Paulo")
     try:
-        zone = ZoneInfo(name)
+        return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError):
-        name = "America/Sao_Paulo"
-        zone = ZoneInfo(name)
-    return datetime.now(zone).date(), name
+        return ZoneInfo("America/Sao_Paulo")
+
+
+def profile_local_date(profile: dict[str, Any]) -> tuple[date, str]:
+    zone = profile_timezone(profile)
+    return datetime.now(zone).date(), zone.key
 
 
 def rows_by_date(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:

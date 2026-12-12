@@ -1,11 +1,13 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
 import json
 from pathlib import Path
 from datetime import date, datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from backend.app.config import get_db_path, BASE_DIR
+from backend.app.readiness_data import profile_timezone
 from longevidade.db.schema import initialize_db
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.google_health_client import get_default_token_path
@@ -24,6 +26,7 @@ class UserProfileInput(BaseModel):
     target_weight_kg: Optional[float] = None
     gender: Optional[str] = None
     biological_sex: Optional[str] = None
+    timezone: Optional[str] = None
 
     # Ficha Médica e Segurança (Medical ID)
     blood_type: Optional[str] = None
@@ -207,6 +210,7 @@ def get_profile():
         "bmi": bmi,
         "gender": profile.get("gender"),
         "biological_sex": profile.get("gender"),
+        "timezone": profile_timezone(profile).key,
         "avatar_url": profile.get("avatar_url"),
         "google_connected": google_connected,
         "source": "Google Health API & Hub Longevidade",
@@ -238,10 +242,17 @@ def get_profile():
 
 @router.post("")
 def update_profile(input_data: UserProfileInput):
+    data = input_data.model_dump(exclude_unset=True)
+    if "timezone" in data:
+        name = (data["timezone"] or "").strip()
+        try:
+            data["timezone"] = ZoneInfo(name).key if name else None
+        except (ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(422, "Informe um fuso horário válido, como America/Sao_Paulo.") from None
+
     db_path = get_db_path()
     initialize_db(db_path)
     repo = LongevityRepository(db_path)
-    data = input_data.model_dump(exclude_unset=True)
     if "biological_sex" in data:
         bio_sex = data.pop("biological_sex")
         if not data.get("gender"):

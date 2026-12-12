@@ -110,6 +110,8 @@ longevidade/
 4. Valores sem qualidade verificável permanecem visíveis sem nota. Referências incompatíveis impedem a comparação de prontidão. Respostas são `no-store` e não gravam pontuações, cache, insights ou histórico derivados.
 5. Exames, pressão, SpO₂, VO₂ e composição corporal são organizados nos pilares sem escore agregado. O painel de longevidade reaproveita os componentes existentes de PhenoAge/KDM e os apresenta de forma independente.
 6. O Doctor Briefing usa a data civil do fuso salvo no perfil. Timestamps sem offset das trilhas de auditoria SQLite são interpretados como UTC e convertidos para esse fuso antes de selecionar eventos no período.
+
+Em Hoje, o seletor de data, o calendário de saúde e o registro manual compartilham a data civil do perfil. O formulário parte do dia consultado. Após a gravação, o painel relê a data registrada. Os dois modelos de painel usam a mesma regra de apresentação dos componentes de pressão, com o vínculo definido pela API e a origem lida por métrica. O último horário de sincronização vem do status retornado pelo servidor e é exibido no fuso do perfil.
 7. Favoritos de indicadores elegíveis ficam nas preferências do navegador; cards favoritados aparecem primeiro. A análise de intervenções mantém a resposta legada e acrescenta resumo descritivo por fase, sem inferir causalidade.
 
 ### 5.4 Revisão de envios para IA

@@ -16,6 +16,7 @@ interface CustomDashboardProps {
   model: CustomModel
   layout: DashboardLayout
   selectedDate: string
+  todayDate: string
   daysRange: number
   onDateChange: (date: string) => void
   onDaysRangeChange: (days: number) => void
@@ -31,6 +32,7 @@ export function CustomDashboard({
   model,
   layout,
   selectedDate,
+  todayDate,
   daysRange,
   onDateChange,
   onDaysRangeChange,
@@ -76,6 +78,7 @@ export function CustomDashboard({
           compact
           rangeAccent={model === 'day' ? 'emerald' : model === 'trends' ? 'cyan' : 'violet'}
           selectedDate={selectedDate}
+          todayDate={todayDate}
           onDateChange={onDateChange}
           daysRange={daysRange}
           onDaysRangeChange={onDaysRangeChange}

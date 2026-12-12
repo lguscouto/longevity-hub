@@ -112,6 +112,8 @@ Para a prontidão diária, a leitura mantém o intervalo de métricas civis soli
 
 1. **Preservação de dados brutos em exames:** nunca descartar ou sobrescrever `raw_value` e `raw_unit` em `lab_results`; `value` e `unit` guardam a conversão canônica via `longevidade.metrics.unit_conversion`.
 2. **Proveniência e sobrescrita diária:** gravações em `daily_metrics` não apagam campos com `NULL`; nos caminhos manual e Google, valor e qualidade da observação são gravados na mesma transação. Os campos substituídos invalidam a proveniência prévia e registram a qualidade nova atomicamente. Uma falha não deixa valor sem a proveniência correspondente.
+
+   O registro manual que contém sistólica e diastólica gera uma referência opaca `manual-bp:<uuid>`, gravada em `daily_metric_quality.original_reference` dos dois campos na mesma transação. A igualdade dessa referência vincula as duas projeções à mesma entrada. A sobrescrita de um único componente substitui sua proveniência e desassocia o par. Linhas anteriores continuam legíveis como componentes independentes quando faltar esse vínculo.
 3. **Sem sentinelas enganosas:** `normalize_daily_metric_row()` no repositório converte sentinelas `0` de sono sem timestamps nem estágios em `None` na leitura.
 4. **Inicialização limpa:** `initialize_db()` cria o esquema e popula apenas `exercise_catalog`, `user_profile (id=1)` e `ai_settings (id=1)`; **nunca** insere suplementos fictícios (`seed_demo_supplements` é exclusivo de testes).
 

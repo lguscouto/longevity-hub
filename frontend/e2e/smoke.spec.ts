@@ -183,7 +183,8 @@ const mockApi = async ({ page }) => {
 }
 
 test.describe('Smoke – Longevidade Dashboard', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, baseURL }) => {
+    const appOrigin = baseURL ? new URL(baseURL).origin : undefined
     const evidence: RuntimeEvidence = {
       pageErrors: [],
       consoleErrors: [],
@@ -202,7 +203,7 @@ test.describe('Smoke – Longevidade Dashboard', () => {
     })
     page.on('request', (request) => {
       const url = request.url()
-      if (/^https?:\/\//.test(url) && !url.startsWith('http://127.0.0.1:3030/')) {
+      if (/^https?:\/\//.test(url) && new URL(url).origin !== appOrigin) {
         evidence.externalRequests.push(url)
       }
     })

@@ -63,6 +63,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
     // Estilo de Vida
     fasting_window: profile.lifestyle?.fasting_window || profile.fasting_window || '',
+    timezone: profile.timezone || '',
     chronotype: profile.lifestyle?.chronotype || profile.chronotype || '',
     daily_water_target_ml:
       profile.lifestyle?.daily_water_target_ml || profile.daily_water_target_ml || 2500,
@@ -109,6 +110,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       primary_physician: profile.medical_id?.primary_physician || profile.primary_physician || '',
 
       fasting_window: profile.lifestyle?.fasting_window || profile.fasting_window || '',
+      timezone: profile.timezone || '',
       chronotype: profile.lifestyle?.chronotype || profile.chronotype || '',
       daily_water_target_ml:
         profile.lifestyle?.daily_water_target_ml || profile.daily_water_target_ml || 2500,
@@ -379,6 +381,17 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         {/* 3. ABA ESTILO DE VIDA */}
         {activeTab === 'lifestyle' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs animate-fadeIn">
+            <FormField id="profile-timezone" label="Fuso horário" helperText="Define quando começa o dia em Hoje e no registro de medições.">
+              <Input
+                id="profile-timezone"
+                value={formData.timezone}
+                onChange={(e) => setFormData({ ...formData, timezone: e.target.value })}
+                placeholder="America/Sao_Paulo"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+            </FormField>
+
             <FormField id="profile-fasting" label="Janela de Jejum Intermitente">
               <Select
                 id="profile-fasting"

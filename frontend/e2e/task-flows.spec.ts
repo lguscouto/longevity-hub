@@ -253,10 +253,41 @@ for (const width of [375, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.addInitScript(value => localStorage.setItem('longevity-hub-theme', value), theme);
       await mockApi(page);
+      const day = '2026-10-02';
+      let saved = false;
+      await page.route('**/api/metrics?*', async route => {
+        if (new URL(route.request().url()).searchParams.get('end_date') !== day) {
+          await route.fallback();
+          return;
+        }
+        await route.fulfill({ json: [{
+          date_ref: day,
+          weight_kg: 81.3,
+          ...(saved && { systolic_bp: 118, diastolic_bp: 76, blood_pressure_paired: true }),
+          metric_provenance: {
+            weight_kg: { source: 'Zepp' },
+            ...(saved && { systolic_bp: { source: 'Manual' }, diastolic_bp: { source: 'Manual' } }),
+          },
+        }] });
+      });
+      await page.route('**/api/metrics', async route => {
+        if (route.request().method() !== 'POST') {
+          await route.fallback();
+          return;
+        }
+        saved = true;
+        await route.fulfill({ json: { status: 'ok' } });
+      });
       await page.goto('/');
+      await page.getByLabel('Data do painel').fill(day);
+      const measurements = page.getByRole('region', { name: 'Medições do dia' });
+      await expect(measurements.getByText('81,3 kg')).toBeVisible();
+      await expect(measurements.getByText(/Zepp/)).toBeVisible();
+      await expect(page.getByText('Ainda não há dados para este dia')).toHaveCount(0);
       await page.getByRole('button', { name: 'Registrar medição manual' }).click();
       const modal = page.getByRole('dialog', { name: 'Registrar medição' });
-      const day = await modal.getByLabel('Data da medição').inputValue();
+      await expect(modal.getByLabel('Data da medição')).toHaveValue(day);
+      await expect(modal.getByText(/02\/10\/2026, no fuso do perfil/)).toBeVisible();
       await modal.getByLabel('Pressão Sistólica (mmHg)').fill('118');
       await modal.getByLabel('Pressão Diastólica (mmHg)').fill('76');
       const post = page.waitForRequest(request =>
@@ -264,9 +295,48 @@ for (const width of [375, 1280]) {
       await modal.getByRole('button', { name: 'Salvar Registro' }).click();
       expect((await post).postDataJSON()).toEqual({ date_ref: day, systolic_bp: 118, diastolic_bp: 76 });
       await expect(modal).toBeHidden();
+      await expect(measurements.getByText('118/76 mmHg')).toBeVisible();
+      await expect(measurements.getByText(/Manual/)).toBeVisible();
+      await expect(measurements.getByText('81,3 kg')).toBeVisible();
+      await expect(measurements.getByText(/Zepp/)).toBeVisible();
     });
   }
 }
+
+test.describe('Data civil do registro', () => {
+  test.use({ timezoneId: 'Asia/Tokyo' });
+
+  test('usa o fuso do perfil no calendário, no formulário e na virada do dia', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-11T09:55:00Z'));
+    await mockApi(page);
+    await page.route('**/api/profile', route => route.fulfill({
+      json: { timezone: 'Pacific/Honolulu', onboarding_completed: true },
+    }));
+    await page.route('**/api/metrics?*', route => route.fulfill({ json: [] }));
+    await page.route('**/api/metrics/sync/status', route => route.fulfill({
+      json: { last_sync: '2026-12-09T19:25:00Z', last_status: 'success' },
+    }));
+    await page.goto('/');
+    const dashboardDate = page.getByLabel('Data do painel');
+    await expect(dashboardDate).toHaveValue('2026-12-10');
+    await expect(page.getByRole('button', { name: 'Dia Seguinte' })).toBeDisabled();
+    const empty = page.getByRole('status').filter({
+      has: page.getByRole('heading', { name: 'Ainda não há dados para este dia' }),
+    });
+    await expect(empty).toBeVisible();
+    await expect(empty.getByText(/09\/12\/2026.*09:25/)).toBeVisible();
+    await page.getByRole('button', { name: 'Dia Anterior' }).click();
+    await page.getByRole('button', { name: 'Registrar medição manual' }).click();
+    await expect(page.getByLabel('Data da medição')).toHaveValue('2026-12-09');
+    await expect(page.getByLabel('Data da medição')).toHaveAttribute('max', '2026-12-10');
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.getByTitle('Ir para o Dia de Hoje').click();
+    await expect(dashboardDate).toHaveValue('2026-12-10');
+    await page.clock.setFixedTime(new Date('2026-12-11T10:05:00Z'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(dashboardDate).toHaveValue('2026-12-11');
+  });
+});
 
 const VIEWPORTS = [
   { name: 'iPhone SE', width: 375, height: 667 },

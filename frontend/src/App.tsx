@@ -44,7 +44,10 @@ import { DailyCheckinCard } from './components/DailyCheckinCard'
 import { TrainingLoadWidget } from './components/TrainingLoadWidget'
 import { EnergyCircadianWidget } from './components/EnergyCircadianWidget'
 import { ApiError, requestJson } from './lib/api'
-import { formatLocalDateKey, formatLastSyncDisplay } from './lib/formatters'
+import { formatIsoDatePtBr, formatLocalDateKey } from './lib/formatters'
+import { profileDateFormatter, profileDateKey } from './lib/profileDate'
+import type { ManualMetricEntry } from './components/ManualEntryModal'
+import { displayMeasurement, metricSource, pressureRows } from './components/dashboard/dailyMeasurements'
 import {
   isValidSleepRecord,
   resolveDailyMetricPresentation,
@@ -110,9 +113,11 @@ type DailyMetric = {
   weight_kg?: number | null
   body_fat_pct?: number | null
   waist_cm?: number | null
+  grip_strength_kg?: number | null
   hrv_method?: string | null
   systolic_bp?: number | null
   diastolic_bp?: number | null
+  blood_pressure_paired?: boolean
   spo2_avg_pct?: number | null
   spo2_min_pct?: number | null
   respiratory_rate_rpm?: number | null
@@ -207,7 +212,8 @@ export default function App({
 } = {}) {
   const { showToast } = useToast()
   const [activeTab, setActiveTab] = useState<Tab>(getInitialTab)
-  const [selectedDate, setSelectedDate] = useState<string>(() => formatLocalDateKey(new Date()))
+  const [historyDate, setHistoryDate] = useState<string | null>(null)
+  const [civilClock, setCivilClock] = useState(() => new Date())
   const [daysRange, setDaysRange] = useState<number>(30)
   const [dashboardPreferences, setDashboardPreferences] = useState<DashboardPreferences>(readDashboardPreferences)
   const [isDashboardEditorOpen, setIsDashboardEditorOpen] = useState(false)
@@ -298,6 +304,23 @@ export default function App({
     current_weight_kg: null,
     target_weight_kg: null,
   })
+  const [ownerProfileLoaded, setOwnerProfileLoaded] = useState(false)
+  const todayDate = profileDateKey(profile.timezone, civilClock)
+  const selectedDate = historyDate && historyDate < todayDate ? historyDate : todayDate
+  const setSelectedDate = (day: string) => setHistoryDate(day < todayDate ? day : null)
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date()
+      if (profileDateKey(profile.timezone, now) !== todayDate) setCivilClock(now)
+    }
+    const timer = window.setInterval(updateClock, 15_000)
+    document.addEventListener('visibilitychange', updateClock)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', updateClock)
+    }
+  }, [profile.timezone, todayDate])
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -311,7 +334,11 @@ export default function App({
 
   const [isSyncing, setIsSyncing] = useState(false)
   const [isSyncingGoogle, setIsSyncingGoogle] = useState(false)
-  const [lastSyncTime, setLastSyncTime] = useState<string | null>(null)
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null)
+  const lastSyncDate = lastSyncAt ? new Date(lastSyncAt) : null
+  const lastSyncTime = lastSyncDate && Number.isFinite(lastSyncDate.getTime())
+    ? profileDateFormatter(profile.timezone, { dateStyle: 'short', timeStyle: 'short' }).format(lastSyncDate)
+    : null
   const [syncState, setSyncState] = useState<SyncState>('never')
   const [dataCoveredUntil, setDataCoveredUntil] = useState<string | null>(null)
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null)
@@ -336,10 +363,18 @@ export default function App({
   const refreshSequence = useRef(0)
 
   const activeMetric = metrics.find((metric) => metric.date_ref === selectedDate) ?? null
+  const dayMeasurements = [
+    ...pressureRows(activeMetric),
+    { label: 'Peso', value: displayMeasurement(activeMetric?.weight_kg, 'kg'), source: metricSource(activeMetric, 'weight_kg') },
+    { label: 'Circunferência abdominal', value: displayMeasurement(activeMetric?.waist_cm, 'cm'), source: metricSource(activeMetric, 'waist_cm') },
+    { label: 'Gordura corporal', value: displayMeasurement(activeMetric?.body_fat_pct, '%'), source: metricSource(activeMetric, 'body_fat_pct') },
+    { label: 'Força de preensão', value: displayMeasurement(activeMetric?.grip_strength_kg, 'kg'), source: metricSource(activeMetric, 'grip_strength_kg') },
+  ].filter(row => row.value != null)
   const sleepRecorded = isValidSleepRecord(activeMetric)
   const hasAnyDayData = Boolean(
     activeMetric && (
       sleepRecorded ||
+      dayMeasurements.length > 0 ||
       activeMetric.steps != null ||
       activeMetric.rhr_bpm != null ||
       activeMetric.hrv_ms != null ||
@@ -349,7 +384,6 @@ export default function App({
       activeMetric.spo2_avg_pct != null
     )
   )
-  const hasMetric = hasAnyDayData
   const activeCustomLayout = dashboardPreferences.active === 'classic'
     ? null
     : dashboardPreferences.layouts[dashboardPreferences.active]
@@ -583,7 +617,8 @@ export default function App({
       setModuleErrors(errorsMap)
 
       if (syncStatus?.last_sync) {
-        setLastSyncTime(formatLastSyncDisplay(syncStatus.last_sync))
+        const timestamp = syncStatus.last_sync.replace(' ', 'T')
+        setLastSyncAt(/(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp) ? timestamp : `${timestamp}Z`)
         if (syncStatus.last_status === 'success' || syncStatus.last_status === 'ok') {
           setSyncState('success')
         } else if (syncStatus.last_status === 'partial') {
@@ -603,6 +638,7 @@ export default function App({
       setCgmSummaries(Array.isArray(nextCgmSummaries) ? nextCgmSummaries : [])
       if (nextProfile) {
         setProfile(nextProfile)
+        setOwnerProfileLoaded(true)
         if (nextProfile.onboarding_completed === false) {
           setShowOnboardingModal(true)
         }
@@ -716,9 +752,6 @@ export default function App({
       if (coveredUntil) setDataCoveredUntil(coveredUntil)
 
       if (result.status === 'ok' || result.status === 'partial') {
-        const timeNow = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-        setLastSyncTime(`hoje às ${timeNow}`)
-
         if (result.status === 'partial' || unprocessable > 0 || warningsList.length > 0) {
           setSyncState('partial')
           showToast({
@@ -810,8 +843,6 @@ export default function App({
       const result = await requestJson<SyncResult>('/api/google-health/sync', { method: 'POST' })
       setSyncResult(result)
       if (result.status === 'ok') {
-        const timeNow = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-        setLastSyncTime(`hoje às ${timeNow}`)
         setSyncState('success')
         showToast({
           title: 'Google Health sincronizado',
@@ -867,14 +898,16 @@ export default function App({
     }
   }
 
-  const handleSaveMetric = async (entry: any) => {
+  const handleSaveMetric = async (entry: ManualMetricEntry) => {
     await requestJson('/api/metrics', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry),
     })
     await requestJson('/api/kdm/calculate', { method: 'POST' }).catch(() => null)
-    await fetchDashboardData()
+    setActiveTab('overview')
+    if (entry.date_ref === selectedDate) await fetchDashboardData()
+    else setSelectedDate(entry.date_ref)
     showToast('Medição registrada com sucesso.')
   }
 
@@ -962,6 +995,11 @@ export default function App({
   const closeManualEntry = () => {
     setShowManualModal(false)
     manualTriggerRef.current?.focus()
+  }
+
+  const openManualEntry = () => {
+    setCivilClock(new Date())
+    setShowManualModal(true)
   }
 
   const [guidanceRevision, setGuidanceRevision] = useState<number>(0)
@@ -1169,7 +1207,7 @@ export default function App({
           onSync={handleSyncZepp}
           onSyncZepp={handleSyncZepp}
           onSyncGoogleHealth={handleSyncGoogleHealth}
-          onOpenManualEntry={() => setShowManualModal(true)}
+          onOpenManualEntry={openManualEntry}
           onOpenDoctorBriefing={handleOpenDoctorBriefing}
           onOpenAISettings={() => setShowAISettings(true)}
           isSyncing={isSyncing}
@@ -1224,12 +1262,21 @@ export default function App({
               </div>
             )}
 
-            {showManualModal && activeTab !== 'personal' && <ManualEntryModal isOpen={showManualModal} onClose={closeManualEntry} onSaveMetric={handleSaveMetric} />}
+            {showManualModal && ownerProfileLoaded && activeTab !== 'personal' && (
+              <ManualEntryModal
+                isOpen={showManualModal}
+                initialDate={selectedDate}
+                todayDate={todayDate}
+                onClose={closeManualEntry}
+                onSaveMetric={handleSaveMetric}
+              />
+            )}
 
             {activeTab === 'overview' && dashboardPreferences.active === 'classic' && (
               <>
                 <DateNavigator
                   selectedDate={selectedDate}
+                  todayDate={todayDate}
                   onDateChange={setSelectedDate}
                   daysRange={daysRange}
                   onDaysRangeChange={setDaysRange}
@@ -1321,14 +1368,30 @@ export default function App({
                     </div>
                   </div>
 
-                  {!loading && !hasMetric && (
+                  {dayMeasurements.length > 0 && (
+                    <section aria-label="Medições do dia" className="space-y-2">
+                      <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">Medições do dia</h3>
+                      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {dayMeasurements.map(row => (
+                          <div key={row.label} className="surface-card rounded-radius-lg border border-slate-200 p-3 dark:border-slate-800">
+                            <dt className="text-sm text-slate-600 dark:text-slate-400">{row.label}</dt>
+                            <dd className="font-semibold tabular-nums text-slate-950 dark:text-slate-100">{row.value}</dd>
+                            <dd className="text-xs text-slate-500 dark:text-slate-400">
+                              <time dateTime={selectedDate}>{formatIsoDatePtBr(selectedDate)}</time> · {row.source ?? 'Origem não informada'}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  )}
+
+                  {!loading && !error && !hasAnyDayData && (
                     <EmptyState
                       title="Ainda não há dados para este dia"
                       description="Registre uma medição ou sincronize seus dispositivos para acompanhar sua evolução."
                       absenceKind="no_data"
                       source="Dispositivos e registros"
-                      lastSync={selectedDate}
-                      reason="Ainda não sincronizado para esta data"
+                      lastSync={lastSyncTime ?? undefined}
                       pipelineSteps={[
                         { step: 1, label: 'Perfil e metas', done: true },
                         { step: 2, label: 'Conectar dispositivos (Zepp / Google Health)', active: true },
@@ -1338,7 +1401,7 @@ export default function App({
                       ]}
                       action={{
                         label: 'Registrar medição',
-                        onClick: () => setShowManualModal(true),
+                        onClick: openManualEntry,
                         icon: PlusCircle,
                       }}
                       secondaryAction={{
@@ -1425,6 +1488,7 @@ export default function App({
                 model={dashboardPreferences.active as CustomModel}
                 layout={activeCustomLayout}
                 selectedDate={selectedDate}
+                todayDate={todayDate}
                 daysRange={daysRange}
                 onDateChange={setSelectedDate}
                 onDaysRangeChange={setDaysRange}

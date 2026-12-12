@@ -1,10 +1,12 @@
 import threading
 from datetime import date, datetime, timezone
+from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any, Literal
 
 from backend.app.config import get_db_path, ZEPP_DATA_DIR, GOOGLE_DATA_DIR, BASE_DIR
+from backend.app.readiness_data import profile_local_date
 from longevidade.db.schema import initialize_db
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.zepp_importer import import_zepp_data
@@ -76,26 +78,32 @@ class DailyMetricInput(BaseModel):
     source: Optional[str] = None
 
 
+_PRESSURE_FIELDS = ("systolic_bp", "diastolic_bp")
+_PRESSURE_REFERENCE_PREFIX = "manual-bp:"
+
+
 def _attach_metric_provenance(
-    repo: LongevityRepository, rows: List[Dict[str, Any]]
+    rows: List[Dict[str, Any]], quality_map: Dict[str, Dict[str, Dict[str, Any]]],
 ) -> List[Dict[str, Any]]:
-    if not rows:
-        return rows
-    date_refs = [str(row["date_ref"]) for row in rows if row.get("date_ref")]
-    quality_map = (
-        repo.get_daily_metric_quality_map(date_refs)
-        if hasattr(repo, "get_daily_metric_quality_map")
-        else {}
-    )
     enriched: List[Dict[str, Any]] = []
     for row in rows:
         copy_row = dict(row)
         day_quality = quality_map.get(str(copy_row.get("date_ref") or ""), {})
         copy_row["metric_provenance"] = {
-            metric_key: item
+            metric_key: {key: value for key, value in item.items() if key != "original_reference"}
             for metric_key, item in day_quality.items()
             if copy_row.get(metric_key) is not None
         }
+        systolic, diastolic = (day_quality.get(key, {}) for key in _PRESSURE_FIELDS)
+        reference = systolic.get("original_reference")
+        copy_row["blood_pressure_paired"] = (
+            isinstance(reference, str)
+            and reference.startswith(_PRESSURE_REFERENCE_PREFIX)
+            and reference == diastolic.get("original_reference")
+            and systolic.get("method") == diastolic.get("method") == "manual_entry"
+            and systolic.get("source") == diastolic.get("source")
+            and all(copy_row.get(key) is not None for key in _PRESSURE_FIELDS)
+        )
         enriched.append(copy_row)
     return enriched
 
@@ -114,18 +122,25 @@ def get_metrics(
     db_path = get_db_path()
     try:
         repo = LongevityRepository(db_path)
-        if start_date is not None and end_date is not None:
-            rows = repo.get_daily_metrics_between(start_date.isoformat(), end_date.isoformat())
-            return _attach_metric_provenance(repo, rows)
-        days_to_fetch = days if days is not None else 3650
-        rows = repo.get_daily_metrics(days=days_to_fetch)
-        return _attach_metric_provenance(repo, rows)
+        date_range = (
+            (start_date.isoformat(), end_date.isoformat())
+            if start_date is not None and end_date is not None else None
+        )
+        rows, quality_map = repo.get_daily_metrics_with_quality(days=days if days is not None else 3650, date_range=date_range)
+        return _attach_metric_provenance(rows, quality_map)
     except FileNotFoundError:
         return []
 
 
 @router.post("")
 def add_or_update_metric(input_data: DailyMetricInput):
+    try:
+        selected_day = date.fromisoformat(input_data.date_ref)
+        if selected_day.isoformat() != input_data.date_ref:
+            raise ValueError
+    except ValueError:
+        raise HTTPException(422, "Informe a data da medição no formato AAAA-MM-DD.") from None
+
     data = input_data.model_dump(exclude_unset=True)
     rhr_protocol = data.pop("rhr_protocol", None)
     if rhr_protocol and (input_data.rhr_bpm is None or not 20 <= input_data.rhr_bpm <= 250):
@@ -137,6 +152,12 @@ def add_or_update_metric(input_data: DailyMetricInput):
     data["source"] = source
     observed_at = datetime.now(timezone.utc).isoformat()
     method = "manual_entry" if source.lower() == "manual" else "api_upsert"
+    if method == "manual_entry" and selected_day > profile_local_date(repo.get_user_profile())[0]:
+        raise HTTPException(422, "A data da medição não pode ser posterior a hoje no fuso do perfil.")
+
+    pressure_reference = None
+    if method == "manual_entry" and all(data.get(key) is not None for key in _PRESSURE_FIELDS):
+        pressure_reference = f"{_PRESSURE_REFERENCE_PREFIX}{uuid4()}"
     excluded_keys = {"date_ref", "source", "sleep_start", "sleep_end"}
     quality_items = [
         {
@@ -149,6 +170,7 @@ def add_or_update_metric(input_data: DailyMetricInput):
             "coverage_pct": None,
             "quality_status": "high",
             "warnings": [],
+            "original_reference": pressure_reference if key in _PRESSURE_FIELDS else None,
         }
         for key, value in data.items()
         if key not in excluded_keys and value is not None

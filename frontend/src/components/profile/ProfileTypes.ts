@@ -63,6 +63,7 @@ export interface LifestyleInfo {
 
 export interface ProfileData {
   name: string;
+  timezone?: string | null;
   email?: string;
   birthdate?: string;
   chronological_age?: number;

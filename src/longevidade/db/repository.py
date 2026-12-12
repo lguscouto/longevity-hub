@@ -5,7 +5,7 @@ Fornece interface para consulta, inserção e atualização auditável de dados.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from collections.abc import Collection
 import json
 import re
@@ -175,7 +175,7 @@ class LongevityRepository:
 
         fields = [
             "name", "email", "birthdate", "chronological_age",
-            "height_cm", "current_weight_kg", "target_weight_kg", "gender", "avatar_url",
+            "height_cm", "current_weight_kg", "target_weight_kg", "gender", "avatar_url", "timezone",
             "blood_type", "allergies", "family_history", "chronic_conditions",
             "emergency_contact_name", "emergency_contact_phone", "primary_physician",
             "longevity_goals", "protocol_start_date",
@@ -604,13 +604,13 @@ class LongevityRepository:
             conn.commit()
         return len(rows)
 
-    def get_daily_metrics(self, days: int = 30) -> List[Dict[str, Any]]:
+    def get_daily_metrics(self, days: int = 30, *, connection: sqlite3.Connection | None = None) -> List[Dict[str, Any]]:
         sql = """
         SELECT * FROM daily_metrics
         ORDER BY date_ref DESC
         LIMIT ?;
         """
-        with self._get_connection() as conn:
+        with (self._get_connection() if connection is None else nullcontext(connection)) as conn:
             rows = conn.execute(sql, (days,)).fetchall()
             return [normalize_daily_metric_row(dict(row)) for row in rows]
 
@@ -620,13 +620,31 @@ class LongevityRepository:
             row = conn.execute(sql, (date_ref,)).fetchone()
             return normalize_daily_metric_row(dict(row)) if row else None
 
-    def get_daily_metrics_between(self, start_date: str, end_date: str) -> List[Dict[str, Any]]:
-        with self._get_connection() as conn:
+    def get_daily_metrics_between(
+        self, start_date: str, end_date: str, *, connection: sqlite3.Connection | None = None,
+    ) -> List[Dict[str, Any]]:
+        with (self._get_connection() if connection is None else nullcontext(connection)) as conn:
             rows = conn.execute(
                 "SELECT * FROM daily_metrics WHERE date_ref BETWEEN ? AND ? ORDER BY date_ref;",
                 (start_date, end_date),
             ).fetchall()
             return [normalize_daily_metric_row(dict(row)) for row in rows]
+
+    def get_daily_metrics_with_quality(
+        self, *, days: int, date_range: tuple[str, str] | None = None,
+    ) -> tuple[List[Dict[str, Any]], Dict[str, Dict[str, Dict[str, Any]]]]:
+        """Read daily values and their provenance from the same SQLite snapshot."""
+        with self._get_connection() as conn:
+            conn.execute("BEGIN")
+            rows = (
+                self.get_daily_metrics_between(*date_range, connection=conn)
+                if date_range is not None
+                else self.get_daily_metrics(days=days, connection=conn)
+            )
+            quality = self.get_daily_metric_quality_map(
+                [str(row["date_ref"]) for row in rows], include_reference=True, connection=conn,
+            )
+        return rows, quality
 
     def get_latest_daily_metric_date(self, source: Optional[str] = None) -> Optional[str]:
         """Retorna a data (date_ref) mais recente registrada em daily_metrics."""
@@ -700,14 +718,14 @@ class LongevityRepository:
             return result
 
     def get_daily_metric_quality_map(
-        self, date_refs: List[str], *, include_reference: bool = False
+        self, date_refs: List[str], *, include_reference: bool = False, connection: sqlite3.Connection | None = None,
     ) -> Dict[str, Dict[str, Dict[str, Any]]]:
         """Retorna mapa {date_ref: {metric_key: provenance}} em consulta em lote."""
         unique_dates = [d for d in dict.fromkeys(str(r) for r in date_refs if r)]
         if not unique_dates:
             return {}
         result: Dict[str, Dict[str, Dict[str, Any]]] = {}
-        with self._get_connection() as conn:
+        with (self._get_connection() if connection is None else nullcontext(connection)) as conn:
             for idx in range(0, len(unique_dates), 500):
                 chunk = unique_dates[idx : idx + 500]
                 placeholders = ", ".join("?" for _ in chunk)

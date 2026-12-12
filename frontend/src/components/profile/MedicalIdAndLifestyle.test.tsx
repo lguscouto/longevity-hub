@@ -132,6 +132,7 @@ describe('EditProfileModal (Fase 3: Abas e Edição Completa)', () => {
     await user.click(lifestyleTab);
 
     expect(screen.getByLabelText(/meta diária de água/i)).toHaveValue(3200);
+    await user.type(screen.getByLabelText('Fuso horário'), 'America/Manaus');
 
     // Salva o formulário
     const saveBtn = screen.getByRole('button', { name: /salvar alterações/i });
@@ -142,6 +143,7 @@ describe('EditProfileModal (Fase 3: Abas e Edição Completa)', () => {
         name: 'Gustavo Santos',
         allergies: 'Apenas frutos do mar',
         daily_water_target_ml: 3200,
+        timezone: 'America/Manaus',
       })
     );
     expect(onCloseMock).toHaveBeenCalled();

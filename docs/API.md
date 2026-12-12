@@ -55,7 +55,7 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 ### 3.2 Perfil, Check-ins, Métricas e Passos
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|
-| `GET`, `POST` | `/api/profile` | Proprietário | Consulta ou atualiza `user_profile (id=1)` e contexto clínico; resumo de idade biológica informa método e não publica razão idade/idade como velocidade de envelhecimento |
+| `GET`, `POST` | `/api/profile` | Proprietário | Consulta ou atualiza `user_profile (id=1)` e contexto clínico. O resumo de idade biológica informa o método e preserva a distinção entre razão de idades e velocidade de envelhecimento. O GET retorna o fuso IANA efetivo em `timezone`. No POST, omitir o campo preserva a preferência. Enviar vazio ou nulo restaura o padrão `America/Sao_Paulo`. Um fuso inválido retorna 422. |
 | `POST` | `/api/profile/onboarding-complete` | Proprietário | Marca `onboarding_completed = 1` |
 | `GET` | `/api/checkins` | Proprietário | Lista check-ins subjetivos diários |
 | `GET`, `PUT` | `/api/checkins/{date_ref}` | Proprietário | Consulta ou grava check-in da data `YYYY-MM-DD`; inclui energia, disposição percebida e qualidade subjetiva do sono em escala opcional de 1–5 (valores omitidos por clientes antigos preservam os campos novos) |
@@ -64,6 +64,8 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `GET` | `/api/metrics/sync/status` \| `/api/sync/status` | Proprietário | Estado da sincronização: `is_syncing`, `started_at`, `current_source` (`zepp`, `google_health`, `hevy` ou `finalizing`) e `source_statuses` (`pending`, `running`, `completed`, `partial`, `error`, `skipped`); sem progresso percentual |
 | `POST` | `/api/metrics/sync/zepp` \| `/api/v1/sync/zepp` | Proprietário | Executa sincronização Zepp (+ ingestão local) sob `file_sync_lock` |
 | `POST` | `/api/metrics/sync/all` \| `/api/sync/all` | Proprietário | Sincronização síncrona combinada Zepp + Google Health + Hevy; consultar `GET /api/sync/status` para identificar a etapa atual durante operações longas |
+
+No registro manual, `date_ref` é o dia civil da medição em `AAAA-MM-DD`. Datas inválidas ou posteriores ao dia atual no fuso do perfil retornam HTTP 422. Campos omitidos ou nulos no upsert preservam o valor e a proveniência existentes. Enviar os dois componentes não nulos da pressão no mesmo registro manual cria uma referência compartilhada. O GET retorna `blood_pressure_paired: true` quando ambos os componentes atuais têm essa referência na proveniência. Registros legados sem a referência e componentes atualizados independentemente retornam `false`. Os campos individuais continuam disponíveis.
 
 ### 3.3 Zepp e Google Health API v4
 | Método | Caminho | Quem | Finalidade |
