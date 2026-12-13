@@ -75,7 +75,8 @@ describe('derivedBiomarkerReferences - Motor de Avaliação Clínica', () => {
       const res = evaluateDerivedMetric('phenoage_gap', -3.5);
       expect(res.status).toBe('optimal');
       expect(res.badgeLabel).toBe('Ótimo');
-      expect(res.clinicalNote).toContain('Rejuvenescimento');
+      expect(res.clinicalNote).not.toMatch(/rejuvenescimento/i);
+      expect(res.clinicalNote).toContain('Uma medida isolada');
     });
 
     it('avalia gap entre -2.0 e 0.0 anos como favorável', () => {
@@ -235,7 +236,7 @@ describe('derivedBiomarkerReferences - Motor de Avaliação Clínica', () => {
       const res = evaluateDerivedMetric('phenoage', 41.25, { age: 45 });
       expect(res.status).toBe('optimal');
       expect(res.badgeLabel).toBe('Ótimo');
-      expect(res.clinicalNote).toContain('Gap de -3.8 anos');
+      expect(res.clinicalNote).toContain('3,75 anos abaixo da idade cronológica');
       expect(res.referenceText).toContain('cronológica');
       expect(res.optimalText).toContain('< 45 anos');
     });

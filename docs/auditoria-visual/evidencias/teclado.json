@@ -1,0 +1,106 @@
+[
+ {
+  "label": "Registrar medição manual",
+  "w": 375,
+  "theme": "light",
+  "style": [
+   "rgb(29, 41, 61) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": true,
+  "back": true,
+  "closed": true,
+  "restored": true
+ },
+ {
+  "label": "Resumo para consulta",
+  "w": 375,
+  "theme": "light",
+  "style": [
+   "rgb(0, 95, 120) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": false,
+  "back": true,
+  "closed": true,
+  "restored": true
+ },
+ {
+  "label": "Registrar medição manual",
+  "w": 1280,
+  "theme": "light",
+  "style": [
+   "rgb(29, 41, 61) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": true,
+  "back": true,
+  "closed": true,
+  "restored": true
+ },
+ {
+  "label": "Resumo para consulta",
+  "w": 1280,
+  "theme": "light",
+  "style": [
+   "rgb(0, 95, 120) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": true,
+  "back": true,
+  "closed": true,
+  "restored": true
+ },
+ {
+  "label": "Registrar medição manual",
+  "w": 375,
+  "theme": "dark",
+  "style": [
+   "rgb(226, 232, 240) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": true,
+  "back": true,
+  "closed": true,
+  "restored": true
+ },
+ {
+  "label": "Resumo para consulta",
+  "w": 375,
+  "theme": "dark",
+  "style": [
+   "rgb(83, 234, 253) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": false,
+  "back": true,
+  "closed": true,
+  "restored": true
+ },
+ {
+  "label": "Registrar medição manual",
+  "w": 1280,
+  "theme": "dark",
+  "style": [
+   "rgb(226, 232, 240) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": true,
+  "back": true,
+  "closed": true,
+  "restored": true
+ },
+ {
+  "label": "Resumo para consulta",
+  "w": 1280,
+  "theme": "dark",
+  "style": [
+   "rgb(83, 234, 253) none 2px",
+   "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+  ],
+  "inside": true,
+  "back": true,
+  "closed": true,
+  "restored": true
+ }
+]

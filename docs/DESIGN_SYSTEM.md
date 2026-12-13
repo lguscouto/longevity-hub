@@ -115,3 +115,13 @@ npm run audit:design-system
   - Teto máximo aberto permitido: `radius.non-token: 319`, `native.button: 117`, `native.input: 6` (0 nas demais regras; dívida aberta atual observada já em queda).
   - Exceções formais registradas: `DSX-001` a `DSX-021` em [DESIGN_SYSTEM_EXCEPTIONS.md](file:///e:/hermes/longevidade/docs/DESIGN_SYSTEM_EXCEPTIONS.md).
   - Nunca aumentar `audit-baseline.json` manualmente; após reduzir ocorrências, executar `npm run audit:design-system:baseline` (*ratchet down*).
+
+## Confiabilidade da apresentação · revisão 01
+
+- Em `Button` primário, aplicar texto branco sobre `emerald-700`, com `emerald-800` no hover e `emerald-900` no pressionamento. Na navegação principal selecionada, usar branco sobre `emerald-700` no claro e `slate-950` sobre `emerald-500` no escuro. Confirmar a combinação na superfície real. Manter fórmulas, datas e ausências legíveis, inclusive o traço com `text-content-secondary`.
+- O nome acessível começa pelo rótulo visível. Usar **Rotina** nos dois formatos e anunciar a seção ativa por `aria-current="page"`. Em uma nova tentativa, manter o foco em uma região identificada que permaneça montada.
+- Aguardar a resposta válida antes de anunciar vazio. Distinguir carga inicial, atualização, erro por fonte e recuperação. Em resumos, contar somente valores disponíveis, conservar zero medido e indicar data, unidade e origem quando conhecidas. Preservar o nome do marcador e permitir quebra de linha.
+- Informar a cobertura de cada indicador. Lacunas interrompem linhas e pontos isolados permanecem visíveis. Exibir kg e percentual em planos separados. Manter as referências identificadas. Uma estimativa isolada deve identificar modelo, data e referência disponível, sem sugerir trajetória.
+- Distinguir síntese gerada de observação documentada. Sem evidência estruturada, explicitar a ausência de fontes. Mostrar andamento indeterminado quando apenas início e fim são confirmados.
+
+[Relatório e limites da validação](PLANS/UX_REAUDIT/01_CONFIABILIDADE.md) · [Comparador local](PLANS/UX_REAUDIT/evidencias/01/index.html)

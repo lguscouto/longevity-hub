@@ -43,6 +43,9 @@ const mockApi = async (page: Page) => {
     });
   });
 
+  // O contrato de GET /api/cgm/summary é uma lista mesmo quando não há leituras.
+  await page.route('**/api/cgm/summary', route => route.fulfill({ json: [] }));
+
   await page.route('**/api/labs', async (route) => {
     await route.fulfill({
       status: 200,
@@ -310,7 +313,7 @@ const CANONICAL_VIEWS = [
   { id: 'overview', title: 'Hoje' },
   { id: 'labs', title: 'Saúde' },
   { id: 'workouts', title: 'Treinos' },
-  { id: 'supplements', title: 'Intervenções' },
+  { id: 'supplements', title: 'Rotina' },
   { id: 'ai', title: 'IA e Copiloto' },
   { id: 'profile', title: 'Perfil' },
 ];

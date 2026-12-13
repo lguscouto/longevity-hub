@@ -33,8 +33,8 @@ describe('EvidenceBlock (U22-P1-45, U22-P1-47)', () => {
     expect(screen.getByText('recovery')).toBeInTheDocument()
     expect(screen.getByText('Interpretação por IA')).toBeInTheDocument()
 
-    // Tier 1: Dado Fisiológico Observado
-    expect(screen.getByText('Dado medido')).toBeInTheDocument()
+    // Tier 1: Texto gerado pela IA
+    expect(screen.getByText('Síntese da IA')).toBeInTheDocument()
     expect(screen.getByText(/HRV médio reduziu de 62ms para 44ms/)).toBeInTheDocument()
 
     // Tier 2: Interpretação e correlação
@@ -54,7 +54,7 @@ describe('EvidenceBlock (U22-P1-45, U22-P1-47)', () => {
     expect(screen.getByText('14 noites analisadas')).toBeInTheDocument()
   })
 
-  it('renders default prudential limitation and fallback sources when context is minimal', () => {
+  it('renders default prudential limitation and no assumed sources when context is minimal', () => {
     const minimalInsight: InsightItem = {
       category: 'sleep',
       headline: 'Sono REM reduzido',
@@ -68,7 +68,8 @@ describe('EvidenceBlock (U22-P1-45, U22-P1-47)', () => {
     expect(screen.getByText('Duração média de sono REM ficou abaixo de 60 minutos.')).toBeInTheDocument()
     // Default limitation
     expect(screen.getByText(/Associação observacional sem inferência causal direta/)).toBeInTheDocument()
-    // Default sources
-    expect(screen.getByText(/Sono, HRV, RHR, CGM, Exames laboratoriais/)).toBeInTheDocument()
+    // No fabricated sources
+    expect(screen.queryByText(/Sono, HRV, RHR, CGM, Exames laboratoriais/)).not.toBeInTheDocument()
+    expect(screen.getByText('Fontes não disponibilizadas')).toBeInTheDocument()
   })
 })

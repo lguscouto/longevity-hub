@@ -42,16 +42,16 @@ export const EvidenceBlock: React.FC<EvidenceBlockProps> = ({ insight, sourceCon
           </span>
           <span
             className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-radius-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-            title="Análise gerada por IA a partir dos seus dados"
+            title="Análise gerada por IA"
           >
             <Sparkles className="h-3 w-3 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Interpretação por IA</span>
           </span>
         </div>
 
-        {sourceContext && (
+        {sourceContext?.timeWindowLabel && (
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            {sourceContext.timeWindowLabel || 'Últimos 30 dias'}
+            {sourceContext.timeWindowLabel}
           </span>
         )}
       </div>
@@ -62,11 +62,11 @@ export const EvidenceBlock: React.FC<EvidenceBlockProps> = ({ insight, sourceCon
 
       {/* Grid Epistemológico: DADO, INTERPRETAÇÃO, RECOMENDAÇÃO, LIMITAÇÃO (U22-P1-45) */}
       <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
-        {/* 1. DADO: Observação Fisiológica (Fato Medido) */}
+        {/* 1. Relato do modelo, sem comprovação independente */}
         <div className="p-3 rounded-radius-md bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 space-y-1">
           <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-slate-100">
             <Activity className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>Dado medido</span>
+            <span>Síntese da IA</span>
           </div>
           <p className="leading-relaxed pl-5 text-slate-800 dark:text-slate-200">{observationText}</p>
         </div>
@@ -112,15 +112,12 @@ export const EvidenceBlock: React.FC<EvidenceBlockProps> = ({ insight, sourceCon
         <span className="flex items-center gap-1.5">
           <Database className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" aria-hidden="true" />
           <span>
-            Fontes:{' '}
             <strong className="text-slate-700 dark:text-slate-300 font-medium">
-              {sourceContext?.sources?.join(', ') || 'Sono, HRV, RHR, CGM, Exames laboratoriais'}
+              {sourceContext?.sources?.join(', ') || 'Fontes não disponibilizadas'}
             </strong>
           </span>
         </span>
-        <span className="font-mono text-slate-700 dark:text-slate-300">
-          {sourceContext?.sampleCountText || `Período: ${sourceContext?.timeWindowLabel || '30 dias'}`}
-        </span>
+        {sourceContext?.sampleCountText && <span>{sourceContext.sampleCountText}</span>}
       </div>
     </article>
   );

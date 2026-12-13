@@ -41,7 +41,7 @@ export const CardiovascularRatios: React.FC<{ clinicalLabs: LabResult[] }> = ({ 
       <div className="bg-slate-50 dark:bg-slate-950/70 p-4 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-1 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
               Razão ApoB / ApoA1
             </span>
             <span
@@ -59,15 +59,15 @@ export const CardiovascularRatios: React.FC<{ clinicalLabs: LabResult[] }> = ({ 
             {ratioApobApoa1 ? ratioApobApoa1 : '(Sem ApoB/A1)'}
           </span>
           <span
-            className="text-xs font-bold text-cyan-600 dark:text-cyan-400"
+            className="text-xs font-bold text-cyan-800 dark:text-cyan-300"
             title="Referência funcional preconizada para longevidade preventiva (Peter Attia / Consensus)"
           >
             Alvo Ótimo: &lt; 0.60
           </span>
         </div>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Índice de risco aterogênico celular • <span className="font-mono text-xs text-slate-400 dark:text-slate-500">ApoB ÷ ApoA1</span>
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          Índice de risco aterogênico celular • <span className="font-mono text-xs text-slate-600 dark:text-slate-300">ApoB ÷ ApoA1</span>
         </p>
       </div>
 
@@ -75,7 +75,7 @@ export const CardiovascularRatios: React.FC<{ clinicalLabs: LabResult[] }> = ({ 
       <div className="bg-slate-50 dark:bg-slate-950/70 p-4 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-1 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
               Razão Triglicerídeos / HDL
             </span>
             <span
@@ -92,15 +92,15 @@ export const CardiovascularRatios: React.FC<{ clinicalLabs: LabResult[] }> = ({ 
             {ratioTgHdl ? ratioTgHdl : '(Sem TG/HDL)'}
           </span>
           <span
-            className="text-xs font-bold text-emerald-600 dark:text-emerald-400"
+            className="text-xs font-bold text-emerald-800 dark:text-emerald-300"
             title="Referência funcional preconizada para longevidade preventiva"
           >
             Alvo Ótimo: &lt; 1.50
           </span>
         </div>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Sensibilidade à insulina e densidade de LDL • <span className="font-mono text-xs text-slate-400 dark:text-slate-500">Triglicérides ÷ HDL</span>
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          Sensibilidade à insulina e densidade de LDL • <span className="font-mono text-xs text-slate-600 dark:text-slate-300">Triglicérides ÷ HDL</span>
         </p>
       </div>
 
@@ -108,7 +108,7 @@ export const CardiovascularRatios: React.FC<{ clinicalLabs: LabResult[] }> = ({ 
       <div className="bg-slate-50 dark:bg-slate-950/70 p-4 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-1 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
               Colesterol Remanescente
             </span>
             <span
@@ -125,15 +125,15 @@ export const CardiovascularRatios: React.FC<{ clinicalLabs: LabResult[] }> = ({ 
             {remnantChol ? `${remnantChol} mg/dL` : '(Sem dados)'}
           </span>
           <span
-            className="text-xs font-bold text-amber-600 dark:text-amber-400"
+            className="text-xs font-bold text-amber-800 dark:text-amber-300"
             title="Referência funcional preconizada para longevidade preventiva"
           >
             Alvo Ótimo: &lt; 15 mg/dL
           </span>
         </div>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Fração lipoproteica aterogênica residual • <span className="font-mono text-xs text-slate-400 dark:text-slate-500">Total - HDL - LDL</span>
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          Fração lipoproteica aterogênica residual • <span className="font-mono text-xs text-slate-600 dark:text-slate-300">Total - HDL - LDL</span>
         </p>
       </div>
     </div>

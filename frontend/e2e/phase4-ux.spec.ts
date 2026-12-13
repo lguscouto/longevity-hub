@@ -25,7 +25,7 @@ for (const theme of ['dark', 'light'] as const) {
     expect(logoutBox!.x + logoutBox!.width).toBeLessThanOrEqual(width)
     const navigation = page.getByRole('navigation', { name: 'Navegação Principal' })
     await expect(navigation).toBeVisible()
-    for (const label of ['Hoje', 'Saúde', 'Treinos', 'Intervenções', 'IA e Copiloto', 'Perfil']) {
+    for (const label of ['Hoje', 'Saúde', 'Treinos', 'Rotina', 'IA e Copiloto', 'Perfil']) {
       const button = navigation.getByRole('button', { name: label, exact: true })
       await button.scrollIntoViewIfNeeded()
       await expect(button).toBeVisible()

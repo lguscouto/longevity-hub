@@ -266,7 +266,7 @@ const CANONICAL_VIEWS = [
   { id: 'overview', name: 'Hoje', primaryNavIndex: 0, hasSubNav: false },
   { id: 'labs', name: 'Saúde', primaryNavIndex: 1, hasSubNav: true, activeSubTab: 'labs' },
   { id: 'workouts', name: 'Treinos', primaryNavIndex: 2, hasSubNav: false },
-  { id: 'supplements', name: 'Intervenções', primaryNavIndex: 3, hasSubNav: true, activeSubTab: 'supplements' },
+  { id: 'supplements', name: 'Rotina', primaryNavIndex: 3, hasSubNav: true, activeSubTab: 'supplements' },
   { id: 'ai', name: 'IA', primaryNavIndex: 4, hasSubNav: false },
   { id: 'profile', name: 'Perfil', primaryNavIndex: 5, hasSubNav: true, activeSubTab: 'profile' },
 ];

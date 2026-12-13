@@ -1,0 +1,2106 @@
+[
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "labs",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Novo Painel de Exames",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "overview",
+  "pairs": [
+   [
+    "Hoje",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Hoje",
+    [
+     49,
+     65,
+     88
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    10.36,
+    "ok",
+    ""
+   ],
+   [
+    "Sem registro",
+    [
+     71,
+     85,
+     105
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.58,
+    "ok",
+    "text-sm font-semibold text-content-secondary block py-1"
+   ],
+   [
+    "Modelo Banister TRIMP / Firstbeat",
+    [
+     71,
+     85,
+     105
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.58,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "sleep",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     95,
+     120
+    ],
+    7.22,
+    "ok",
+    "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 b"
+   ],
+   [
+    "Eficiência: 92%",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    ""
+   ],
+   [
+    "Sono REM",
+    [
+     0,
+     95,
+     120
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.22,
+    "ok",
+    ""
+   ],
+   [
+    "Tempo Acordado",
+    [
+     151,
+     60,
+     0
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.09,
+    "ok",
+    ""
+   ],
+   [
+    "Eficiência",
+    [
+     0,
+     96,
+     69
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.61,
+    "ok",
+    ""
+   ],
+   [
+    "Gráfico",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Eficiência média",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "text-slate-600 dark:text-slate-300 block font-medium"
+   ],
+   [
+    "Sono REM médio",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "text-slate-600 dark:text-slate-300 block font-medium"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Todos os registros de sono salvos localmente.",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.58,
+    "ok",
+    "text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Exportar CSV",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Eficiência",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ],
+   [
+    "Sono REM",
+    [
+     98,
+     116,
+     142
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    4.76,
+    "ok",
+    "text-slate-500 dark:text-slate-400"
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "biomarkers",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "ApoB ÷ ApoA1",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "font-mono text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Triglicérides ÷ HDL",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "font-mono text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Total - HDL - LDL",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "font-mono text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "physical-assessments",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Histórico (1)",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Gordura (%) · 2 de 3 registros",
+    [
+     15,
+     23,
+     42
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    17.85,
+    "ok",
+    "text-sm font-semibold text-content-primary"
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "view": "ai",
+  "pairs": [
+   [
+    "Hoje (24h)",
+    [
+     29,
+     41,
+     61
+    ],
+    [
+     241,
+     245,
+     249
+    ],
+    13.34,
+    "ok",
+    ""
+   ],
+   [
+    "Conversar com o Copiloto",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "overview",
+  "pairs": [
+   [
+    "Hoje",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Hoje",
+    [
+     49,
+     65,
+     88
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    10.36,
+    "ok",
+    ""
+   ],
+   [
+    "Sem registro",
+    [
+     71,
+     85,
+     105
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.58,
+    "ok",
+    "text-sm font-semibold text-content-secondary block py-1"
+   ],
+   [
+    "Modelo Banister TRIMP / Firstbeat",
+    [
+     71,
+     85,
+     105
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.58,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "labs",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Novo Painel de Exames",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "sleep",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     95,
+     120
+    ],
+    7.22,
+    "ok",
+    "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 b"
+   ],
+   [
+    "Eficiência: 92%",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    ""
+   ],
+   [
+    "Sono REM",
+    [
+     0,
+     95,
+     120
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.22,
+    "ok",
+    ""
+   ],
+   [
+    "Tempo Acordado",
+    [
+     151,
+     60,
+     0
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.09,
+    "ok",
+    ""
+   ],
+   [
+    "Eficiência",
+    [
+     0,
+     96,
+     69
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.61,
+    "ok",
+    ""
+   ],
+   [
+    "Gráfico",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Eficiência média",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "text-slate-600 dark:text-slate-300 block font-medium"
+   ],
+   [
+    "Sono REM médio",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "text-slate-600 dark:text-slate-300 block font-medium"
+   ],
+   [
+    "Todos os registros de sono salvos localmente.",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    7.58,
+    "ok",
+    "text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Exportar CSV",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "biomarkers",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "ApoB ÷ ApoA1",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "font-mono text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Triglicérides ÷ HDL",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "font-mono text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Total - HDL - LDL",
+    [
+     69,
+     85,
+     108
+    ],
+    [
+     248,
+     250,
+     252
+    ],
+    7.25,
+    "ok",
+    "font-mono text-xs text-slate-600 dark:text-slate-300"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "physical-assessments",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Histórico (1)",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Gordura (%) · 2 de 3 registros",
+    [
+     15,
+     23,
+     42
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    17.85,
+    "ok",
+    "text-sm font-semibold text-content-primary"
+   ]
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "view": "ai",
+  "pairs": [
+   [
+    "Hoje (24h)",
+    [
+     29,
+     41,
+     61
+    ],
+    [
+     241,
+     245,
+     249
+    ],
+    13.34,
+    "ok",
+    ""
+   ],
+   [
+    "Conversar com o Copiloto",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "labs",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Novo Painel de Exames",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "overview",
+  "pairs": [
+   [
+    "Hoje",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Hoje",
+    [
+     202,
+     213,
+     226
+    ],
+    [
+     29,
+     41,
+     61
+    ],
+    9.83,
+    "ok",
+    ""
+   ],
+   [
+    "Sem registro",
+    [
+     203,
+     213,
+     225
+    ],
+    [
+     19,
+     28,
+     46
+    ],
+    11.47,
+    "ok",
+    "text-sm font-semibold text-content-secondary block py-1"
+   ],
+   [
+    "Modelo Banister TRIMP / Firstbeat",
+    [
+     203,
+     213,
+     225
+    ],
+    [
+     19,
+     28,
+     46
+    ],
+    11.47,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "sleep",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     95,
+     120
+    ],
+    7.22,
+    "ok",
+    "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 b"
+   ],
+   [
+    "Eficiência: 92%",
+    [
+     202,
+     213,
+     226
+    ],
+    [
+     11,
+     15,
+     23
+    ],
+    12.9,
+    "ok",
+    ""
+   ],
+   [
+    "Gráfico",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Exportar CSV",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "biomarkers",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "physical-assessments",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "sm:hidden text-xs leading-tight"
+   ],
+   [
+    "Histórico (1)",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Gordura (%) · 2 de 3 registros",
+    [
+     248,
+     250,
+     252
+    ],
+    [
+     15,
+     23,
+     42
+    ],
+    17.06,
+    "ok",
+    "text-sm font-semibold text-content-primary"
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "view": "ai",
+  "pairs": [
+   [
+    "Hoje (24h)",
+    [
+     241,
+     245,
+     249
+    ],
+    [
+     29,
+     41,
+     61
+    ],
+    13.34,
+    "ok",
+    ""
+   ],
+   [
+    "Conversar com o Copiloto",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "overview",
+  "pairs": [
+   [
+    "Hoje",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Hoje",
+    [
+     202,
+     213,
+     226
+    ],
+    [
+     29,
+     41,
+     61
+    ],
+    9.83,
+    "ok",
+    ""
+   ],
+   [
+    "Período:",
+    [
+     203,
+     213,
+     225
+    ],
+    [
+     2,
+     6,
+     24
+    ],
+    13.58,
+    "ok",
+    "px-2 text-xs text-content-secondary font-medium hidden sm:inline selec"
+   ],
+   [
+    "Sem registro",
+    [
+     203,
+     213,
+     225
+    ],
+    [
+     19,
+     28,
+     46
+    ],
+    11.47,
+    "ok",
+    "text-sm font-semibold text-content-secondary block py-1"
+   ],
+   [
+    "Modelo Banister TRIMP / Firstbeat",
+    [
+     203,
+     213,
+     225
+    ],
+    [
+     19,
+     28,
+     46
+    ],
+    11.47,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "labs",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Novo Painel de Exames",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "sleep",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     95,
+     120
+    ],
+    7.22,
+    "ok",
+    "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 b"
+   ],
+   [
+    "Eficiência: 92%",
+    [
+     202,
+     213,
+     226
+    ],
+    [
+     11,
+     15,
+     23
+    ],
+    12.9,
+    "ok",
+    ""
+   ],
+   [
+    "Gráfico",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Exportar CSV",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "biomarkers",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Todos",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "physical-assessments",
+  "pairs": [
+   [
+    "Saúde",
+    [
+     2,
+     6,
+     24
+    ],
+    [
+     0,
+     188,
+     125
+    ],
+    8.15,
+    "ok",
+    "hidden sm:inline whitespace-nowrap"
+   ],
+   [
+    "Histórico (1)",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ],
+   [
+    "Gordura (%) · 2 de 3 registros",
+    [
+     248,
+     250,
+     252
+    ],
+    [
+     15,
+     23,
+     42
+    ],
+    17.06,
+    "ok",
+    "text-sm font-semibold text-content-primary"
+   ]
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "view": "ai",
+  "pairs": [
+   [
+    "Hoje (24h)",
+    [
+     241,
+     245,
+     249
+    ],
+    [
+     29,
+     41,
+     61
+    ],
+    13.34,
+    "ok",
+    ""
+   ],
+   [
+    "Conversar com o Copiloto",
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     122,
+     85
+    ],
+    5.36,
+    "ok",
+    ""
+   ]
+  ]
+ }
+]

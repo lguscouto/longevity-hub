@@ -1,0 +1,210 @@
+[
+ {
+  "theme": "light",
+  "w": 375,
+  "status": "Faixa Ótima",
+  "n": 1,
+  "items": [
+   "PhenoAge"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "status": "Faixa Normal",
+  "n": 1,
+  "items": [
+   "HOMA-IR"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "status": "Atenção",
+  "n": 1,
+  "items": [
+   "PCR ultrassensível"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "status": "Alerta",
+  "n": 1,
+  "items": [
+   "Índice de massa corporal"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "status": "Pendentes",
+  "n": 2,
+  "items": [
+   "McAuley",
+   "Indicador adicional"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 375,
+  "query": "McAuley",
+  "result": " (China / Ásia)\nFAIXA ÓTIMA\n0\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n0\n\nDentro dos limites basais\n\nATENÇÃO\n0\n\nLimítrofe ou risco moderado\n\nALERTA\n0\n\nMerece avaliação profissional\n\nPENDENTES\n1\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n2. GLICEMIA, INSULINA E METABOLISMO\nIndicadores de açúcar no sangue e da resposta do organismo à insulina.\n1 métricas\nMcAuley\nFaltam insumos (0)\n—\nvsynthetic"
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "status": "Faixa Ótima",
+  "n": 1,
+  "items": [
+   "PhenoAge"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "status": "Faixa Normal",
+  "n": 1,
+  "items": [
+   "HOMA-IR"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "status": "Atenção",
+  "n": 1,
+  "items": [
+   "PCR ultrassensível"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "status": "Alerta",
+  "n": 1,
+  "items": [
+   "Índice de massa corporal"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "status": "Pendentes",
+  "n": 2,
+  "items": [
+   "McAuley",
+   "Indicador adicional"
+  ]
+ },
+ {
+  "theme": "light",
+  "w": 1280,
+  "query": "McAuley",
+  "result": " (China / Ásia)\nFAIXA ÓTIMA\n0\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n0\n\nDentro dos limites basais\n\nATENÇÃO\n0\n\nLimítrofe ou risco moderado\n\nALERTA\n0\n\nMerece avaliação profissional\n\nPENDENTES\n1\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n2. GLICEMIA, INSULINA E METABOLISMO\nIndicadores de açúcar no sangue e da resposta do organismo à insulina.\n1 métricas\nMcAuley\nFaltam insumos (0)\n—\nvsynthetic"
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "status": "Faixa Ótima",
+  "n": 1,
+  "items": [
+   "PhenoAge"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "status": "Faixa Normal",
+  "n": 1,
+  "items": [
+   "HOMA-IR"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "status": "Atenção",
+  "n": 1,
+  "items": [
+   "PCR ultrassensível"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "status": "Alerta",
+  "n": 1,
+  "items": [
+   "Índice de massa corporal"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "status": "Pendentes",
+  "n": 2,
+  "items": [
+   "McAuley",
+   "Indicador adicional"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 375,
+  "query": "McAuley",
+  "result": " (China / Ásia)\nFAIXA ÓTIMA\n0\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n0\n\nDentro dos limites basais\n\nATENÇÃO\n0\n\nLimítrofe ou risco moderado\n\nALERTA\n0\n\nMerece avaliação profissional\n\nPENDENTES\n1\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n2. GLICEMIA, INSULINA E METABOLISMO\nIndicadores de açúcar no sangue e da resposta do organismo à insulina.\n1 métricas\nMcAuley\nFaltam insumos (0)\n—\nvsynthetic"
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "status": "Faixa Ótima",
+  "n": 1,
+  "items": [
+   "PhenoAge"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "status": "Faixa Normal",
+  "n": 1,
+  "items": [
+   "HOMA-IR"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "status": "Atenção",
+  "n": 1,
+  "items": [
+   "PCR ultrassensível"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "status": "Alerta",
+  "n": 1,
+  "items": [
+   "Índice de massa corporal"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "status": "Pendentes",
+  "n": 2,
+  "items": [
+   "McAuley",
+   "Indicador adicional"
+  ]
+ },
+ {
+  "theme": "dark",
+  "w": 1280,
+  "query": "McAuley",
+  "result": " (China / Ásia)\nFAIXA ÓTIMA\n0\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n0\n\nDentro dos limites basais\n\nATENÇÃO\n0\n\nLimítrofe ou risco moderado\n\nALERTA\n0\n\nMerece avaliação profissional\n\nPENDENTES\n1\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n2. GLICEMIA, INSULINA E METABOLISMO\nIndicadores de açúcar no sangue e da resposta do organismo à insulina.\n1 métricas\nMcAuley\nFaltam insumos (0)\n—\nvsynthetic"
+ }
+]

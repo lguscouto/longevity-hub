@@ -229,8 +229,8 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /^saúde$/i }))
     expect(await screen.findByText(/exames laboratoriais e referências/i)).toBeInTheDocument()
 
-    // Click 'Intervenções' tab (which activates supplements)
-    await user.click(screen.getByRole('button', { name: /^intervenções$/i }))
+    // Click 'Rotina' tab (which activates supplements)
+    await user.click(screen.getByRole('button', { name: /^rotina$/i }))
     expect(await screen.findByRole('heading', { name: /suplementos e rotina/i })).toBeInTheDocument()
 
     // Click 'IA e Copiloto' tab
@@ -238,7 +238,7 @@ describe('App', () => {
     expect(await screen.findByText(/copiloto de longevidade/i)).toBeInTheDocument()
 
     // Click 'Experimentos pessoais' sub-tab under Intervenções
-    await user.click(screen.getByRole('button', { name: /^intervenções$/i }))
+    await user.click(screen.getByRole('button', { name: /^rotina$/i }))
     await user.click(screen.getByRole('button', { name: /experimentos pessoais/i }))
     expect(await screen.findByText(/experimentos pessoais/i)).toBeInTheDocument()
 

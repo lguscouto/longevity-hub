@@ -88,7 +88,7 @@ export function TimeRangeControl<T extends string | number = string | number>({
       className={`inline-flex items-center gap-1 bg-slate-100/90 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-semibold ${className}`}
     >
       {label && (
-        <span className="px-2 text-xs text-slate-500 font-medium hidden sm:inline select-none">
+        <span className="px-2 text-xs text-content-secondary font-medium hidden sm:inline select-none">
           {label}:
         </span>
       )}

@@ -18,7 +18,7 @@ describe('CGMDashboard', () => {
     )
 
     const user = userEvent.setup()
-    const { container } = render(<CGMDashboard summaries={[]} onRefreshData={vi.fn()} />)
+    const { container } = render(<CGMDashboard selectedDate="2026-11-28" summaries={[]} onRefreshData={vi.fn()} />)
     const input = container.querySelector('input[type="file"]') as HTMLInputElement
     const file = new File(['date_ref,glucose'], 'cgm.csv', { type: 'text/csv' })
 

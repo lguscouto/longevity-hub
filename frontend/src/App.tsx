@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, Suspense, lazy } from 'react'
 import { createPortal } from 'react-dom'
 import { Activity, ChevronDown, Dna, Flame, Footprints, Heart, Moon, PlusCircle, RefreshCw, Shield, Wind, Zap } from 'lucide-react'
-
+import { useDashboardRecords } from './lib/useDashboardRecords'
+import type { LabResult } from './components/labs/labMarkers'
+import type { CGMSummary } from './components/CGMDashboard'
 import { Header } from './components/Header'
 import { MetricCard } from './components/MetricCard'
 import { OverviewSection } from './components/OverviewSection'
@@ -284,11 +286,14 @@ export default function App({
   }, [activeTab])
 
   const [metrics, setMetrics] = useState<DailyMetric[]>([])
-  const [labs, setLabs] = useState<any[]>([])
+  const labSource = useDashboardRecords<LabResult>('/api/labs')
+  const labs = labSource.rows
+  const labRegion = useRef<HTMLElement>(null)
   const [phenoHistory, setPhenoHistory] = useState<any[]>([])
   const [latestKdmRecord, setLatestKdmRecord] = useState<any | null>(null)
   const [experiments, setExperiments] = useState<any[]>([])
-  const [cgmSummaries, setCgmSummaries] = useState<any[]>([])
+  const cgmSource = useDashboardRecords<CGMSummary>('/api/cgm/summary')
+  const cgmSummaries = cgmSource.rows
   const [profile, setProfile] = useState<any>({
     name: 'Paciente Longevidade',
     chronological_age: null,
@@ -316,7 +321,10 @@ export default function App({
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [moduleErrors, setModuleErrors] = useState<Record<string, string>>({})
+  const [otherErrors, setModuleErrors] = useState<Record<string, string>>({})
+  const moduleErrors: Record<string, string> = { ...otherErrors }
+  if (labSource.state === 'error') moduleErrors.Exames = 'Exames'
+  if (cgmSource.state === 'error') moduleErrors.Glicemia = 'Glicemia'
   const [showManualModal, setShowManualModal] = useState(false)
   const [showDoctorModal, setShowDoctorModal] = useState(false)
   const [showAISettings, setShowAISettings] = useState(false)
@@ -567,6 +575,14 @@ export default function App({
     setLoading(true)
     setError(null)
     const errorsMap: Record<string, string> = {}
+    const isToday = activeTab === 'overview'
+    const classic = isToday && dashboardPreferences.active === 'classic'
+    const widgets = customWidgetsKey.split(',')
+    const pillars = isToday && widgets.includes('pillars')
+    const sources = Promise.all([
+      labSource.load(activeTab === 'labs' || activeTab === 'biomarkers' || pillars),
+      cgmSource.load(classic || pillars || (isToday && (widgets.includes('glucose') || widgets.includes('metrics')))),
+    ])
 
     // Modo isolado: quando no Portal do Personal, não busca dados médicos privados
     if (activeTab === 'personal') {
@@ -599,22 +615,19 @@ export default function App({
       setLoading(false)
       setGuidanceRevision(previous => previous + 1)
 
-      const isToday = activeTab === 'overview'
-      const classic = isToday && dashboardPreferences.active === 'classic'
-      const widgets = customWidgetsKey.split(',')
+
       const needsAge = activeTab === 'labs' || classic || (isToday && (widgets.includes('age') || widgets.includes('longevity')))
-      const needsCgm = classic || (isToday && (widgets.includes('glucose') || widgets.includes('metrics')))
+
       const optional = <T,>(path: string, area: string, fallback: T): Promise<T> =>
         requestJson<T>(path).catch(() => {
           errorsMap[area] = `Falha ao carregar ${area}`
           return fallback
         })
-      const [nextLabs, nextPhenoHistory, nextKdmRecord, nextExperiments, nextCgmSummaries, syncStatus] = await Promise.all([
-        activeTab === 'labs' || activeTab === 'biomarkers' ? optional<any[]>('/api/labs', 'Exames', []) : [],
+      const [nextPhenoHistory, nextKdmRecord, nextExperiments, syncStatus] = await Promise.all([
         needsAge ? optional<any[]>('/api/phenoage/history', 'PhenoAge', []) : [],
         needsAge ? optional<any>('/api/kdm/latest', 'KDM', null) : null,
         activeTab === 'n-of-1' ? optional<any[]>('/api/n-of-1', 'Experimentos', []) : [],
-        needsCgm ? optional<any[]>('/api/cgm/summary', 'Glicemia', []) : [],
+
         optional<{ last_sync?: string | null; last_status?: string | null } | null>('/api/metrics/sync/status', 'Sincronização', null),
       ])
       if (sequence !== refreshSequence.current) return
@@ -629,24 +642,25 @@ export default function App({
       else if (syncStatus?.last_status === 'error' || syncStatus?.last_status === 'interrupted') setSyncState('error')
       else if (syncStatus?.last_status === 'not_configured') setSyncState('disconnected')
 
-      setLabs(Array.isArray(nextLabs) ? nextLabs : [])
+
       const normalizedPhenoHistory = Array.isArray(nextPhenoHistory) ? nextPhenoHistory : []
       setPhenoHistory(normalizedPhenoHistory)
       const nestedKdmFromPheno = normalizedPhenoHistory[0]?.kdm ?? normalizedPhenoHistory[0]?.kdm_result ?? null
       setLatestKdmRecord(Array.isArray(nextKdmRecord) ? nextKdmRecord[0] ?? nestedKdmFromPheno : nextKdmRecord ?? nestedKdmFromPheno)
       setExperiments(Array.isArray(nextExperiments) ? nextExperiments : [])
-      setCgmSummaries(Array.isArray(nextCgmSummaries) ? nextCgmSummaries : [])
+
     } catch (caught) {
       if (sequence !== refreshSequence.current) return
       setMetrics([])
-      setLabs([])
+
       setPhenoHistory([])
       setLatestKdmRecord(null)
       setExperiments([])
-      setCgmSummaries([])
+
       setError(caught instanceof ApiError ? caught.message : 'Não foi possível carregar os dados do dashboard.')
     } finally {
       if (sequence === refreshSequence.current) setLoading(false)
+      await sources
     }
   }
 
@@ -1044,6 +1058,8 @@ export default function App({
           metric={customActiveMetric}
           selectedDate={selectedDate}
           labs={labs}
+          labState={labSource.state}
+          cgmState={cgmSource.state}
           cgmSummary={cgmSummaries.find(summary => summary.date_ref === selectedDate) ?? null}
         />
       case 'healthmap':
@@ -1146,7 +1162,9 @@ export default function App({
                 </div>
                 {moduleErrors['Glicemia'] ? (
                   <p role="status" className="text-sm text-rose-700 dark:text-rose-300">Falha ao carregar</p>
-                ) : selectedCgmSummary ? (
+                ) : cgmSource.pending ? (
+                  <p role="status">Consultando glicemia…</p>
+                ) : selectedCgmSummary && Number.isFinite(selectedCgmSummary.mean_glucose) ? (
                   <p className="text-xl font-bold text-violet-800 dark:text-violet-300">{selectedCgmSummary.mean_glucose} mg/dL</p>
                 ) : (
                   <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
@@ -1158,9 +1176,9 @@ export default function App({
               <details className="group mt-3 border-t border-violet-100 pt-2 dark:border-violet-900/50">
                 <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:text-violet-300">Importar CSV e ver detalhes</summary>
                 <div className="pt-2">
-                  {moduleErrors['Glicemia']
-                    ? <p role="status" className="text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar os dados de glicemia.</p>
-                    : <CGMDashboard summaries={selectedCgmSummary ? [selectedCgmSummary] : []} onRefreshData={fetchDashboardData} />}
+                  {!moduleErrors['Glicemia'] && !cgmSource.pending && (
+                    <CGMDashboard selectedDate={selectedDate} summaries={cgmSummaries} onRefreshData={fetchDashboardData} />
+                  )}
                 </div>
               </details>
             </section>
@@ -1261,7 +1279,10 @@ export default function App({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => void fetchDashboardData()}
+                  onClick={() => {
+                    if (activeTab === 'labs' && labSource.state === 'error') labRegion.current?.focus()
+                    void fetchDashboardData()
+                  }}
                   aria-label="Tentar carregar os dados novamente"
                 >
                   Tentar novamente
@@ -1465,7 +1486,9 @@ export default function App({
                       latestKdmRecord={latestKdmRecord}
                       onRecalculate={handleRecalculatePheno}
                     /></>}
-                    {moduleErrors['Glicemia'] ? <div role="status">Não foi possível carregar os dados de glicemia.</div> : <CGMDashboard summaries={cgmSummaries} onRefreshData={fetchDashboardData} />}
+                    {moduleErrors['Glicemia'] ? <div role="status">Não foi possível carregar os dados de glicemia.</div>
+                      : cgmSource.pending ? <LoadingIndicator label="Consultando glicemia…" />
+                      : <CGMDashboard selectedDate={selectedDate} summaries={cgmSummaries} onRefreshData={fetchDashboardData} />}
                   </div>
 
                   <div className="space-y-3 pt-2">
@@ -1545,15 +1568,19 @@ export default function App({
             )}
             {(activeTab === 'labs' || activeTab === 'biomarkers' || activeTab === 'steps') && (
               <div className="space-y-4">
-                {activeTab === 'labs' && (moduleErrors['Exames'] ? <div role="status">Não foi possível carregar os exames.</div> : (
-                  <LabResultsTable
-                    labs={labs}
-                    onAddBatchLabs={handleAddBatchLabs}
-                    onRefreshData={fetchDashboardData}
-                  />
-                ))}
+                {activeTab === 'labs' && (
+                  <section ref={labRegion} tabIndex={-1} aria-label="Resultados dos exames"
+                    aria-busy={labSource.pending || labSource.state === 'refreshing'}>
+                    {labSource.pending && <p role="status">Carregando exames…</p>}
+                    {labSource.state === 'refreshing' && <p role="status">Atualizando exames…</p>}
+                    {!labSource.pending && labSource.state !== 'error' && (
+                      <LabResultsTable labs={labs} onAddBatchLabs={handleAddBatchLabs} onRefreshData={fetchDashboardData} />
+                    )}
+                  </section>
+                )}
 
                 {activeTab === 'biomarkers' && (
+                  labSource.pending ? <p role="status">Carregando exames…</p> :
                   <BiomarkersView labs={labs} labsLoadError={Boolean(moduleErrors['Exames'])} onRefreshData={fetchDashboardData} />
                 )}
 
@@ -1626,7 +1653,7 @@ export default function App({
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-700 dark:text-slate-300">Longevidade Hub</span>
                 <span>v2.5.0</span>
-                <span className="text-slate-400 dark:text-slate-600">•</span>
+                <span className="text-content-secondary">•</span>
                 <span>Armazenamento local e privacidade de dados</span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl text-center sm:text-right">

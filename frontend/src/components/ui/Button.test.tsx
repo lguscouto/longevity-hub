@@ -16,7 +16,7 @@ describe('Button Primitive', () => {
   it('renders primary variant with emerald styling', () => {
     render(<Button variant="primary">Ação Primária</Button>);
     const btn = screen.getByRole('button', { name: /ação primária/i });
-    expect(btn).toHaveClass('bg-emerald-600');
+    expect(btn).toHaveClass('bg-emerald-700', 'hover:bg-emerald-800', 'active:bg-emerald-900');
   });
 
   it('shows spinner and is disabled when loading is true', () => {

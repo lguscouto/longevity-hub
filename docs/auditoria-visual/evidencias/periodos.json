@@ -1,0 +1,50 @@
+[
+ {
+  "v": "overview",
+  "selected": "true",
+  "calls": [],
+  "diff": [
+   "Check-in Diário de Percepção (30s)",
+   "Energia, disposição, sono percebido, humor, estresse e dores",
+   "Energia",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "1 = Baixa · 5 = Alta",
+   "Humor / ânimo",
+   "1",
+   "2"
+  ]
+ },
+ {
+  "v": "trends",
+  "selected": "true",
+  "calls": [
+   "/api/metrics"
+  ],
+  "diff": [
+   "22 de nov. de 2026 a 28 de nov. de 2026",
+   "22 de nov.",
+   "24 de nov.",
+   "26 de nov.",
+   "28 de nov.",
+   "39,8 ms",
+   "6 de 7",
+   "22 de nov.",
+   "24 de nov.",
+   "26 de nov.",
+   "28 de nov.",
+   "Cobertura: 7 dias com dados / 7 dias no período"
+  ]
+ },
+ {
+  "v": "hub3",
+  "selected": "true",
+  "calls": [
+   "/api/metrics"
+  ],
+  "diff": []
+ }
+]

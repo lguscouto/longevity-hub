@@ -347,6 +347,13 @@ function MetricTile({
   )
 }
 
+export function describeRecovery(score: number | null): string {
+  if (score == null) return 'Ainda não há cobertura suficiente para estimar a prontidão com confiança.'
+  if (score < 60) return 'Os sinais disponíveis sugerem recuperação abaixo das suas referências pessoais.'
+  if (score < 75) return 'Há sinais mistos de recuperação. Considere como você está se sentindo antes de ajustar a rotina.'
+  return 'Os sinais disponíveis estão próximos ou acima das suas referências pessoais.'
+}
+
 export function ReadinessPanel({
   selectedDate, refreshKey = 0, favoriteMetrics = [], onToggleFavorite = () => {},
 }: {
@@ -386,16 +393,7 @@ export function ReadinessPanel({
       return [`${impact === 'negative' ? 'Atenção' : 'Favoráveis'}: ${labels.join(', ')}`]
     }),
   ].join(' · ')
-  const hasAttention = payload.factors.some(factor => factor.impact === 'negative')
-  const recoveryDescription = score == null
-    ? 'Ainda não há cobertura suficiente para estimar a prontidão com confiança.'
-    : nightly && hasAttention
-      ? 'A nota está em uma faixa favorável do Hub, mas há sinais que merecem atenção frente ao seu padrão.'
-      : score < 60
-        ? 'Os sinais disponíveis sugerem recuperação abaixo das suas referências pessoais.'
-        : score < 75
-          ? 'Há sinais mistos de recuperação. Considere como você está se sentindo antes de ajustar a rotina.'
-          : 'Os sinais disponíveis estão próximos ou acima das suas referências pessoais.'
+  const recoveryDescription = describeRecovery(score)
   const listed = DEFINITIONS.map(definition => {
     const indicator = payload.indicators[(nightly && NIGHTLY_KEYS[definition.key]) || definition.key]
     return indicator ? { ...definition, indicator } : null

@@ -66,7 +66,7 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
   { id: 'today', label: 'Hoje', shortLabel: 'Hoje', icon: Activity, targetTab: 'overview' },
   { id: 'health', label: 'Saúde', shortLabel: 'Saúde', icon: ShieldCheck, targetTab: 'labs' },
   { id: 'workouts', label: 'Treinos', shortLabel: 'Treino', icon: Dumbbell, targetTab: 'workouts' },
-  { id: 'interventions', label: 'Intervenções', shortLabel: 'Rotina', icon: Pill, targetTab: 'supplements' },
+  { id: 'interventions', label: 'Rotina', shortLabel: 'Rotina', icon: Pill, targetTab: 'supplements' },
   { id: 'ai', label: 'IA e Copiloto', shortLabel: 'IA', icon: Sparkles, targetTab: 'ai' },
   { id: 'profile', label: 'Perfil', shortLabel: 'Perfil', icon: User, targetTab: 'profile' },
 ];
@@ -137,7 +137,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   // Botão ativo com contraste sólido e sem arco-íris de gradientes
   const activePrimaryClass =
-    'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 font-bold shadow-sm focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
+    'bg-emerald-700 dark:bg-emerald-500 text-white dark:text-slate-950 font-bold shadow-sm focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
 
   const inactiveSubClass =
     'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-800/40 transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
@@ -228,6 +228,7 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={() => handleTabClick(target)}
                 aria-label={item.label}
+                title={item.id === 'interventions' ? 'Rotina · Intervenções' : undefined}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-0.5 sm:px-3.5 py-1 sm:py-2 min-h-[48px] sm:min-h-[44px] rounded-radius-lg text-xs sm:text-sm font-medium transition-all overflow-hidden ${
                   isActive ? activePrimaryClass : inactivePrimaryClass

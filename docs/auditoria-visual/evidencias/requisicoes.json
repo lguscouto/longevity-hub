@@ -1,0 +1,129 @@
+[
+ {
+  "v": "labs",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "text": "Exames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nBaixar Todos (CSV)\nExportar medições (ZIP)\nExames cadastrados (1)\nDATA DO EXAME\tEXAME / DESCRIÇÃO\tDESTAQUES PRINCIPAIS\tSTATUS DOS BIOMARCADORES\tAÇÕES\n28/11/2026\t\nPainel de exames\n2 exames\n\t\nHemoglobina: 5.2 %\nTriglicérides: 90 mg/dL\n\t\n2 sem classificação\n\t\nVer exame completo"
+ },
+ {
+  "v": "hub3",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status",
+   "/api/dashboard/day",
+   "/api/dashboard/series",
+   "/api/dashboard/insights",
+   "/api/dashboard/weekly",
+   "/api/metrics"
+  ],
+  "text": "Hoje\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nPersonalizar\n\n28 DE NOV. DE 2026\n\nLongevidade Hub 3.0\n\nLeitura experimental da prontidão, indicadores agrupados e evolução com cobertura explícita.\n\nPainel Longevidade Hub 3.0\nProntidão diária\n\n2026-12-13 · Confiança Dados insuficientes\n\n—\nDE 100\nEm calibração\n\n2 de 3 sinais objetivos elegíveis\n\nAinda não há cobertura suficiente para estimar a prontidão com confiança.\n\nOntem: sem comparação\n\n7 dias anteriores: sem base comparável\n\nSono\n84/100\nVFC · RMSSD noturno\nReferência em calibração\nFC de repouso\n78/100\nDisposição\nSem check-in\nOrientação do dia\n\nConfira a cobertura dos indicadores antes de interpretar a prontidão.\n\nPontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.\n\nVFC · RMSSD noturno\nSem nota\n\n38 ms\n\nReferência em calibração\n\n6/9 noites válidas em 14 dias · 2/3 nos últimos 7 dias · referência provisória\n\nHistórico curto\nHistórico, referência e metodologia\nPilares da saúde\n\nOrganização dos registros disponíveis. Os pilares não recebem nota geral nem interpretação clínica.\n\nRecuperação\n3/4 registros\nSono\n420 min\n2026-11-28\nVFC · RMSSD\n38 ms\n2026-11-28\nFC de repouso\n62 bpm\n2026-11-28\nCarga de treino\nSem registro\n2026-11-28\nSaúde cardiovascular\n3/4 registros\nVO₂ máximo\n42 mL/kg/min\n2026-11-28\nPressão arterial\nSem registro\n2026-11-28\nPassos\n7.000 passos\n2026-11-28\nSpO₂\n98 %\n2026-11-28\nSaúde metabólica\n0/3 registros\nGlicose média · CGM\nSem registro\nData não informada · CGM\nHemoglobina glicada\nSem registro\nData não informada\nTriglicerídeos\nSem registro\nData não informada\nComposição corporal\n1/3 registros\nPeso\n72,5 kg\n2026-11-28\nGordura corporal\nSem registro\n2026-11-28\nCircunferência abdominal\nSem registro\n2026-11-28\nCalendário de saúde\n\nSelecione um dia para abrir os indicadores daquela data.\n\nIndicador do calendário\nProntidão diária\nSono noturno\nVFC · RMSSD noturna\nFC da prontidão\nAdesão à meta de passos\nMês\nAno\nAnterior\nnovembro de 2026\nPróximo\nSeg\nTer\nQua\nQui\nSex\nSáb\nDom\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\nSem observação\nDado sem nota\n90–100\n75–89\n60–74\n40–59\n0–39\nInsi"
+ },
+ {
+  "v": "modular",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/cgm/summary",
+   "/api/metrics/sync/status",
+   "/api/metrics"
+  ],
+  "text": "Hoje\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nPersonalizar\n\n28 DE NOV. DE 2026\n\nPainel modular\n\nIndicadores e ferramentas organizados em cartões que você pode ajustar.\n\nSono\n\n7h 00 min\n\n2026-11-28\n\nCobertura: 14 dias com dados / 30 dias no período\n\nPassos\n\n7.000 passos\n\n2026-11-28\n\nCobertura: 14 dias com dados / 30 dias no período\n\nGlicemia\n\nResumo do monitor contínuo para 2026-11-28\n\n108 mg/dL\n\nImportar CSV e ver detalhes\nCheck-in\nRegistrar check-in"
+ },
+ {
+  "v": "overview",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/cgm/summary",
+   "/api/metrics/sync/status",
+   "/api/quality/daily",
+   "/api/daily-guidance",
+   "/api/compliance/history",
+   "/api/energy-circadian"
+  ],
+  "text": "Hoje\nSábado, 28 De Novembro De 2026\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nVisão Geral\nAlta confiança\n(95.5%)\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nCOMO ESTOU HOJE?\nCONFIANÇA BAIXA\nBaixa\n48\nSCORE PRONTIDÃO\nAÇÃO RECOMENDADA HOJE\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nFatores Chave:\nVFC noturna\nIndicadores Principais\nPassos 24h\nVia Zepp\n7.000\npassos\nMeta Pessoal:\n10.000\nFC Repouso\nVia Zepp\n62 bpm\nbpm\nReferência Ótima:\n< 55 bpm\nHRV (RMSSD)\nVia Zepp\n38 ms\nms\nReferência Ótima:\n> 50 ms\nSono Total\nVia Zepp\n7h 00m\nMeta Pessoal:\n8h\nVO₂ Máximo\nEstimado • Zepp\n42.0\nml/kg/min\nReferência Ótima:\n> 45\nIndicadores Complementares\nCalorias Ativas\nNão registrado\n—\nSem leitura nesta data\nTaxa Respiratória\nVia Zepp\n14.0 rpm\nrpm\nReferência Clínica:\n12-20\nSpO₂ Médio\nVia Zepp\n98%\n%\nReferência Clínica:\n≥ 95%\nMedições do dia\nPeso\n72,5 kg\n28/11/2026 · Origem não informada\nCheck-in Diário de Percepção (30s)\n\nEnergia, disposição, sono percebido, humor, estresse e dores\n\nEnergia\n1\n2\n3\n4\n5\n\n1 = Baixa · 5 = Alta\n\nHumor / ânimo\n1\n2\n3\n4\n5\n\n1 = Pior · 5 = Melhor\n\nEstresse\n1\n2\n3\n4\n5\n\n1 = Baixo · 5 = Alto\n\nDores musculares\n1\n2\n3\n4\n5\n\n1 = Nenhuma · 5 = Intensa\n\nDisposição para hoje\n1\n2\n3\n4\n5\n\n1 = Baixa · 5 = Alta\n\nQualidade percebida do sono\n1\n2\n3\n4\n5\n\n1 = Ruim · 5 = Ótima\n\nFatores do Dia (Tags Rápidas)\n☕ Café após 14h\n🍷 Álcool\n🧖 Sauna\n🧘 Meditação\n☀️ Luz Matinal\n🤕 Dor de Cabeça\nRegistrar sintomas e eventos\nRecuperação e contexto\n\nTreino, recuperação, energia e rotina\n\nAdesão à rotina\n\nHábitos e metas (28/11/2026)\n\nSem registro\nADESÃO\nJanela de Sono\nDormir e acordar no horário\nSuplementação\nRotina do dia completa\nTreino / Exercício\nSessão de treino cumprida\nJanela de Jejum\nJejum noturno respeitado\nCarga de treino e recuperação\n\nCarga cardiovascular acumulada Zepp\n\nAinda não temos dados de carga cardiovascular\n\nSincronize seu relógio para acompanhar sua carga de treino dos últimos 7 dias e comparar com a faixa estimada para você.\n\nModelo Banister TRIMP / Firstbeat\nJanela móvel de 7 dias\nEnergia e ritmo circadiano\n\nEstimativas informativas a partir dos dados disponíveis\n\nBateria Corporal\nOcultar ín"
+ },
+ {
+  "v": "integrations",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/sync/status"
+  ],
+  "text": "Fontes de dados e dispositivos conectados\n\nConecte sensores e dispositivos para sincronizar métricas de frequência cardíaca, sono e recuperação.\n\nAtualizar estado\nZepp OS (Amazfit)\n\nOrigem principal para frequência cardíaca de repouso, HRV, fases do sono e passos.\n\nParcial\n\nÚltima tentativa\n28/11/2026, 09:00\nÚltimo sucesso\n26/11/2026, 11:00\nDado mais recente\n25/11/2026\n\nConfira a conexão e tente sincronizar novamente.\n\nSincronizar Zepp\nSincronizar tudo\nGoogle Health\nPixel Watch e Health Connect · API v4\nNão Conectado\n\nSincronização de biomarcadores adicionais, agregação de dispositivos e redundância dos dados.\n\nConfiguração ausente\n\nÚltima tentativa\n—\nÚltimo sucesso\n—\nDado mais recente\n—\n\nConfigure esta integração para sincronizar.\n\nConectar Google Health\nHevy (Treinos de Força)\nCargas, séries e volume muscular\n\nImportação contínua de treinos de musculação e hipertrofia para cálculo de carga crônica e manutenção da massa magra.\n\nSem dados novos\n\nÚltima tentativa\n28/11/2026, 10:00\nÚltimo sucesso\n28/11/2026, 10:00\nDado mais recente\n24/11/2026\nGerenciado nas Configurações Centrais"
+ },
+ {
+  "v": "sleep",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/metrics"
+  ],
+  "text": "Monitoramento e fases do sono\n\nAnálise detalhada de Sono Profundo, REM, Leve e Despertamentos com histórico consolidado do banco de dados.\n\nAtualizar dados\nFILTRAR POR MÊS:\nTodos os Meses (14 noites consolidadas)\nNovembro de 2026 (14 noites • média 7h 00m)\nTodos\nNov/26 (14)\nOcultar Quadro Mensal\nMédias gerais: Histórico Completo Consolidado\n14 noites\nVFC Média: 40 ms\nFC Repouso: 62.9 bpm\nEficiência: 93%\nResp. Média: 14 rpm\nRegularidade:\n100% (Consistente)\nTempo Total Médio\n7h 00m\nMeta recomendada: 7h-9h\nSono Profundo\n1h 14m\n18% do total\nSono REM\n1h 24m\n20% do total\nSono Leve\n3h 52m\n55% do total\nTempo Acordado\n0h 33m\nDespertamentos Noturnos\nHorário médio para dormir\n—\nJanela ideal: 22h - 23h30\nHorário médio para acordar\n—\nDespertar habitual\nEficiência\n93%\nMeta: > 85% & ≥ 6h30\nRegularidade\n100%\nConsistente (±0m)\nFrequência respiratória\n14 rpm\nFaixa normal noturna: 12-20\nFases do sono\n\nHoras e minutos em Sono Profundo, REM, Leve e Acordado (Últimos 20 Registros)\n\nGráfico\nTabela\n20 registros\n30 dias\n60 dias\nTudo\nMonitoramento\nDuração média\n07:00\nEficiência média\n93%\nSono profundo médio\n01:14 (18%)\nSono REM médio\n01:24 (20%)\n2026-11-28\nTotal: 07:00\nProfundo:\n00:00\nREM:\n00:00\nLeve:\n00:00\nAcordado:\n00:00\nFreq. Resp.:\n14.0 rpm\n10:00\n07:30\n05:00\n02:30\n00:00\n2026-11-15\n2026-11-16\n2026-11-17\n2026-11-18\n2026-11-19\n2026-11-20\n2026-11-21\n2026-11-22\n2026-11-23\n2026-11-24\n2026-11-25\n2026-11-26\n2026-11-27\n2026-11-28\nAcordado\nLeve\nProfundo\nREM\nMédias de Sono de Cada Mês\n\nComparativo consolidado da arquitetura do sono e métricas autonômicas mês a mês.\n\nClique em uma linha para filtrar os dados\n\nDeslize horizontalmente para ver todas as colunas (a primeira coluna permanece fixa).\n\nMédias mensais de sono\nMÊS\tNOITES\tTEMPO TOTAL\tEFICIÊNCIA\tSONO PROFUNDO\tSONO REM\tDORMIR MÉDIO\tACORDAR MÉDIO\tSONO LEVE\tACORDADO\tTAXA RESP.\tVFC MÉDIA\tFC REPOUSO\tAÇÃO\nNovembro de 2026\t14\t7h 00m\t\n93%\n\t1h 14m (18%)\t1h 24m (20%)\t—\t—\t3h 52m (55%)\t0h 33m\t14 rpm\t40 ms\t62.9 bpm\t\nFiltrar Mês\nHistórico de sono (14)\n\nTodos os registros de sono salvos localmente.\n\nMais Recentes\nExportar CSV\n\nDeslize horizontalmente para ver todas as colunas (a primeira coluna permanece fixa).\n\nRegistros noturnos de sono (14)\nDATA\tTEMPO TOTAL\tEFICIÊNCIA\tSONO PROFUNDO\tSONO REM\tDORMIU\tACO"
+ },
+ {
+  "v": "ai",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/ai/settings",
+   "/api/ai/history",
+   "/api/ai/reports/latest",
+   "/api/ai/reports"
+  ],
+  "text": "COPILOTO DE IA\nModelo:\ndeepseek-v4-flash-0731\n(openrouter)\nCopiloto de Longevidade\n\nVisão integrada dos seus exames de sangue, estimativas de idade biológica, sono, recuperação, glicemia e rotina diária.\n\nEnvio externo: OPENROUTER · deepseek/deepseek-v4-flash-0731 · contexto reduzido\n\nO contexto automático omite nome e data de nascimento. A mensagem que você digitar pode conter informações pessoais.\n\nAs respostas são informativas e podem conter erros. Dados insuficientes de recuperação limitam recomendações de treino; confirme decisões de saúde com um profissional.\n\nHoje (24h)\nSemana (7d)\nMês (30d)\nAnalisar tendências\nConversar com Copiloto\nHistórico de análises (1)\nSíntese de tendências de saúde\n01/10 às 09:00\n·\ndeepseek-v4-flash-0731\nMÊS (30D)\nVer histórico (1)\nOrigem e transparência dos dados\nDados consolidados\nDados medidos\n30 dias consolidados\n\n14 exames de sangue, 30 noites de sono, 12 treinos analisados e glicemia CGM.\n\nModelos e estimativas\nPhenoAge + KDM\n\nEstimativas de idade biológica (PhenoAge, KDM) e proporções de colesterol.\n\nTendências e hábitos\nAnálise do experimento\n\nPadrões observados entre sua rotina diária, qualidade do sono e recuperação.\n\nEsta análise foi gerada por IA a partir dos dados disponíveis no seu histórico e serve como apoio para acompanhar sua saúde.\n\"Recuperação autonômica estável com excelente densidade de treino e controle glicêmico.\"\nSONO HRV\nInterpretação por IA\nMês (30d)\nRecuperação Vagal Otimizada\nDado medido\n\nHRV média dos últimos 30 dias manteve-se em 64.5ms com baixo desvio padrão noturno.\n\nPróximo passo possível\n\nManter a rotina de desaceleração 1h antes do repouso.\n\nLimitações da análise\n\nAssociação observacional sem inferência causal direta. Dados sujeitos a variáveis de confusão (alimentação, estresse agudo, artefatos de medição).\n\nFontes: Sono, HRV, RHR, CGM, Exames laboratoriais\nPainel 30d · exames laboratoriais · HRV\nDeseja aprofundar algum ponto desta análise ou tirar dúvidas sobre seus resultados?\nConversar com o Copiloto"
+ },
+ {
+  "v": "physical-assessments",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/physical-assessments",
+   "/api/physical-assessments/timeline"
+  ],
+  "text": "Avaliações físicas e fotos corporais\n\nRegistro visual seguro, acompanhamento antropométrico e comparativo lado a lado.\n\nHistórico (1)\nNova Avaliação\nComparar Períodos\nRelatório Científico\nPortal do Personal\n\nFotos armazenadas localmente: não são enviadas automaticamente aos provedores de IA e podem ser compartilhadas no Portal do Personal autenticado.\n\nCopiar Link\nAbrir Portal\nEvolução da Composição Corporal\n\nHistórico integrado de balança, dispositivos conectados (Zepp/Google Health) e avaliações físicas.\n\nPeso:\n72 kg\n-2 kg\nGordura:\n16%\n-2%\nMassa Magra:\n—\nPeso & % Gordura\nMassa Magra vs. Gorda\nMedidas (cm)\n30 dias\n90 dias\n6 meses\n1 ano\nTudo\n22/11/2026\nmanual\nPeso:\n73 kg\nMassa Magra:\nkg\nMassa Gorda:\nkg\nCintura:\ncm\nAbdômen:\ncm\nQuadril:\ncm\nGordura (%)Peso (kg)\n16/11\n22/11\n28/11\n72 kg\n72.5kg\n73 kg\n73.5kg\n74 kg\n16%\n16.5%\n17%\n17.5%\n18%\nMarcador com anel = Avaliação Física com fotos (clicável)\nPonto simples = Medição de dispositivo conectado ou balança\nFórmula: Massa Magra = Peso × (1 - (% Gordura / 100))\nSem fotos\n0 fotos\nINVALID DATE\n72.8 kg\nAvaliação de Invalid Date\n\n\"Avaliação física de referência no protocolo longevidade\"\n\nVer Detalhes"
+ },
+ {
+  "v": "trends",
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/metrics"
+  ],
+  "text": "Hoje\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nPersonalizar\n\n28 DE NOV. DE 2026\n\nTendências\n\nCompare suas medições no período selecionado; datas sem registro permanecem como lacunas.\n\nGráfico principal\nVFC ao longo do tempo\n\n30 de out. de 2026 a 28 de nov. de 2026\n\n30 de out.\n05 de nov.\n11 de nov.\n17 de nov.\n23 de nov.\n0\n15\n30\n45\n60\nResumo do período\nVFC\n\n40 ms\n\nMédia do período\n\nÚltima medição: 38 ms\n\nDias com dados\n\n13 de 30\n\ndias no período selecionado\n\nHistórico de sono e passos\nSono\n\nTempo total por dia\n\n7h 00 min\n\nMédia do período\n\n30 de out.\n05 de nov.\n11 de nov.\n17 de nov.\n23 de nov.\n0 h\n2,5 h\n5 h\n7,5 h\n10 h\n\nCobertura: 14 dias com dados / 30 dias no período\n\nPassos\n\nTotal por dia\n\n7.780\n\nMédia do período\n\n30 de out.\n05 de nov.\n11 de nov.\n17 de nov.\n23 de nov.\n0k\n3k\n5k\n8k\n10k\n\nCobertura: 14 dias com dados / 30 dias no período"
+ }
+]

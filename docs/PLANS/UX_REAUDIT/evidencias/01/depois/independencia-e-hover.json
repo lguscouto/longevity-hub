@@ -1,0 +1,94 @@
+[
+ {
+  "w": 375,
+  "theme": "light",
+  "state": "/api/labs",
+  "t": "Saúde metabólica\n1/3 registros\nGlicose média · CGM\n108 mg/dL\n2026-11-28 · CGM\nHemoglobina glicada (HbA1c)\nConsulta indisponível\nTriglicerídeos\nConsulta indisponível",
+  "ok": true
+ },
+ {
+  "w": 375,
+  "theme": "light",
+  "state": "/api/cgm/summary",
+  "t": "Saúde metabólica\n2/3 registros\nGlicose média · CGM\nConsulta indisponível\nHemoglobina glicada (HbA1c)\n5,2 %\n2026-11-28 · patient_lab\nTriglicerídeos\n90 mg/dL\n2026-11-28 · patient_lab",
+  "ok": true
+ },
+ {
+  "w": 375,
+  "theme": "light",
+  "state": "hover",
+  "fg": "rgb(255, 255, 255)",
+  "bg": "oklch(0.432 0.095 166.913)",
+  "ratio": 7.61,
+  "ok": true
+ },
+ {
+  "w": 375,
+  "theme": "dark",
+  "state": "/api/labs",
+  "t": "Saúde metabólica\n1/3 registros\nGlicose média · CGM\n108 mg/dL\n2026-11-28 · CGM\nHemoglobina glicada (HbA1c)\nConsulta indisponível\nTriglicerídeos\nConsulta indisponível",
+  "ok": true
+ },
+ {
+  "w": 375,
+  "theme": "dark",
+  "state": "/api/cgm/summary",
+  "t": "Saúde metabólica\n2/3 registros\nGlicose média · CGM\nConsulta indisponível\nHemoglobina glicada (HbA1c)\n5,2 %\n2026-11-28 · patient_lab\nTriglicerídeos\n90 mg/dL\n2026-11-28 · patient_lab",
+  "ok": true
+ },
+ {
+  "w": 375,
+  "theme": "dark",
+  "state": "hover",
+  "fg": "rgb(255, 255, 255)",
+  "bg": "oklch(0.432 0.095 166.913)",
+  "ratio": 7.61,
+  "ok": true
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "state": "/api/labs",
+  "t": "Saúde metabólica\n1/3 registros\nGlicose média · CGM\n108 mg/dL\n2026-11-28 · CGM\nHemoglobina glicada (HbA1c)\nConsulta indisponível\nTriglicerídeos\nConsulta indisponível",
+  "ok": true
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "state": "/api/cgm/summary",
+  "t": "Saúde metabólica\n2/3 registros\nGlicose média · CGM\nConsulta indisponível\nHemoglobina glicada (HbA1c)\n5,2 %\n2026-11-28 · patient_lab\nTriglicerídeos\n90 mg/dL\n2026-11-28 · patient_lab",
+  "ok": true
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "state": "hover",
+  "fg": "rgb(255, 255, 255)",
+  "bg": "oklch(0.432 0.095 166.913)",
+  "ratio": 7.61,
+  "ok": true
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "state": "/api/labs",
+  "t": "Saúde metabólica\n1/3 registros\nGlicose média · CGM\n108 mg/dL\n2026-11-28 · CGM\nHemoglobina glicada (HbA1c)\nConsulta indisponível\nTriglicerídeos\nConsulta indisponível",
+  "ok": true
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "state": "/api/cgm/summary",
+  "t": "Saúde metabólica\n2/3 registros\nGlicose média · CGM\nConsulta indisponível\nHemoglobina glicada (HbA1c)\n5,2 %\n2026-11-28 · patient_lab\nTriglicerídeos\n90 mg/dL\n2026-11-28 · patient_lab",
+  "ok": true
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "state": "hover",
+  "fg": "rgb(255, 255, 255)",
+  "bg": "oklch(0.432 0.095 166.913)",
+  "ratio": 7.61,
+  "ok": true
+ }
+]

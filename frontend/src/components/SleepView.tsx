@@ -11,6 +11,7 @@ import {
   formatShortMonthLabel,
   calculateCircularAverageTime,
   calculateSleepRegularity,
+  summarizeSleep,
   SleepFilters,
   SleepSummaryCards,
   SleepStagesChart,
@@ -74,20 +75,12 @@ export const SleepView: React.FC = () => {
     return sortedKeys.map((ym) => {
       const records = groups[ym];
       const count = records.length;
-      const totalMins = records.reduce((acc, m) => acc + (m.sleep_minutes || 0), 0);
-      const deepMins = records.reduce((acc, m) => acc + (m.sleep_deep_min || 0), 0);
-      const remMins = records.reduce((acc, m) => acc + (m.sleep_rem_min || 0), 0);
-      const lightMins = records.reduce((acc, m) => acc + (m.sleep_light_min || 0), 0);
-      const awakeMins = records.reduce((acc, m) => acc + (m.sleep_awake_min || 0), 0);
+
 
       const hrvList = records.map((m) => m.hrv_ms).filter((v): v is number => v != null && !isNaN(v));
       const rhrList = records.map((m) => m.rhr_bpm).filter((v): v is number => v != null && !isNaN(v));
 
-      const avgTotal = Math.round(totalMins / count);
-      const avgDeep = Math.round(deepMins / count);
-      const avgRem = Math.round(remMins / count);
-      const avgLight = Math.round(lightMins / count);
-      const avgAwake = Math.round(awakeMins / count);
+
 
       const avgHrv =
         hrvList.length > 0 ? Number((hrvList.reduce((a, b) => a + b, 0) / hrvList.length).toFixed(1)) : null;
@@ -105,29 +98,20 @@ export const SleepView: React.FC = () => {
       const avgBedtime = calculateCircularAverageTime(records.map((m) => m.sleep_start));
       const avgWakeTime = calculateCircularAverageTime(records.map((m) => m.sleep_end));
 
-      const timeInBed = avgTotal + avgAwake;
-      const efficiencyPct = timeInBed > 0 ? Math.round((avgTotal / timeInBed) * 100) : 0;
+
 
       return {
         monthKey: ym,
         label: formatMonthLabel(ym),
         shortLabel: formatShortMonthLabel(ym),
         count,
-        avgTotal,
-        avgDeep,
-        avgRem,
-        avgLight,
-        avgAwake,
+        ...summarizeSleep(records),
         avgHrv,
         avgRhr,
         avgRespRate,
         avgBedtime,
         avgWakeTime,
-        deepPct: avgTotal > 0 ? Math.round((avgDeep / avgTotal) * 100) : 0,
-        remPct: avgTotal > 0 ? Math.round((avgRem / avgTotal) * 100) : 0,
-        lightPct: avgTotal > 0 ? Math.round((avgLight / avgTotal) * 100) : 0,
-        awakePct: avgTotal > 0 ? Math.round((avgAwake / avgTotal) * 100) : 0,
-        efficiencyPct,
+
       };
     });
   }, [sleepRecords]);
@@ -140,35 +124,9 @@ export const SleepView: React.FC = () => {
 
   // Consolidated statistics for the active scope (selected month or all)
   const stats = useMemo(() => {
-    if (activeRecords.length === 0) {
-      return {
-        count: 0,
-        avgTotal: 0,
-        avgDeep: 0,
-        avgRem: 0,
-        avgLight: 0,
-        avgAwake: 0,
-        avgHrv: null,
-        avgRhr: null,
-        avgRespRate: null,
-        avgBedtime: null,
-        avgWakeTime: null,
-        efficiencyPct: 0,
-        regularity: {
-          score: 100,
-          label: 'Sem Dados',
-          badgeClass: 'text-slate-400 bg-slate-500/10 border-slate-500/20',
-          stdBedtimeMin: 0,
-        },
-      };
-    }
 
     const count = activeRecords.length;
-    const totalMins = activeRecords.reduce((acc, m) => acc + (m.sleep_minutes || 0), 0);
-    const deepMins = activeRecords.reduce((acc, m) => acc + (m.sleep_deep_min || 0), 0);
-    const remMins = activeRecords.reduce((acc, m) => acc + (m.sleep_rem_min || 0), 0);
-    const lightMins = activeRecords.reduce((acc, m) => acc + (m.sleep_light_min || 0), 0);
-    const awakeMins = activeRecords.reduce((acc, m) => acc + (m.sleep_awake_min || 0), 0);
+
 
     const hrvList = activeRecords.map((m) => m.hrv_ms).filter((v): v is number => v != null && !isNaN(v));
     const rhrList = activeRecords.map((m) => m.rhr_bpm).filter((v): v is number => v != null && !isNaN(v));
@@ -176,18 +134,11 @@ export const SleepView: React.FC = () => {
       .map((m) => m.respiratory_rate_rpm)
       .filter((v): v is number => v != null && !isNaN(v));
 
-    const avgTotal = Math.round(totalMins / count);
-    const avgAwake = Math.round(awakeMins / count);
-    const timeInBed = avgTotal + avgAwake;
-    const efficiencyPct = timeInBed > 0 ? Math.round((avgTotal / timeInBed) * 100) : 0;
+
 
     return {
       count,
-      avgTotal,
-      avgDeep: Math.round(deepMins / count),
-      avgRem: Math.round(remMins / count),
-      avgLight: Math.round(lightMins / count),
-      avgAwake,
+      ...summarizeSleep(activeRecords),
       avgHrv:
         hrvList.length > 0 ? Number((hrvList.reduce((a, b) => a + b, 0) / hrvList.length).toFixed(1)) : null,
       avgRhr:
@@ -198,7 +149,7 @@ export const SleepView: React.FC = () => {
           : null,
       avgBedtime: calculateCircularAverageTime(activeRecords.map((m) => m.sleep_start)),
       avgWakeTime: calculateCircularAverageTime(activeRecords.map((m) => m.sleep_end)),
-      efficiencyPct,
+
       regularity: calculateSleepRegularity(activeRecords),
     };
   }, [activeRecords]);

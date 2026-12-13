@@ -1,0 +1,72 @@
+[
+ {
+  "v": "overview",
+  "theme": "light",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 14
+ },
+ {
+  "v": "biomarkers",
+  "theme": "light",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ },
+ {
+  "v": "ai",
+  "theme": "light",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ },
+ {
+  "v": "labs",
+  "theme": "light",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ },
+ {
+  "v": "hub3",
+  "theme": "light",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ },
+ {
+  "v": "overview",
+  "theme": "dark",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 14
+ },
+ {
+  "v": "biomarkers",
+  "theme": "dark",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ },
+ {
+  "v": "ai",
+  "theme": "dark",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ },
+ {
+  "v": "labs",
+  "theme": "dark",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ },
+ {
+  "v": "hub3",
+  "theme": "dark",
+  "width": 1280,
+  "zoom": "2",
+  "overflow": 0
+ }
+]

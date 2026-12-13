@@ -170,7 +170,7 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
   // Custom Dot for Weight Line
   const renderWeightDot = (props: any): React.ReactElement<SVGElement> => {
     const { cx, cy, payload } = props;
-    if (cx == null || cy == null || isNaN(cx) || isNaN(cy)) return <g key="empty-w-invalid" />;
+    if (cx == null || cy == null || isNaN(cx) || isNaN(cy)) return <g key={`empty-w-${payload.date}`} />;
 
     if (payload.is_physical_assessment) {
       return (
@@ -185,18 +185,18 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
           }}
         >
           <circle cx={cx} cy={cy} r={7} fill="#0B0F17" stroke="#06B6D4" strokeWidth={2.5} />
-          <circle cx={cx} cy={cy} r={3.5} fill="#10B981" />
+          <circle cx={cx} cy={cy} r={3.5} fill="var(--composition-weight)" />
         </g>
       );
     }
 
-    return <circle key={`dot-w-${payload.date}`} cx={cx} cy={cy} r={3} fill="#10B981" fillOpacity={0.7} />;
+    return <circle key={`dot-w-${payload.date}`} cx={cx} cy={cy} r={3} fill="var(--composition-weight)" fillOpacity={1} />;
   };
 
   // Custom Dot for Fat Line
   const renderFatDot = (props: any): React.ReactElement<SVGElement> => {
     const { cx, cy, payload } = props;
-    if (cx == null || cy == null || isNaN(cx) || isNaN(cy)) return <g key="empty-f-invalid" />;
+    if (cx == null || cy == null || isNaN(cx) || isNaN(cy)) return <g key={`empty-f-${payload.date}`} />;
 
     if (payload.is_physical_assessment) {
       return (
@@ -211,14 +211,14 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
           }}
         >
           <circle cx={cx} cy={cy} r={7} fill="#0B0F17" stroke="#F59E0B" strokeWidth={2.5} />
-          <circle cx={cx} cy={cy} r={3.5} fill="#F59E0B" />
+          <circle cx={cx} cy={cy} r={3.5} fill="var(--composition-fat)" />
         </g>
       );
     }
 
     // Only render visible circle if fat was explicitly measured
     if (payload.body_fat_pct !== null) {
-      return <circle key={`dot-f-${payload.date}`} cx={cx} cy={cy} r={3} fill="#F59E0B" fillOpacity={0.7} />;
+      return <circle key={`dot-f-${payload.date}`} cx={cx} cy={cy} r={3} fill="var(--composition-fat)" fillOpacity={1} />;
     }
     return <g key={`empty-f-${payload.date}`} />;
   };
@@ -452,7 +452,7 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
             onClick={() => setViewMode('weight_fat')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-radius-md text-xs font-semibold transition-all shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
               viewMode === 'weight_fat'
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -462,7 +462,7 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
             onClick={() => setViewMode('body_comp')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-radius-md text-xs font-semibold transition-all shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
               viewMode === 'body_comp'
-                ? 'bg-cyan-600 text-white shadow-xs'
+                ? 'bg-cyan-800 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -492,82 +492,42 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
       </div>
 
       {/* Main Chart Section */}
-      <div className="h-80 w-full pt-2">
-        <ResponsiveContainer width="100%" height="100%">
-          {viewMode === 'weight_fat' ? (
-            <LineChart data={filteredPoints} margin={{ top: 15, right: 15, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.25} />
-              <XAxis
-                dataKey="date"
-                tickFormatter={formatDateLabel}
-                stroke="#64748b"
-                tick={{ fontSize: 11 }}
-                tickMargin={8}
-              />
-              <YAxis
-                yAxisId="left"
-                domain={['auto', 'auto']}
-                stroke="#10b981"
-                unit=" kg"
-                tick={{ fontSize: 11 }}
-                width={50}
-              />
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                domain={['auto', 'auto']}
-                stroke="#f59e0b"
-                unit="%"
-                tick={{ fontSize: 11 }}
-                width={45}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Legend
-                verticalAlign="top"
-                align="right"
-                wrapperStyle={{ paddingBottom: '10px', fontSize: '12px' }}
-              />
-
-              {data?.target_weight_kg && (
-                <ReferenceLine
-                  yAxisId="left"
-                  y={data.target_weight_kg}
-                  stroke="#8b5cf6"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.5}
-                  label={{
-                    value: `Meta: ${data.target_weight_kg} kg`,
-                    position: 'insideBottomRight',
-                    fill: '#a78bfa',
-                    fontSize: 11,
-                  }}
-                />
-              )}
-
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="weight_kg"
-                name="Peso (kg)"
-                stroke="#10b981"
-                strokeWidth={2.5}
-                connectNulls
-                dot={renderWeightDot}
-                activeDot={{ r: 6, stroke: '#10b981', strokeWidth: 2, fill: '#0B0F17' }}
-              />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="body_fat_pct"
-                name="Gordura (%)"
-                stroke="#f59e0b"
-                strokeWidth={2.5}
-                connectNulls
-                dot={renderFatDot}
-                activeDot={{ r: 6, stroke: '#f59e0b', strokeWidth: 2, fill: '#0B0F17' }}
-              />
-            </LineChart>
-          ) : viewMode === 'body_comp' ? (
+      {viewMode === 'weight_fat' ? (
+        <div className="space-y-4">
+          <p className="text-xs text-content-secondary">Os pontos representam medições. As lacunas indicam visitas sem o respectivo valor.</p>
+          {(['weight_kg', 'body_fat_pct'] as const).map(key => {
+            const weight = key === 'weight_kg';
+            const name = weight ? 'Peso (kg)' : 'Gordura (%)';
+            const color = weight ? 'var(--composition-weight)' : 'var(--composition-fat)';
+            const count = filteredPoints.filter(point => Number.isFinite(point[key])).length;
+            const label = `${name} · ${count} de ${filteredPoints.length} registros`;
+            return (
+              <div key={key} role="group" aria-label={label} className="text-content-secondary [--composition-weight:#047857] [--composition-fat:#92400e] dark:[--composition-weight:#34d399] dark:[--composition-fat:#fbbf24]">
+                <p className="text-sm font-semibold text-content-primary">{label}</p>
+                {count > 0 && (
+                  <ResponsiveContainer width="100%" height={185}>
+                    <LineChart data={filteredPoints} margin={{ top: 14, right: 24, left: 0, bottom: 5 }}>
+                      <CartesianGrid stroke="currentColor" opacity={0.15} strokeDasharray="3 3" />
+                      <XAxis dataKey="date" tickFormatter={formatDateLabel} stroke="currentColor" tick={{ fontSize: 12 }} />
+                      <YAxis domain={['auto', 'auto']} stroke="currentColor" unit={weight ? ' kg' : '%'} width={62} tick={{ fontSize: 12 }} />
+                      <Tooltip content={<CustomTooltip />} />
+                      {weight && data?.target_weight_kg != null && (
+                        <ReferenceLine y={data.target_weight_kg} stroke="currentColor" strokeDasharray="4 4" ifOverflow="extendDomain"
+                          label={{ value: `Meta: ${data.target_weight_kg} kg`, position: 'insideBottomRight', fill: 'currentColor', fontSize: 12 }} />
+                      )}
+                      <Line dataKey={key} name={name} type="linear" stroke={color} strokeWidth={2.5}
+                        connectNulls={false} dot={weight ? renderWeightDot : renderFatDot} activeDot={{ r: 6 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="h-80 w-full pt-2">
+          <ResponsiveContainer width="100%" height="100%">
+            {viewMode === 'body_comp' ? (
             <AreaChart data={filteredPoints} margin={{ top: 15, right: 15, left: 0, bottom: 5 }}>
               <defs>
                 <linearGradient id="leanMassGrad" x1="0" y1="0" x2="0" y2="1">
@@ -601,24 +561,26 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
                 wrapperStyle={{ paddingBottom: '10px', fontSize: '12px' }}
               />
               <Area
-                type="monotone"
+                type="linear"
                 dataKey="lean_mass_kg"
                 name="Massa Magra (kg)"
                 stroke="#06b6d4"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#leanMassGrad)"
-                connectNulls
+                dot={{ r: 3 }}
+                connectNulls={false}
               />
               <Area
-                type="monotone"
+                type="linear"
                 dataKey="fat_mass_kg"
                 name="Massa Gorda (kg)"
                 stroke="#f59e0b"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#fatMassGrad)"
-                connectNulls
+                dot={{ r: 3 }}
+                connectNulls={false}
               />
             </AreaChart>
           ) : (
@@ -645,36 +607,37 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
                 wrapperStyle={{ paddingBottom: '10px', fontSize: '12px' }}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="waist_cm"
                 name="Cintura (cm)"
                 stroke="#8b5cf6"
                 strokeWidth={2.2}
-                connectNulls
+                connectNulls={false}
                 dot={{ r: 3.5, fill: '#8b5cf6' }}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="abdomen_cm"
                 name="Abdômen (cm)"
                 stroke="#ec4899"
                 strokeWidth={2.2}
-                connectNulls
+                connectNulls={false}
                 dot={{ r: 3.5, fill: '#ec4899' }}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="hip_cm"
                 name="Quadril (cm)"
                 stroke="#3b82f6"
                 strokeWidth={2.2}
-                connectNulls
+                connectNulls={false}
                 dot={{ r: 3.5, fill: '#3b82f6' }}
               />
             </LineChart>
           )}
-        </ResponsiveContainer>
-      </div>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       {/* Footnote Guide */}
       <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/60 dark:border-slate-800/60 gap-2">

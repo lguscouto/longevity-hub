@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Longevidade Hub · Comparador da fase 01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui;color:#172d36;background:#eff4f5}main{max-width:1760px;margin:auto;padding:22px 3vw}
+header,.controls,figcaption{display:flex;gap:18px;align-items:center;flex-wrap:wrap}header,figcaption{justify-content:space-between}h1{font-size:clamp(20px,3vw,30px);margin:0;letter-spacing:-.03em}header span{font-size:14px;color:#48626c}
+.controls{margin:20px 0 12px}label{display:grid;gap:4px;font-size:13px;font-weight:650}select{height:44px;padding:0 12px;background:white;border:1px solid #748d96;border-radius:8px;color:inherit;font:500 15px system-ui}select:focus-visible,a:focus-visible,.pane:focus-visible{outline:3px solid #00685b;outline-offset:3px}
+p{margin:8px 0 20px;color:#334e58}article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}figure{margin:0;background:#fff;border:1px solid #cedbdf;border-radius:12px;overflow:hidden}
+figcaption{padding:11px 16px;font-size:14px;border-bottom:1px solid #dfe8e9}figure+figure b,a{color:#006154}a{font-weight:600}.pane{height:65vh;overflow:auto;background:#dfebed}.pane:focus-visible{outline-offset:-3px}img{display:block;max-width:100%;margin:auto}footer{padding:14px 0;font-size:14px}
+@media(max-width:800px){article{grid-template-columns:1fr}.controls{gap:10px}label:first-child{width:100%}select{max-width:100%}.pane{height:54vh}}
+</style>
+<main>
+<header><h1>Longevidade Hub · Fase 01</h1><span>Antes e depois · Dados sintéticos · v2.5.0</span></header>
+<div class="controls">
+<label>Achado<select id="finding"><option value="0">C01 · Saúde metabólica</option><option value="1">C02 · Evidência do Copiloto</option><option value="2">C03 · Prontidão</option><option value="3">C04 · Sono</option><option value="4">C05 · Identidade do exame</option><option value="5">C06 · Glicemia</option><option value="6">C07 · Idade estimada</option><option value="7">C08 · Composição corporal</option><option value="8">C09 · Carregamento</option><option value="9">C09 · Falha de consulta</option><option value="10">C09 · Vazio confirmado</option><option value="11">C14 · Contraste</option><option value="12">C15 · Navegação</option></select></label>
+<label>Tela<select id="width"><option value="1280">Desktop · 1280 px</option><option value="375">Celular · 375 px</option></select></label>
+<label>Tema<select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+</div>
+<p id="description" aria-live="polite"></p>
+<article><figure><figcaption><b>Antes · 0303590</b><a target="_blank" rel="noopener">Abrir captura</a></figcaption><div tabindex="0" role="region" aria-label="Antes · 0303590" class="pane"><img></div></figure><figure><figcaption><b>Depois · Fase 01</b><a target="_blank" rel="noopener">Abrir captura</a></figcaption><div tabindex="0" role="region" aria-label="Depois · Fase 01" class="pane"><img></div></figure></article>
+<footer>Role cada captura separadamente para conferir os detalhes. <a href="contraste.json">Contraste</a> · <a href="antes/inspecao.json">Inspeção anterior</a> · <a href="depois/inspecao.json">Inspeção posterior</a></footer></main>
+<script>
+const cases = [["hub3","C01 · Saúde metabólica","O pilar passa de 0/3 para 3/3. Compare data, valor, unidade e origem no mesmo dia simulado."],["ai","C02 · Evidência do Copiloto","Sem metadados, o painel explicita que as fontes não foram disponibilizadas. A janela descreve o pedido."],["hub3","C03 · Prontidão","Nota 48, confiança baixa e um fator negativo. Confira a explicação junto da classificação."],["sleep","C04 · Sono","A duração permanece em 7 horas. O tempo acordado foi registrado em 13 de 14 noites. Não há horários para estimar regularidade."],["labs","C05 · Identidade do exame","Confira os dois nomes no mesmo laudo. A hemoglobina glicada em % e a hemoglobina em g/dL são distintas."],["cgm","C06 · Glicemia","Em Análises, o último resumo disponível é de 10/11. A data selecionada é 28/11. Nove leituras não confirmam atividade do sensor."],["biomarkers","C07 · Idade estimada","A comparação pontual de PhenoAge com a idade cronológica preserva a classificação e explicita a limitação."],["physical-assessments","C08 · Composição corporal","Há três medidas de peso e duas de gordura. A visita intermediária sem percentual interrompe o traçado."],["loading","C09 · Carregamento","Consulta retida. O histórico vazio só é anunciado depois de uma resposta válida."],["error","C09 · Falha de consulta","Simulação de resposta HTTP 503. Um único aviso com ação de nova tentativa."],["empty","C09 · Vazio confirmado","Consulta bem-sucedida e vazia. Conferir que o fluxo de entrada de exames continua disponível."],["overview","C14 · Contraste","Verifique a seleção Hoje, o estado Sem registro e o rodapé da carga de treino. As outras telas mostram os demais pares medidos."],["supplements","C15 · Navegação","Em tela larga, o texto muda para Rotina. No celular a mudança é do nome acessível, registrada no JSON de inspeção."]]
+const [finding,width,theme]=document.querySelectorAll('select')
+function update() {
+ const [key,title,note]=cases[Number(finding.value)]
+ document.querySelector('#description').textContent=note
+ document.querySelectorAll('figure').forEach((f,i)=>{
+   const folder=i?'depois':'antes'
+   const src=folder+'/'+key+'-'+width.value+'-'+theme.value+'.png'
+   const image=f.querySelector('img')
+   image.src=src
+   image.alt=title+' · '+folder
+   f.querySelector('a').href=src
+   f.querySelector('.pane').scrollTop=0
+ })
+}
+for (const s of [finding,width,theme]) s.onchange=update
+update()
+</script></html>

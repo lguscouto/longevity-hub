@@ -1,0 +1,4022 @@
+[
+ {
+  "name": "ai-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nCOPILOTO DE IA\nModelo:\ndeepseek-v4-flash-0731\n(openrouter)\nCopiloto de Longevidade\n\nVisão integrada dos seus exames de sangue, estimativas de idade biológica, sono, recuperação, glicemia e rotina diária.\n\nEnvio externo: OPENROUTER · deepseek/deepseek-v4-flash-0731 · contexto reduzido\n\nO contexto automático omite nome e data de nascimento. A mensagem que você digitar pode conter informações pessoais.\n\nAs respostas são informativas e podem conter erros. Dados insuficientes de recuperação limitam recomendações de treino; confirme decisões de saúde com um profissional.\n\nHoje (24h)\nSemana (7d)\nMês (30d)\nAnalisar tendências\nConversar com Copiloto\nHistórico de análises (1)\nSíntese de tendências de saúde\n01/10 às 09:00\n·\ndeepseek-v4-flash-0731\nMÊS (30D)\nVer histórico (1)\nOrigem e transparência dos dados\nDados consolidados\nDados medidos\n30 dias consolidados\n\n14 exames de sangue, 30 noites de sono, 12 treinos analisados e glicemia CGM.\n\nModelos e estimativas\nPhenoAge + KDM\n\nEstimativas de idade biológica (PhenoAge, KDM) e proporções de colesterol.\n\nTendências e hábitos\nAnálise do experimento\n\nPadrões observados entre sua rotina diária, qualidade do sono e recuperação.\n\nEsta análise foi gerada por IA a partir dos dados disponíveis no seu histórico e serve como apoio para acompanhar sua saúde.\n\"Recuperação autonômica estável com excelente densidade de treino e controle glicêmico.\"\nSONO HRV\nInterpretação por IA\nMês (30d)\nRecuperação Vagal Otimizada\nDado medido\n\nHRV média dos últimos 30 dias manteve-se em 64.5ms com baixo desvio padrão noturno.\n\nPróximo passo possível\n\nManter a rotina de desaceleração 1h antes do repouso.\n\nLimitações da análise\n\nAssociação observacional sem inferência causal direta. Dados sujeitos a variáveis de confusão (alimentação, estresse agudo, artefatos de medição).\n\nFontes: Sono, HRV, RHR, CGM, Exames laboratoriais\nPainel 30d · exames laboratoriais · HRV\nDeseja aprofundar algum ponto desta análise ou tirar dúvidas sobre seus resultados?\nConversar com o Copiloto\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    "page"
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/ai/settings",
+   "/api/ai/history",
+   "/api/ai/reports/latest",
+   "/api/ai/reports"
+  ],
+  "errors": []
+ },
+ {
+  "name": "hub3-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nHoje\n7 dias\n30 dias\n90 dias\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nPersonalizar\n\n28 DE NOV. DE 2026\n\nLongevidade Hub 3.0\n\nLeitura experimental da prontidão, indicadores agrupados e evolução com cobertura explícita.\n\nPainel Longevidade Hub 3.0\nProntidão diária\n\n2026-11-28 · Confiança Baixa\n\n48\nDE 100\nBaixa\n\n3 de 3 sinais objetivos elegíveis\n\nA nota está em uma faixa favorável do Hub, mas há sinais que merecem atenção frente ao seu padrão.\n\nPrincipais fatores observados: Atenção: VFC noturna.\n\nOntem: sem comparação\n\n7 dias anteriores: sem base comparável\n\nSono\n48/100\nVFC · RMSSD\n48/100\nFC de repouso\n48/100\nDisposição\nSem check-in\nOrientação do dia\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nPontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.\n\nPilares da saúde\n\nOrganização dos registros disponíveis. Os pilares não recebem nota geral nem interpretação clínica.\n\nRecuperação\n3/4 registros\nSono\n420 min\n2026-11-28\nVFC · RMSSD\n38 ms\n2026-11-28\nFC de repouso\n62 bpm\n2026-11-28\nCarga de treino\nSem registro\n2026-11-28\nSaúde cardiovascular\n3/4 registros\nVO₂ máximo\n42 mL/kg/min\n2026-11-28\nPressão arterial\nSem registro\n2026-11-28\nPassos\n7.000 passos\n2026-11-28\nSpO₂\n98 %\n2026-11-28\nSaúde metabólica\n0/3 registros\nGlicose média · CGM\nSem registro\nData não informada · CGM\nHemoglobina glicada\nSem registro\nData não informada\nTriglicerídeos\nSem registro\nData não informada\nComposição corporal\n1/3 registros\nPeso\n72,5 kg\n2026-11-28\nGordura corporal\nSem registro\n2026-11-28\nCircunferência abdominal\nSem registro\n2026-11-28\nCalendário de saúde\n\nSelecione um dia para abrir os indicadores daquela data.\n\nIndicador do calendário\nProntidão diária\nSono noturno\nVFC · RMSSD noturna\nFC da prontidão\nAdesão à meta de passos\nMês\nAno\nAnterior\nnovembro de 2026\nPróximo\nSeg\nTer\nQua\nQui\nSex\nSáb\nDom\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\nSem observação\nDado sem nota\n90–100\n75–89\n60–74\n40–59\n0–39\nInsights e fatores recentes\n\nRegras determinísticas com evidências rastreáveis; associações não comprovam causalidade.\n\nDéficit estimado de sono\nJanela de sono\n7 dias\n14 dias\n30 dias\n\nDados elegíveis insuficientes (0/5 noites necessárias).\n\nEstimativa em relação à meta pessoal de sono configurada. Noites ausentes não contam como déficit.\n\nNenhum padrão recente atingiu os limites definidos para gerar um insight.\n\nResumo semanal\nBaixar relatório\n\n23 de nov. de 2026 a 29 de nov. de 2026 · semana em andamento\n\nProntidão média comparável\n\nSem dados comparáveis\n\n0/6 dias compatíveis · 0 dias com nota\n\nComparação indisponível (0/7 dias compatíveis)\n\nSono médio observado\n\nSem registro elegível\n\n0/6 noites elegíveis\n\nAdesão registrada\n\n0/6 dias com check-in\n\nSem dias comparáveis para a meta de passos\n\nTreinos · sem registros\n\nEvidências por dia\nLongevidade\n\nIdades biológicas e medidas relacionadas são exibidas separadamente, com método e data disponíveis.\n\nIdade cronológica\n\nNão informada\n\nVO₂ máximo · data não informada\n\n42 mL/kg/min\n\nEstimativas biológicas\n\nPhenoAge e KDM têm metodologias e limitações distintas.\n\nIdade Biológica\nModelo Matemático\n\nModelos Morgan Levine (2018) e Klemera-Doubal quando o backend envia cálculo completo\n\nCalcular\nMORGAN LEVINE PHENOAGE\nModelo\nPhenoAge indisponível\nDados insuficientes para publicar idade biológica.\nKDM BIOLOGICAL AGE\nModelo\nKDM indisponível\nSem cálculo KDM completo enviado pelo backend.\nEXAMES NECESSÁRIOS PARA O CÁLCULO COMPLETO\nOcultar\nHemograma completo com diferencial de leucócitos\nLinfócitos (%), VCM / MCV, RDW e Leucócitos / WBC\nAlbumina sérica\nAlbumina\nCreatinina sérica\nCreatinina\nGlicemia de jejum\nGlicose\nProteína C reativa ultrassensível (PCR-us)\nhs-CRP\nFosfatase alcalina\nFosfatase Alcalina (FA)\n\nEstes 6 pedidos laboratoriais fornecem os 9 biomarcadores clínicos exigidos pelo modelo PhenoAge (Morgan Levine, 2018).\n\nEstimativas baseadas em modelos e dados disponíveis. Não medem anos de vida ganhos, envelhecimento celular ou velocidade individual de envelhecimento e não substituem avaliação médica; utilidade clínica individual exige validação.\nCheck-in\nRegistrar check-in\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.372 0.044 257.287)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.208 0.042 265.755)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.208 0.042 265.755)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status",
+   "/api/dashboard/day",
+   "/api/dashboard/series",
+   "/api/dashboard/insights",
+   "/api/dashboard/weekly",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "sleep-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nMonitoramento e fases do sono\n\nAnálise detalhada de Sono Profundo, REM, Leve e Despertamentos com histórico consolidado do banco de dados.\n\nAtualizar dados\nFILTRAR POR MÊS:\nTodos os Meses (14 noites consolidadas)\nNovembro de 2026 (14 noites • média 7h 00m)\nTodos\nNov/26 (14)\nOcultar Quadro Mensal\nMédias gerais: Histórico Completo Consolidado\n14 noites\nVFC Média: 40 ms\nFC Repouso: 62.9 bpm\nEficiência: 93%\nResp. Média: 14 rpm\nRegularidade:\n100% (Consistente)\nTempo Total Médio\n7h 00m\nMeta recomendada: 7h-9h\nSono Profundo\n1h 14m\n18% do total\nSono REM\n1h 24m\n20% do total\nSono Leve\n3h 52m\n55% do total\nTempo Acordado\n0h 33m\nDespertamentos Noturnos\nHorário médio para dormir\n—\nJanela ideal: 22h - 23h30\nHorário médio para acordar\n—\nDespertar habitual\nEficiência\n93%\nMeta: > 85% & ≥ 6h30\nRegularidade\n100%\nConsistente (±0m)\nFrequência respiratória\n14 rpm\nFaixa normal noturna: 12-20\nFases do sono\n\nHoras e minutos em Sono Profundo, REM, Leve e Acordado (Últimos 20 Registros)\n\nGráfico\nTabela\n20 reg\n30d\n60d\nTudo\nDuração média\n07:00\nEficiência média\n93%\nSono profundo médio\n01:14 (18%)\nSono REM médio\n01:24 (20%)\n10:00\n07:30\n05:00\n02:30\n00:00\n2026-11-15\n2026-11-16\n2026-11-17\n2026-11-18\n2026-11-19\n2026-11-20\n2026-11-21\n2026-11-22\n2026-11-23\n2026-11-24\n2026-11-25\n2026-11-26\n2026-11-27\n2026-11-28\nAcordado\nLeve\nProfundo\nREM\nMédias de Sono de Cada Mês\n\nComparativo consolidado da arquitetura do sono e métricas autonômicas mês a mês.\n\nClique em uma linha para filtrar os dados\nNovembro de 2026\nNoites\n14\nTempo Total\n7h 00m\nEficiência\n93%\nSono Profundo\n1h 14m (18%)\nSono REM\n1h 24m (20%)\nMais métricas do mês (7)\nFiltrar Mês\nHistórico de sono (14)\n\nTodos os registros de sono salvos localmente.\n\nMais Recentes\nExportar CSV\n28/11/2026\nTempo Total\n7h 00m\nEficiência\n100%\nSono Profundo\n0h 00m (0%)\nSono REM\n0h 00m (0%)\nHorários, fases e sinais autonômicos (8)\n27/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n26/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n25/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n24/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n23/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n22/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n21/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n20/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n19/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n18/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n17/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n16/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n15/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\nSéries e indicadores do Zepp\nExpandir\n▾\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    "page"
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "rgb(255, 255, 255)",
+    "oklch(0.715 0.143 215.221)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "labs-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nBaixar Todos (CSV)\nExportar medições (ZIP)\n28/11/2026\nExame / Descrição\nPainel de exames\n3 exames\nDestaques Principais\nHemoglobina: 5.2 %\nTriglicérides: 90 mg/dL\nHemoglobina: 14 g/dL\nStatus dos Biomarcadores\n3 sem classificação\nVer exame completo\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "biomarkers-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nRAZÃO APOB / APOA1\nCALCULADO\n(Sem ApoB/A1)\nAlvo Ótimo: < 0.60\n\nÍndice de risco aterogênico celular • ApoB ÷ ApoA1\n\nRAZÃO TRIGLICERÍDEOS / HDL\nCALCULADO\n(Sem TG/HDL)\nAlvo Ótimo: < 1.50\n\nSensibilidade à insulina e densidade de LDL • Triglicérides ÷ HDL\n\nCOLESTEROL REMANESCENTE\nCALCULADO\n(Sem dados)\nAlvo Ótimo: < 15 mg/dL\n\nFração lipoproteica aterogênica residual • Total - HDL - LDL\n\nPainel de Biomarcadores Derivados & Modelos Clínicos\n\nResultados calculados a partir dos seus exames e medidas. As referências e limitações aparecem em cada cartão.\n\nRecalcular\nData do laudo:\n26/11/2026\nCoorte BioAge:\nNHANES (EUA / Padrão)\nUK Biobank (Reino Unido)\nCHARLS (China / Ásia)\nFAIXA ÓTIMA\n1\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n1\n\nDentro dos limites basais\n\nATENÇÃO\n1\n\nLimítrofe ou risco moderado\n\nALERTA\n1\n\nMerece avaliação profissional\n\nPENDENTES\n2\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n1. IDADE BIOLÓGICA E ENVELHECIMENTO\nEstimativas de idade biológica e indicadores calculados a partir dos seus dados.\n1 métricas\nPhenoAge\nÓtimo\n41.00 anos\nvsynthetic\nRef: ± 2.0a da cronológica (43 a 47 anos)\nÓtima: < 45 anos (rejuvenescimento)\nGap de -4.0 anos vs. idade cronológica (45a). Rejuvenescimento biológico estimado acentuado (> 2 anos mais jovem que a idade cronológica).\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    "page"
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "oklch(0.372 0.044 257.287)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/metrics/sync/status",
+   "/api/biomarkers/derived"
+  ],
+  "errors": []
+ },
+ {
+  "name": "overview-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nHoje\nSábado, 28 De Novembro De 2026\n7 dias\n30 dias\n90 dias\nVisão Geral\nAlta confiança\n(95.5%)\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nCOMO ESTOU HOJE?\nCONFIANÇA BAIXA\nBaixa\n48\nSCORE PRONTIDÃO\nAÇÃO RECOMENDADA HOJE\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nFatores Chave:\nVFC noturna\nIndicadores Principais\nPassos 24h\nVia Zepp\n7.000\npassos\nMeta:\n10.000\nFC Repouso\nVia Zepp\n62 bpm\nbpm\nÓtima:\n< 55 bpm\nHRV (RMSSD)\nVia Zepp\n38 ms\nms\nÓtima:\n> 50 ms\nSono Total\nVia Zepp\n7h 00m\nMeta:\n8h\nVO₂ Máximo\nEstimado • Zepp\n42.0\nml/kg/min\nÓtima:\n> 45\nIndicadores Complementares\nCalorias Ativas\nNão registrado\n—\nSem leitura nesta data\nTaxa Respiratória\nVia Zepp\n14.0 rpm\nrpm\nRef:\n12-20\nSpO₂ Médio\nVia Zepp\n98%\n%\nRef:\n≥ 95%\nMedições do dia\nPeso\n72,5 kg\n28/11/2026 · Origem não informada\nRecuperação e contexto\n\nTreino, recuperação, energia e rotina\n\nAdesão à rotina\n\nHábitos e metas (28/11/2026)\n\nSem registro\nADESÃO\nJanela de Sono\nDormir e acordar no horário\nSuplementação\nRotina do dia completa\nTreino / Exercício\nSessão de treino cumprida\nJanela de Jejum\nJejum noturno respeitado\nCarga de treino e recuperação\n\nCarga cardiovascular acumulada Zepp\n\nAinda não temos dados de carga cardiovascular\n\nSincronize seu relógio para acompanhar sua carga de treino dos últimos 7 dias e comparar com a faixa estimada para você.\n\nModelo Banister TRIMP / Firstbeat\nJanela móvel de 7 dias\nEnergia e ritmo circadiano\n\nEstimativas informativas a partir dos dados disponíveis\n\nBateria Corporal\nOcultar índice\n63/100\nRecarga estimada: 78/100\nConsumo estimado: 15/100\n\nEstimativa sintética\n\nEstimativa própria, não validada clinicamente. Combina sono, VFC, frequência cardíaca, passos, carga de treino e estresse informado.\n\nRitmo do dia\n\nDespertar: 07:00 (não informado); horário de dormir: 23:00 (não informado).\n\nLuz Matinal:\n07:00\nReferência para cafeína (10 h antes):\n14:00\nHora de desacelerar:\n22:00\n\nAnálises\n\nIdade biológica, glicose e histórico de treinos\n\nExibir análises detalhadas\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.372 0.044 257.287)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.554 0.046 257.417)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/cgm/summary",
+   "/api/metrics/sync/status",
+   "/api/quality/daily",
+   "/api/daily-guidance",
+   "/api/compliance/history",
+   "/api/energy-circadian"
+  ],
+  "errors": []
+ },
+ {
+  "name": "physical-assessments-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAvaliações físicas e fotos corporais\n\nRegistro visual seguro, acompanhamento antropométrico e comparativo lado a lado.\n\nHistórico (1)\nNova Avaliação\nComparar Períodos\nRelatório Científico\nPortal do Personal\n\nFotos armazenadas localmente: não são enviadas automaticamente aos provedores de IA e podem ser compartilhadas no Portal do Personal autenticado.\n\nCopiar Link\nAbrir Portal\nEvolução da Composição Corporal\n\nHistórico integrado de balança, dispositivos conectados (Zepp/Google Health) e avaliações físicas.\n\nPeso:\n72 kg\n-2 kg\nGordura:\n16%\n-2%\nMassa Magra:\n—\nPeso & % Gordura\nMassa Magra vs. Gorda\nMedidas (cm)\n1M\n3M\n6M\n1A\nTudo\nGordura (%)Peso (kg)\n16/11\n22/11\n28/11\n72 kg\n72.5kg\n73 kg\n73.5kg\n74 kg\n16%\n16.5%\n17%\n17.5%\n18%\nMarcador com anel = Avaliação Física com fotos (clicável)\nPonto simples = Medição de dispositivo conectado ou balança\nFórmula: Massa Magra = Peso × (1 - (% Gordura / 100))\nSem fotos\n0 fotos\n28/11/2026\n72 kg\nAvaliação de 28/11/2026\nVer Detalhes\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.\n\n16",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    "page"
+   ]
+  ],
+  "paths": [
+   "M50,43C82.5,82,115,121,147.5,160C180,199,212.5,238,245,277",
+   "M50,43L245,277"
+  ],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/physical-assessments",
+   "/api/physical-assessments/timeline"
+  ],
+  "errors": []
+ },
+ {
+  "name": "error-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAviso de integridade: Falha ao carregar dados de: Exames.\nTentar novamente\nNão foi possível carregar os exames.\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "loading-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "supplements-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nSuplementos e Hormônios\nExperimentos pessoais\nROTINA DIÁRIA\nData ativa: 28/11/2026\nSuplementos e rotina\n\nAcompanhe seus suplementos e medicamentos por horário, marque o que já tomou e veja o histórico das suas alterações.\n\nAdicionar item\nAnalisar com IA\nITENS ATIVOS\n2\n(2 sup., 0 horm.)\nADESÃO DO DIA (28/11/2026)\n0%\n(0/2 doses)\nALTERAÇÕES REGISTRADAS\n0\nno histórico\nHoje (Rotina)\nMinha rotina (2)\nHistórico de alterações (0)\nAnálise com IA\nProgresso das doses para 28/11/2026\n\nMarque os itens que você já tomou hoje.\n\n0 de 2 doses registradas\n0%\nOUTROS HORÁRIOS\nHorários flexíveis ou não categorizados\n0 de 2 tomados\nCreatina Monohidratada\nPERFORMANCE\n5g\n•\nPendente\nMagnésio Treonato\nSONO & RELAXAMENTO\n400mg\n•\nPendente\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    "page"
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Suplementos e Hormônios",
+    null,
+    "page"
+   ],
+   [
+    "Experimentos pessoais",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/supplements",
+   "/api/supplements/logs/2026-11-28",
+   "/api/supplements/audit-logs",
+   "/api/supplements/catalog"
+  ],
+  "errors": []
+ },
+ {
+  "name": "empty-375-light",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "hub3-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nHoje\n7 dias\n30 dias\n90 dias\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nPersonalizar\n\n28 DE NOV. DE 2026\n\nLongevidade Hub 3.0\n\nLeitura experimental da prontidão, indicadores agrupados e evolução com cobertura explícita.\n\nPainel Longevidade Hub 3.0\nProntidão diária\n\n2026-11-28 · Confiança Baixa\n\n48\nDE 100\nBaixa\n\n3 de 3 sinais objetivos elegíveis\n\nA nota está em uma faixa favorável do Hub, mas há sinais que merecem atenção frente ao seu padrão.\n\nPrincipais fatores observados: Atenção: VFC noturna.\n\nOntem: sem comparação\n\n7 dias anteriores: sem base comparável\n\nSono\n48/100\nVFC · RMSSD\n48/100\nFC de repouso\n48/100\nDisposição\nSem check-in\nOrientação do dia\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nPontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.\n\nPilares da saúde\n\nOrganização dos registros disponíveis. Os pilares não recebem nota geral nem interpretação clínica.\n\nRecuperação\n3/4 registros\nSono\n420 min\n2026-11-28\nVFC · RMSSD\n38 ms\n2026-11-28\nFC de repouso\n62 bpm\n2026-11-28\nCarga de treino\nSem registro\n2026-11-28\nSaúde cardiovascular\n3/4 registros\nVO₂ máximo\n42 mL/kg/min\n2026-11-28\nPressão arterial\nSem registro\n2026-11-28\nPassos\n7.000 passos\n2026-11-28\nSpO₂\n98 %\n2026-11-28\nSaúde metabólica\n0/3 registros\nGlicose média · CGM\nSem registro\nData não informada · CGM\nHemoglobina glicada\nSem registro\nData não informada\nTriglicerídeos\nSem registro\nData não informada\nComposição corporal\n1/3 registros\nPeso\n72,5 kg\n2026-11-28\nGordura corporal\nSem registro\n2026-11-28\nCircunferência abdominal\nSem registro\n2026-11-28\nCalendário de saúde\n\nSelecione um dia para abrir os indicadores daquela data.\n\nIndicador do calendário\nProntidão diária\nSono noturno\nVFC · RMSSD noturna\nFC da prontidão\nAdesão à meta de passos\nMês\nAno\nAnterior\nnovembro de 2026\nPróximo\nSeg\nTer\nQua\nQui\nSex\nSáb\nDom\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\nSem observação\nDado sem nota\n90–100\n75–89\n60–74\n40–59\n0–39\nInsights e fatores recentes\n\nRegras determinísticas com evidências rastreáveis; associações não comprovam causalidade.\n\nDéficit estimado de sono\nJanela de sono\n7 dias\n14 dias\n30 dias\n\nDados elegíveis insuficientes (0/5 noites necessárias).\n\nEstimativa em relação à meta pessoal de sono configurada. Noites ausentes não contam como déficit.\n\nNenhum padrão recente atingiu os limites definidos para gerar um insight.\n\nResumo semanal\nBaixar relatório\n\n23 de nov. de 2026 a 29 de nov. de 2026 · semana em andamento\n\nProntidão média comparável\n\nSem dados comparáveis\n\n0/6 dias compatíveis · 0 dias com nota\n\nComparação indisponível (0/7 dias compatíveis)\n\nSono médio observado\n\nSem registro elegível\n\n0/6 noites elegíveis\n\nAdesão registrada\n\n0/6 dias com check-in\n\nSem dias comparáveis para a meta de passos\n\nTreinos · sem registros\n\nEvidências por dia\nLongevidade\n\nIdades biológicas e medidas relacionadas são exibidas separadamente, com método e data disponíveis.\n\nIdade cronológica\n\nNão informada\n\nVO₂ máximo · data não informada\n\n42 mL/kg/min\n\nEstimativas biológicas\n\nPhenoAge e KDM têm metodologias e limitações distintas.\n\nIdade Biológica\nModelo Matemático\n\nModelos Morgan Levine (2018) e Klemera-Doubal quando o backend envia cálculo completo\n\nCalcular\nMORGAN LEVINE PHENOAGE\nModelo\nPhenoAge indisponível\nDados insuficientes para publicar idade biológica.\nKDM BIOLOGICAL AGE\nModelo\nKDM indisponível\nSem cálculo KDM completo enviado pelo backend.\nEXAMES NECESSÁRIOS PARA O CÁLCULO COMPLETO\nOcultar\nHemograma completo com diferencial de leucócitos\nLinfócitos (%), VCM / MCV, RDW e Leucócitos / WBC\nAlbumina sérica\nAlbumina\nCreatinina sérica\nCreatinina\nGlicemia de jejum\nGlicose\nProteína C reativa ultrassensível (PCR-us)\nhs-CRP\nFosfatase alcalina\nFosfatase Alcalina (FA)\n\nEstes 6 pedidos laboratoriais fornecem os 9 biomarcadores clínicos exigidos pelo modelo PhenoAge (Morgan Levine, 2018).\n\nEstimativas baseadas em modelos e dados disponíveis. Não medem anos de vida ganhos, envelhecimento celular ou velocidade individual de envelhecimento e não substituem avaliação médica; utilidade clínica individual exige validação.\nCheck-in\nRegistrar check-in\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.869 0.022 252.894)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.968 0.007 247.896)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.968 0.007 247.896)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status",
+   "/api/dashboard/day",
+   "/api/dashboard/series",
+   "/api/dashboard/insights",
+   "/api/dashboard/weekly",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "ai-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nCOPILOTO DE IA\nModelo:\ndeepseek-v4-flash-0731\n(openrouter)\nCopiloto de Longevidade\n\nVisão integrada dos seus exames de sangue, estimativas de idade biológica, sono, recuperação, glicemia e rotina diária.\n\nEnvio externo: OPENROUTER · deepseek/deepseek-v4-flash-0731 · contexto reduzido\n\nO contexto automático omite nome e data de nascimento. A mensagem que você digitar pode conter informações pessoais.\n\nAs respostas são informativas e podem conter erros. Dados insuficientes de recuperação limitam recomendações de treino; confirme decisões de saúde com um profissional.\n\nHoje (24h)\nSemana (7d)\nMês (30d)\nAnalisar tendências\nConversar com Copiloto\nHistórico de análises (1)\nSíntese de tendências de saúde\n01/10 às 09:00\n·\ndeepseek-v4-flash-0731\nMÊS (30D)\nVer histórico (1)\nOrigem e transparência dos dados\nDados consolidados\nDados medidos\n30 dias consolidados\n\n14 exames de sangue, 30 noites de sono, 12 treinos analisados e glicemia CGM.\n\nModelos e estimativas\nPhenoAge + KDM\n\nEstimativas de idade biológica (PhenoAge, KDM) e proporções de colesterol.\n\nTendências e hábitos\nAnálise do experimento\n\nPadrões observados entre sua rotina diária, qualidade do sono e recuperação.\n\nEsta análise foi gerada por IA a partir dos dados disponíveis no seu histórico e serve como apoio para acompanhar sua saúde.\n\"Recuperação autonômica estável com excelente densidade de treino e controle glicêmico.\"\nSONO HRV\nInterpretação por IA\nMês (30d)\nRecuperação Vagal Otimizada\nDado medido\n\nHRV média dos últimos 30 dias manteve-se em 64.5ms com baixo desvio padrão noturno.\n\nPróximo passo possível\n\nManter a rotina de desaceleração 1h antes do repouso.\n\nLimitações da análise\n\nAssociação observacional sem inferência causal direta. Dados sujeitos a variáveis de confusão (alimentação, estresse agudo, artefatos de medição).\n\nFontes: Sono, HRV, RHR, CGM, Exames laboratoriais\nPainel 30d · exames laboratoriais · HRV\nDeseja aprofundar algum ponto desta análise ou tirar dúvidas sobre seus resultados?\nConversar com o Copiloto\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    "page"
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/ai/settings",
+   "/api/ai/history",
+   "/api/ai/reports/latest",
+   "/api/ai/reports"
+  ],
+  "errors": []
+ },
+ {
+  "name": "sleep-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nMonitoramento e fases do sono\n\nAnálise detalhada de Sono Profundo, REM, Leve e Despertamentos com histórico consolidado do banco de dados.\n\nAtualizar dados\nFILTRAR POR MÊS:\nTodos os Meses (14 noites consolidadas)\nNovembro de 2026 (14 noites • média 7h 00m)\nTodos\nNov/26 (14)\nOcultar Quadro Mensal\nMédias gerais: Histórico Completo Consolidado\n14 noites\nVFC Média: 40 ms\nFC Repouso: 62.9 bpm\nEficiência: 93%\nResp. Média: 14 rpm\nRegularidade:\n100% (Consistente)\nTempo Total Médio\n7h 00m\nMeta recomendada: 7h-9h\nSono Profundo\n1h 14m\n18% do total\nSono REM\n1h 24m\n20% do total\nSono Leve\n3h 52m\n55% do total\nTempo Acordado\n0h 33m\nDespertamentos Noturnos\nHorário médio para dormir\n—\nJanela ideal: 22h - 23h30\nHorário médio para acordar\n—\nDespertar habitual\nEficiência\n93%\nMeta: > 85% & ≥ 6h30\nRegularidade\n100%\nConsistente (±0m)\nFrequência respiratória\n14 rpm\nFaixa normal noturna: 12-20\nFases do sono\n\nHoras e minutos em Sono Profundo, REM, Leve e Acordado (Últimos 20 Registros)\n\nGráfico\nTabela\n20 reg\n30d\n60d\nTudo\nDuração média\n07:00\nEficiência média\n93%\nSono profundo médio\n01:14 (18%)\nSono REM médio\n01:24 (20%)\n10:00\n07:30\n05:00\n02:30\n00:00\n2026-11-15\n2026-11-16\n2026-11-17\n2026-11-18\n2026-11-19\n2026-11-20\n2026-11-21\n2026-11-22\n2026-11-23\n2026-11-24\n2026-11-25\n2026-11-26\n2026-11-27\n2026-11-28\nAcordado\nLeve\nProfundo\nREM\nMédias de Sono de Cada Mês\n\nComparativo consolidado da arquitetura do sono e métricas autonômicas mês a mês.\n\nClique em uma linha para filtrar os dados\nNovembro de 2026\nNoites\n14\nTempo Total\n7h 00m\nEficiência\n93%\nSono Profundo\n1h 14m (18%)\nSono REM\n1h 24m (20%)\nMais métricas do mês (7)\nFiltrar Mês\nHistórico de sono (14)\n\nTodos os registros de sono salvos localmente.\n\nMais Recentes\nExportar CSV\n28/11/2026\nTempo Total\n7h 00m\nEficiência\n100%\nSono Profundo\n0h 00m (0%)\nSono REM\n0h 00m (0%)\nHorários, fases e sinais autonômicos (8)\n27/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n26/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n25/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n24/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n23/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n22/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n21/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n20/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n19/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n18/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n17/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n16/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\n15/11/2026\nTempo Total\n7h 00m\nEficiência\n92%\nSono Profundo\n1h 20m (19%)\nSono REM\n1h 30m (21%)\nHorários, fases e sinais autonômicos (8)\nSéries e indicadores do Zepp\nExpandir\n▾\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    "page"
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "rgb(255, 255, 255)",
+    "oklch(0.715 0.143 215.221)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "labs-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nBaixar Todos (CSV)\nExportar medições (ZIP)\n28/11/2026\nExame / Descrição\nPainel de exames\n3 exames\nDestaques Principais\nHemoglobina: 5.2 %\nTriglicérides: 90 mg/dL\nHemoglobina: 14 g/dL\nStatus dos Biomarcadores\n3 sem classificação\nVer exame completo\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "overview-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nHoje\nSábado, 28 De Novembro De 2026\n7 dias\n30 dias\n90 dias\nVisão Geral\nAlta confiança\n(95.5%)\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nCOMO ESTOU HOJE?\nCONFIANÇA BAIXA\nBaixa\n48\nSCORE PRONTIDÃO\nAÇÃO RECOMENDADA HOJE\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nFatores Chave:\nVFC noturna\nIndicadores Principais\nPassos 24h\nVia Zepp\n7.000\npassos\nMeta:\n10.000\nFC Repouso\nVia Zepp\n62 bpm\nbpm\nÓtima:\n< 55 bpm\nHRV (RMSSD)\nVia Zepp\n38 ms\nms\nÓtima:\n> 50 ms\nSono Total\nVia Zepp\n7h 00m\nMeta:\n8h\nVO₂ Máximo\nEstimado • Zepp\n42.0\nml/kg/min\nÓtima:\n> 45\nIndicadores Complementares\nCalorias Ativas\nNão registrado\n—\nSem leitura nesta data\nTaxa Respiratória\nVia Zepp\n14.0 rpm\nrpm\nRef:\n12-20\nSpO₂ Médio\nVia Zepp\n98%\n%\nRef:\n≥ 95%\nMedições do dia\nPeso\n72,5 kg\n28/11/2026 · Origem não informada\nRecuperação e contexto\n\nTreino, recuperação, energia e rotina\n\nAdesão à rotina\n\nHábitos e metas (28/11/2026)\n\nSem registro\nADESÃO\nJanela de Sono\nDormir e acordar no horário\nSuplementação\nRotina do dia completa\nTreino / Exercício\nSessão de treino cumprida\nJanela de Jejum\nJejum noturno respeitado\nCarga de treino e recuperação\n\nCarga cardiovascular acumulada Zepp\n\nAinda não temos dados de carga cardiovascular\n\nSincronize seu relógio para acompanhar sua carga de treino dos últimos 7 dias e comparar com a faixa estimada para você.\n\nModelo Banister TRIMP / Firstbeat\nJanela móvel de 7 dias\nEnergia e ritmo circadiano\n\nEstimativas informativas a partir dos dados disponíveis\n\nBateria Corporal\nOcultar índice\n63/100\nRecarga estimada: 78/100\nConsumo estimado: 15/100\n\nEstimativa sintética\n\nEstimativa própria, não validada clinicamente. Combina sono, VFC, frequência cardíaca, passos, carga de treino e estresse informado.\n\nRitmo do dia\n\nDespertar: 07:00 (não informado); horário de dormir: 23:00 (não informado).\n\nLuz Matinal:\n07:00\nReferência para cafeína (10 h antes):\n14:00\nHora de desacelerar:\n22:00\n\nAnálises\n\nIdade biológica, glicose e histórico de treinos\n\nExibir análises detalhadas\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.869 0.022 252.894)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/cgm/summary",
+   "/api/metrics/sync/status",
+   "/api/quality/daily",
+   "/api/daily-guidance",
+   "/api/compliance/history",
+   "/api/energy-circadian"
+  ],
+  "errors": []
+ },
+ {
+  "name": "biomarkers-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nRAZÃO APOB / APOA1\nCALCULADO\n(Sem ApoB/A1)\nAlvo Ótimo: < 0.60\n\nÍndice de risco aterogênico celular • ApoB ÷ ApoA1\n\nRAZÃO TRIGLICERÍDEOS / HDL\nCALCULADO\n(Sem TG/HDL)\nAlvo Ótimo: < 1.50\n\nSensibilidade à insulina e densidade de LDL • Triglicérides ÷ HDL\n\nCOLESTEROL REMANESCENTE\nCALCULADO\n(Sem dados)\nAlvo Ótimo: < 15 mg/dL\n\nFração lipoproteica aterogênica residual • Total - HDL - LDL\n\nPainel de Biomarcadores Derivados & Modelos Clínicos\n\nResultados calculados a partir dos seus exames e medidas. As referências e limitações aparecem em cada cartão.\n\nRecalcular\nData do laudo:\n26/11/2026\nCoorte BioAge:\nNHANES (EUA / Padrão)\nUK Biobank (Reino Unido)\nCHARLS (China / Ásia)\nFAIXA ÓTIMA\n1\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n1\n\nDentro dos limites basais\n\nATENÇÃO\n1\n\nLimítrofe ou risco moderado\n\nALERTA\n1\n\nMerece avaliação profissional\n\nPENDENTES\n2\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n1. IDADE BIOLÓGICA E ENVELHECIMENTO\nEstimativas de idade biológica e indicadores calculados a partir dos seus dados.\n1 métricas\nPhenoAge\nÓtimo\n41.00 anos\nvsynthetic\nRef: ± 2.0a da cronológica (43 a 47 anos)\nÓtima: < 45 anos (rejuvenescimento)\nGap de -4.0 anos vs. idade cronológica (45a). Rejuvenescimento biológico estimado acentuado (> 2 anos mais jovem que a idade cronológica).\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    "page"
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "oklch(0.929 0.013 255.508)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/metrics/sync/status",
+   "/api/biomarkers/derived"
+  ],
+  "errors": []
+ },
+ {
+  "name": "loading-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "physical-assessments-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAvaliações físicas e fotos corporais\n\nRegistro visual seguro, acompanhamento antropométrico e comparativo lado a lado.\n\nHistórico (1)\nNova Avaliação\nComparar Períodos\nRelatório Científico\nPortal do Personal\n\nFotos armazenadas localmente: não são enviadas automaticamente aos provedores de IA e podem ser compartilhadas no Portal do Personal autenticado.\n\nCopiar Link\nAbrir Portal\nEvolução da Composição Corporal\n\nHistórico integrado de balança, dispositivos conectados (Zepp/Google Health) e avaliações físicas.\n\nPeso:\n72 kg\n-2 kg\nGordura:\n16%\n-2%\nMassa Magra:\n—\nPeso & % Gordura\nMassa Magra vs. Gorda\nMedidas (cm)\n1M\n3M\n6M\n1A\nTudo\nGordura (%)Peso (kg)\n16/11\n22/11\n28/11\n72 kg\n72.5kg\n73 kg\n73.5kg\n74 kg\n16%\n16.5%\n17%\n17.5%\n18%\nMarcador com anel = Avaliação Física com fotos (clicável)\nPonto simples = Medição de dispositivo conectado ou balança\nFórmula: Massa Magra = Peso × (1 - (% Gordura / 100))\nSem fotos\n0 fotos\n28/11/2026\n72 kg\nAvaliação de 28/11/2026\nVer Detalhes\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.\n\n16",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    "page"
+   ]
+  ],
+  "paths": [
+   "M50,43C82.5,82,115,121,147.5,160C180,199,212.5,238,245,277",
+   "M50,43L245,277"
+  ],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/physical-assessments",
+   "/api/physical-assessments/timeline"
+  ],
+  "errors": []
+ },
+ {
+  "name": "error-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAviso de integridade: Falha ao carregar dados de: Exames.\nTentar novamente\nNão foi possível carregar os exames.\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "empty-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "supplements-375-dark",
+  "t": "LONGEVIDADE\nHUB\nHoje\nSaúde\nTreino\nRotina\nIA\nPerfil\nSuplementos e Hormônios\nExperimentos pessoais\nROTINA DIÁRIA\nData ativa: 28/11/2026\nSuplementos e rotina\n\nAcompanhe seus suplementos e medicamentos por horário, marque o que já tomou e veja o histórico das suas alterações.\n\nAdicionar item\nAnalisar com IA\nITENS ATIVOS\n2\n(2 sup., 0 horm.)\nADESÃO DO DIA (28/11/2026)\n0%\n(0/2 doses)\nALTERAÇÕES REGISTRADAS\n0\nno histórico\nHoje (Rotina)\nMinha rotina (2)\nHistórico de alterações (0)\nAnálise com IA\nProgresso das doses para 28/11/2026\n\nMarque os itens que você já tomou hoje.\n\n0 de 2 doses registradas\n0%\nOUTROS HORÁRIOS\nHorários flexíveis ou não categorizados\n0 de 2 tomados\nCreatina Monohidratada\nPERFORMANCE\n5g\n•\nPendente\nMagnésio Treonato\nSONO & RELAXAMENTO\n400mg\n•\nPendente\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treino",
+    "Treinos",
+    null
+   ],
+   [
+    "Rotina",
+    "Intervenções",
+    "page"
+   ],
+   [
+    "IA",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Suplementos e Hormônios",
+    null,
+    "page"
+   ],
+   [
+    "Experimentos pessoais",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/supplements",
+   "/api/supplements/logs/2026-11-28",
+   "/api/supplements/audit-logs",
+   "/api/supplements/catalog"
+  ],
+  "errors": []
+ },
+ {
+  "name": "ai-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nCOPILOTO DE IA\nModelo:\ndeepseek-v4-flash-0731\n(openrouter)\nCopiloto de Longevidade\n\nVisão integrada dos seus exames de sangue, estimativas de idade biológica, sono, recuperação, glicemia e rotina diária.\n\nEnvio externo: OPENROUTER · deepseek/deepseek-v4-flash-0731 · contexto reduzido\n\nO contexto automático omite nome e data de nascimento. A mensagem que você digitar pode conter informações pessoais.\n\nAs respostas são informativas e podem conter erros. Dados insuficientes de recuperação limitam recomendações de treino; confirme decisões de saúde com um profissional.\n\nHoje (24h)\nSemana (7d)\nMês (30d)\nAnalisar tendências\nConversar com Copiloto\nHistórico de análises (1)\nSíntese de tendências de saúde\n01/10 às 09:00\n·\ndeepseek-v4-flash-0731\nMÊS (30D)\nVer histórico (1)\nOrigem e transparência dos dados\nDados consolidados\nDados medidos\n30 dias consolidados\n\n14 exames de sangue, 30 noites de sono, 12 treinos analisados e glicemia CGM.\n\nModelos e estimativas\nPhenoAge + KDM\n\nEstimativas de idade biológica (PhenoAge, KDM) e proporções de colesterol.\n\nTendências e hábitos\nAnálise do experimento\n\nPadrões observados entre sua rotina diária, qualidade do sono e recuperação.\n\nEsta análise foi gerada por IA a partir dos dados disponíveis no seu histórico e serve como apoio para acompanhar sua saúde.\n\"Recuperação autonômica estável com excelente densidade de treino e controle glicêmico.\"\nSONO HRV\nInterpretação por IA\nMês (30d)\nRecuperação Vagal Otimizada\nDado medido\n\nHRV média dos últimos 30 dias manteve-se em 64.5ms com baixo desvio padrão noturno.\n\nPróximo passo possível\n\nManter a rotina de desaceleração 1h antes do repouso.\n\nLimitações da análise\n\nAssociação observacional sem inferência causal direta. Dados sujeitos a variáveis de confusão (alimentação, estresse agudo, artefatos de medição).\n\nFontes: Sono, HRV, RHR, CGM, Exames laboratoriais\nPainel 30d · exames laboratoriais · HRV\nDeseja aprofundar algum ponto desta análise ou tirar dúvidas sobre seus resultados?\nConversar com o Copiloto\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    "page"
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/ai/settings",
+   "/api/ai/history",
+   "/api/ai/reports/latest",
+   "/api/ai/reports"
+  ],
+  "errors": []
+ },
+ {
+  "name": "hub3-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nHoje\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nPersonalizar\n\n28 DE NOV. DE 2026\n\nLongevidade Hub 3.0\n\nLeitura experimental da prontidão, indicadores agrupados e evolução com cobertura explícita.\n\nPainel Longevidade Hub 3.0\nProntidão diária\n\n2026-11-28 · Confiança Baixa\n\n48\nDE 100\nBaixa\n\n3 de 3 sinais objetivos elegíveis\n\nA nota está em uma faixa favorável do Hub, mas há sinais que merecem atenção frente ao seu padrão.\n\nPrincipais fatores observados: Atenção: VFC noturna.\n\nOntem: sem comparação\n\n7 dias anteriores: sem base comparável\n\nSono\n48/100\nVFC · RMSSD\n48/100\nFC de repouso\n48/100\nDisposição\nSem check-in\nOrientação do dia\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nPontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.\n\nPilares da saúde\n\nOrganização dos registros disponíveis. Os pilares não recebem nota geral nem interpretação clínica.\n\nRecuperação\n3/4 registros\nSono\n420 min\n2026-11-28\nVFC · RMSSD\n38 ms\n2026-11-28\nFC de repouso\n62 bpm\n2026-11-28\nCarga de treino\nSem registro\n2026-11-28\nSaúde cardiovascular\n3/4 registros\nVO₂ máximo\n42 mL/kg/min\n2026-11-28\nPressão arterial\nSem registro\n2026-11-28\nPassos\n7.000 passos\n2026-11-28\nSpO₂\n98 %\n2026-11-28\nSaúde metabólica\n0/3 registros\nGlicose média · CGM\nSem registro\nData não informada · CGM\nHemoglobina glicada\nSem registro\nData não informada\nTriglicerídeos\nSem registro\nData não informada\nComposição corporal\n1/3 registros\nPeso\n72,5 kg\n2026-11-28\nGordura corporal\nSem registro\n2026-11-28\nCircunferência abdominal\nSem registro\n2026-11-28\nCalendário de saúde\n\nSelecione um dia para abrir os indicadores daquela data.\n\nIndicador do calendário\nProntidão diária\nSono noturno\nVFC · RMSSD noturna\nFC da prontidão\nAdesão à meta de passos\nMês\nAno\nAnterior\nnovembro de 2026\nPróximo\nSeg\nTer\nQua\nQui\nSex\nSáb\nDom\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\nSem observação\nDado sem nota\n90–100\n75–89\n60–74\n40–59\n0–39\nInsights e fatores recentes\n\nRegras determinísticas com evidências rastreáveis; associações não comprovam causalidade.\n\nDéficit estimado de sono\nJanela de sono\n7 dias\n14 dias\n30 dias\n\nDados elegíveis insuficientes (0/5 noites necessárias).\n\nEstimativa em relação à meta pessoal de sono configurada. Noites ausentes não contam como déficit.\n\nNenhum padrão recente atingiu os limites definidos para gerar um insight.\n\nResumo semanal\nBaixar relatório\n\n23 de nov. de 2026 a 29 de nov. de 2026 · semana em andamento\n\nProntidão média comparável\n\nSem dados comparáveis\n\n0/6 dias compatíveis · 0 dias com nota\n\nComparação indisponível (0/7 dias compatíveis)\n\nSono médio observado\n\nSem registro elegível\n\n0/6 noites elegíveis\n\nAdesão registrada\n\n0/6 dias com check-in\n\nSem dias comparáveis para a meta de passos\n\nTreinos · sem registros\n\nEvidências por dia\nLongevidade\n\nIdades biológicas e medidas relacionadas são exibidas separadamente, com método e data disponíveis.\n\nIdade cronológica\n\nNão informada\n\nVO₂ máximo · data não informada\n\n42 mL/kg/min\n\nEstimativas biológicas\n\nPhenoAge e KDM têm metodologias e limitações distintas.\n\nIdade Biológica\nModelo Matemático\n\nModelos Morgan Levine (2018) e Klemera-Doubal quando o backend envia cálculo completo\n\nCalcular\nMORGAN LEVINE PHENOAGE\nModelo\nPhenoAge indisponível\nDados insuficientes para publicar idade biológica.\nKDM BIOLOGICAL AGE\nModelo\nKDM indisponível\nSem cálculo KDM completo enviado pelo backend.\nEXAMES NECESSÁRIOS PARA O CÁLCULO COMPLETO\nOcultar\nHemograma completo com diferencial de leucócitos\nLinfócitos (%), VCM / MCV, RDW e Leucócitos / WBC\nAlbumina sérica\nAlbumina\nCreatinina sérica\nCreatinina\nGlicemia de jejum\nGlicose\nProteína C reativa ultrassensível (PCR-us)\nhs-CRP\nFosfatase alcalina\nFosfatase Alcalina (FA)\n\nEstes 6 pedidos laboratoriais fornecem os 9 biomarcadores clínicos exigidos pelo modelo PhenoAge (Morgan Levine, 2018).\n\nEstimativas baseadas em modelos e dados disponíveis. Não medem anos de vida ganhos, envelhecimento celular ou velocidade individual de envelhecimento e não substituem avaliação médica; utilidade clínica individual exige validação.\nCheck-in\nRegistrar check-in\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.372 0.044 257.287)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.208 0.042 265.755)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.208 0.042 265.755)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status",
+   "/api/dashboard/day",
+   "/api/dashboard/series",
+   "/api/dashboard/insights",
+   "/api/dashboard/weekly",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "sleep-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nMonitoramento e fases do sono\n\nAnálise detalhada de Sono Profundo, REM, Leve e Despertamentos com histórico consolidado do banco de dados.\n\nAtualizar dados\nFILTRAR POR MÊS:\nTodos os Meses (14 noites consolidadas)\nNovembro de 2026 (14 noites • média 7h 00m)\nTodos\nNov/26 (14)\nOcultar Quadro Mensal\nMédias gerais: Histórico Completo Consolidado\n14 noites\nVFC Média: 40 ms\nFC Repouso: 62.9 bpm\nEficiência: 93%\nResp. Média: 14 rpm\nRegularidade:\n100% (Consistente)\nTempo Total Médio\n7h 00m\nMeta recomendada: 7h-9h\nSono Profundo\n1h 14m\n18% do total\nSono REM\n1h 24m\n20% do total\nSono Leve\n3h 52m\n55% do total\nTempo Acordado\n0h 33m\nDespertamentos Noturnos\nHorário médio para dormir\n—\nJanela ideal: 22h - 23h30\nHorário médio para acordar\n—\nDespertar habitual\nEficiência\n93%\nMeta: > 85% & ≥ 6h30\nRegularidade\n100%\nConsistente (±0m)\nFrequência respiratória\n14 rpm\nFaixa normal noturna: 12-20\nFases do sono\n\nHoras e minutos em Sono Profundo, REM, Leve e Acordado (Últimos 20 Registros)\n\nGráfico\nTabela\n20 registros\n30 dias\n60 dias\nTudo\nMonitoramento\nDuração média\n07:00\nEficiência média\n93%\nSono profundo médio\n01:14 (18%)\nSono REM médio\n01:24 (20%)\n2026-11-28\nTotal: 07:00\nProfundo:\n00:00\nREM:\n00:00\nLeve:\n00:00\nAcordado:\n00:00\nFreq. Resp.:\n14.0 rpm\n10:00\n07:30\n05:00\n02:30\n00:00\n2026-11-15\n2026-11-16\n2026-11-17\n2026-11-18\n2026-11-19\n2026-11-20\n2026-11-21\n2026-11-22\n2026-11-23\n2026-11-24\n2026-11-25\n2026-11-26\n2026-11-27\n2026-11-28\nAcordado\nLeve\nProfundo\nREM\nMédias de Sono de Cada Mês\n\nComparativo consolidado da arquitetura do sono e métricas autonômicas mês a mês.\n\nClique em uma linha para filtrar os dados\n\nDeslize horizontalmente para ver todas as colunas (a primeira coluna permanece fixa).\n\nMédias mensais de sono\nMÊS\tNOITES\tTEMPO TOTAL\tEFICIÊNCIA\tSONO PROFUNDO\tSONO REM\tDORMIR MÉDIO\tACORDAR MÉDIO\tSONO LEVE\tACORDADO\tTAXA RESP.\tVFC MÉDIA\tFC REPOUSO\tAÇÃO\nNovembro de 2026\t14\t7h 00m\t\n93%\n\t1h 14m (18%)\t1h 24m (20%)\t—\t—\t3h 52m (55%)\t0h 33m\t14 rpm\t40 ms\t62.9 bpm\t\nFiltrar Mês\nHistórico de sono (14)\n\nTodos os registros de sono salvos localmente.\n\nMais Recentes\nExportar CSV\n\nDeslize horizontalmente para ver todas as colunas (a primeira coluna permanece fixa).\n\nRegistros noturnos de sono (14)\nDATA\tTEMPO TOTAL\tEFICIÊNCIA\tSONO PROFUNDO\tSONO REM\tDORMIU\tACORDOU\tSONO LEVE\tACORDADO\tTAXA RESP.\tVFC NOTURNA\tFC REPOUSO\tFONTE\n28/11/2026\t7h 00m\t\n100%\n\t0h 00m (0%)\t0h 00m (0%)\t—\t—\t0h 00m (0%)\t0h 00m\t14.0 rpm\t38 ms\t62 bpm\tzepp\n27/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t39 ms\t63 bpm\tzepp\n26/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t40 ms\t64 bpm\tzepp\n25/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t41 ms\t62 bpm\tzepp\n24/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t42 ms\t63 bpm\tzepp\n23/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t—\t64 bpm\tzepp\n22/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t39 ms\t62 bpm\tzepp\n21/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t40 ms\t63 bpm\tzepp\n20/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t41 ms\t64 bpm\tzepp\n19/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t42 ms\t62 bpm\tzepp\n18/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t38 ms\t63 bpm\tzepp\n17/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t39 ms\t64 bpm\tzepp\n16/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t40 ms\t62 bpm\tzepp\n15/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t41 ms\t63 bpm\tzepp\nSéries e indicadores do Zepp\nExpandir\n▾\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    "page"
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "rgb(255, 255, 255)",
+    "oklch(0.715 0.143 215.221)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "labs-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nBaixar Todos (CSV)\nExportar medições (ZIP)\nExames cadastrados (1)\nDATA DO EXAME\tEXAME / DESCRIÇÃO\tDESTAQUES PRINCIPAIS\tSTATUS DOS BIOMARCADORES\tAÇÕES\n28/11/2026\t\nPainel de exames\n3 exames\n\t\nHemoglobina: 5.2 %\nTriglicérides: 90 mg/dL\nHemoglobina: 14 g/dL\n\t\n3 sem classificação\n\t\nVer exame completo\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "biomarkers-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nRAZÃO APOB / APOA1\nCALCULADO\n(Sem ApoB/A1)\nAlvo Ótimo: < 0.60\n\nÍndice de risco aterogênico celular • ApoB ÷ ApoA1\n\nRAZÃO TRIGLICERÍDEOS / HDL\nCALCULADO\n(Sem TG/HDL)\nAlvo Ótimo: < 1.50\n\nSensibilidade à insulina e densidade de LDL • Triglicérides ÷ HDL\n\nCOLESTEROL REMANESCENTE\nCALCULADO\n(Sem dados)\nAlvo Ótimo: < 15 mg/dL\n\nFração lipoproteica aterogênica residual • Total - HDL - LDL\n\nPainel de Biomarcadores Derivados & Modelos Clínicos\n\nResultados calculados a partir dos seus exames e medidas. As referências e limitações aparecem em cada cartão.\n\nRecalcular\nData do laudo:\n26/11/2026\nCoorte BioAge:\nNHANES (EUA / Padrão)\nUK Biobank (Reino Unido)\nCHARLS (China / Ásia)\nFAIXA ÓTIMA\n1\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n1\n\nDentro dos limites basais\n\nATENÇÃO\n1\n\nLimítrofe ou risco moderado\n\nALERTA\n1\n\nMerece avaliação profissional\n\nPENDENTES\n2\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n1. IDADE BIOLÓGICA E ENVELHECIMENTO\nEstimativas de idade biológica e indicadores calculados a partir dos seus dados.\n1 métricas\nPhenoAge\nÓtimo\n41.00 anos\nvsynthetic\nRef: ± 2.0a da cronológica (43 a 47 anos)\nÓtima: < 45 anos (rejuvenescimento)\nGap de -4.0 anos vs. idade cronológica (45a). Rejuvenescimento biológico estimado acentuado (> 2 anos mais jovem que a idade cronológica).\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    "page"
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "oklch(0.372 0.044 257.287)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/metrics/sync/status",
+   "/api/biomarkers/derived"
+  ],
+  "errors": []
+ },
+ {
+  "name": "overview-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nHoje\nSábado, 28 De Novembro De 2026\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nVisão Geral\nAlta confiança\n(95.5%)\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nCOMO ESTOU HOJE?\nCONFIANÇA BAIXA\nBaixa\n48\nSCORE PRONTIDÃO\nAÇÃO RECOMENDADA HOJE\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nFatores Chave:\nVFC noturna\nIndicadores Principais\nPassos 24h\nVia Zepp\n7.000\npassos\nMeta Pessoal:\n10.000\nFC Repouso\nVia Zepp\n62 bpm\nbpm\nReferência Ótima:\n< 55 bpm\nHRV (RMSSD)\nVia Zepp\n38 ms\nms\nReferência Ótima:\n> 50 ms\nSono Total\nVia Zepp\n7h 00m\nMeta Pessoal:\n8h\nVO₂ Máximo\nEstimado • Zepp\n42.0\nml/kg/min\nReferência Ótima:\n> 45\nIndicadores Complementares\nCalorias Ativas\nNão registrado\n—\nSem leitura nesta data\nTaxa Respiratória\nVia Zepp\n14.0 rpm\nrpm\nReferência Clínica:\n12-20\nSpO₂ Médio\nVia Zepp\n98%\n%\nReferência Clínica:\n≥ 95%\nMedições do dia\nPeso\n72,5 kg\n28/11/2026 · Origem não informada\nRecuperação e contexto\n\nTreino, recuperação, energia e rotina\n\nAdesão à rotina\n\nHábitos e metas (28/11/2026)\n\nSem registro\nADESÃO\nJanela de Sono\nDormir e acordar no horário\nSuplementação\nRotina do dia completa\nTreino / Exercício\nSessão de treino cumprida\nJanela de Jejum\nJejum noturno respeitado\nCarga de treino e recuperação\n\nCarga cardiovascular acumulada Zepp\n\nAinda não temos dados de carga cardiovascular\n\nSincronize seu relógio para acompanhar sua carga de treino dos últimos 7 dias e comparar com a faixa estimada para você.\n\nModelo Banister TRIMP / Firstbeat\nJanela móvel de 7 dias\nEnergia e ritmo circadiano\n\nEstimativas informativas a partir dos dados disponíveis\n\nBateria Corporal\nOcultar índice\n63/100\nRecarga estimada: 78/100\nConsumo estimado: 15/100\n\nEstimativa sintética\n\nEstimativa própria, não validada clinicamente. Combina sono, VFC, frequência cardíaca, passos, carga de treino e estresse informado.\n\nRitmo do dia\n\nDespertar: 07:00 (não informado); horário de dormir: 23:00 (não informado).\n\nLuz Matinal:\n07:00\nReferência para cafeína (10 h antes):\n14:00\nHora de desacelerar:\n22:00\n\nAnálises\n\nIdade biológica, glicose e histórico de treinos\n\nExibir análises detalhadas\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.372 0.044 257.287)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.554 0.046 257.417)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/cgm/summary",
+   "/api/metrics/sync/status",
+   "/api/quality/daily",
+   "/api/daily-guidance",
+   "/api/compliance/history",
+   "/api/energy-circadian"
+  ],
+  "errors": []
+ },
+ {
+  "name": "error-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAviso de integridade: Falha ao carregar dados de: Exames.\nTentar novamente\nNão foi possível carregar os exames.\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "loading-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nNunca sincronizado\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "physical-assessments-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAvaliações físicas e fotos corporais\n\nRegistro visual seguro, acompanhamento antropométrico e comparativo lado a lado.\n\nHistórico (1)\nNova Avaliação\nComparar Períodos\nRelatório Científico\nPortal do Personal\n\nFotos armazenadas localmente: não são enviadas automaticamente aos provedores de IA e podem ser compartilhadas no Portal do Personal autenticado.\n\nCopiar Link\nAbrir Portal\nEvolução da Composição Corporal\n\nHistórico integrado de balança, dispositivos conectados (Zepp/Google Health) e avaliações físicas.\n\nPeso:\n72 kg\n-2 kg\nGordura:\n16%\n-2%\nMassa Magra:\n—\nPeso & % Gordura\nMassa Magra vs. Gorda\nMedidas (cm)\n30 dias\n90 dias\n6 meses\n1 ano\nTudo\nGordura (%)Peso (kg)\n16/11\n22/11\n28/11\n72 kg\n72.5kg\n73 kg\n73.5kg\n74 kg\n16%\n16.5%\n17%\n17.5%\n18%\nMarcador com anel = Avaliação Física com fotos (clicável)\nPonto simples = Medição de dispositivo conectado ou balança\nFórmula: Massa Magra = Peso × (1 - (% Gordura / 100))\nSem fotos\n0 fotos\n28/11/2026\n72 kg\nAvaliação de 28/11/2026\nVer Detalhes\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.\n\n16",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    "page"
+   ]
+  ],
+  "paths": [
+   "M50,43C228.667,82,407.333,121,586,160C764.667,199,943.333,238,1122,277",
+   "M50,43L1122,277"
+  ],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/physical-assessments",
+   "/api/physical-assessments/timeline"
+  ],
+  "errors": []
+ },
+ {
+  "name": "empty-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "supplements-1280-light",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nSuplementos e Hormônios\nExperimentos pessoais\nROTINA DIÁRIA\nData ativa: 28/11/2026\nSuplementos e rotina\n\nAcompanhe seus suplementos e medicamentos por horário, marque o que já tomou e veja o histórico das suas alterações.\n\nAdicionar item\nAnalisar com IA\nITENS ATIVOS\n2\n(2 sup., 0 horm.)\nADESÃO DO DIA (28/11/2026)\n0%\n(0/2 doses)\nALTERAÇÕES REGISTRADAS\n0\nno histórico\nHoje (Rotina)\nMinha rotina (2)\nHistórico de alterações (0)\nAnálise com IA\nProgresso das doses para 28/11/2026\n\nMarque os itens que você já tomou hoje.\n\n0 de 2 doses registradas\n0%\nOUTROS HORÁRIOS\nHorários flexíveis ou não categorizados\n0 de 2 tomados\nCreatina Monohidratada\nPERFORMANCE\n5g\n•\nPendente\nMagnésio Treonato\nSONO & RELAXAMENTO\n400mg\n•\nPendente\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    "page"
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Suplementos e Hormônios",
+    null,
+    "page"
+   ],
+   [
+    "Experimentos pessoais",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.446 0.043 257.281)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/supplements",
+   "/api/supplements/logs/2026-11-28",
+   "/api/supplements/audit-logs",
+   "/api/supplements/catalog"
+  ],
+  "errors": []
+ },
+ {
+  "name": "ai-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nCOPILOTO DE IA\nModelo:\ndeepseek-v4-flash-0731\n(openrouter)\nCopiloto de Longevidade\n\nVisão integrada dos seus exames de sangue, estimativas de idade biológica, sono, recuperação, glicemia e rotina diária.\n\nEnvio externo: OPENROUTER · deepseek/deepseek-v4-flash-0731 · contexto reduzido\n\nO contexto automático omite nome e data de nascimento. A mensagem que você digitar pode conter informações pessoais.\n\nAs respostas são informativas e podem conter erros. Dados insuficientes de recuperação limitam recomendações de treino; confirme decisões de saúde com um profissional.\n\nHoje (24h)\nSemana (7d)\nMês (30d)\nAnalisar tendências\nConversar com Copiloto\nHistórico de análises (1)\nSíntese de tendências de saúde\n01/10 às 09:00\n·\ndeepseek-v4-flash-0731\nMÊS (30D)\nVer histórico (1)\nOrigem e transparência dos dados\nDados consolidados\nDados medidos\n30 dias consolidados\n\n14 exames de sangue, 30 noites de sono, 12 treinos analisados e glicemia CGM.\n\nModelos e estimativas\nPhenoAge + KDM\n\nEstimativas de idade biológica (PhenoAge, KDM) e proporções de colesterol.\n\nTendências e hábitos\nAnálise do experimento\n\nPadrões observados entre sua rotina diária, qualidade do sono e recuperação.\n\nEsta análise foi gerada por IA a partir dos dados disponíveis no seu histórico e serve como apoio para acompanhar sua saúde.\n\"Recuperação autonômica estável com excelente densidade de treino e controle glicêmico.\"\nSONO HRV\nInterpretação por IA\nMês (30d)\nRecuperação Vagal Otimizada\nDado medido\n\nHRV média dos últimos 30 dias manteve-se em 64.5ms com baixo desvio padrão noturno.\n\nPróximo passo possível\n\nManter a rotina de desaceleração 1h antes do repouso.\n\nLimitações da análise\n\nAssociação observacional sem inferência causal direta. Dados sujeitos a variáveis de confusão (alimentação, estresse agudo, artefatos de medição).\n\nFontes: Sono, HRV, RHR, CGM, Exames laboratoriais\nPainel 30d · exames laboratoriais · HRV\nDeseja aprofundar algum ponto desta análise ou tirar dúvidas sobre seus resultados?\nConversar com o Copiloto\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    "page"
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/ai/settings",
+   "/api/ai/history",
+   "/api/ai/reports/latest",
+   "/api/ai/reports"
+  ],
+  "errors": []
+ },
+ {
+  "name": "hub3-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nHoje\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nPersonalizar\n\n28 DE NOV. DE 2026\n\nLongevidade Hub 3.0\n\nLeitura experimental da prontidão, indicadores agrupados e evolução com cobertura explícita.\n\nPainel Longevidade Hub 3.0\nProntidão diária\n\n2026-11-28 · Confiança Baixa\n\n48\nDE 100\nBaixa\n\n3 de 3 sinais objetivos elegíveis\n\nA nota está em uma faixa favorável do Hub, mas há sinais que merecem atenção frente ao seu padrão.\n\nPrincipais fatores observados: Atenção: VFC noturna.\n\nOntem: sem comparação\n\n7 dias anteriores: sem base comparável\n\nSono\n48/100\nVFC · RMSSD\n48/100\nFC de repouso\n48/100\nDisposição\nSem check-in\nOrientação do dia\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nPontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.\n\nPilares da saúde\n\nOrganização dos registros disponíveis. Os pilares não recebem nota geral nem interpretação clínica.\n\nRecuperação\n3/4 registros\nSono\n420 min\n2026-11-28\nVFC · RMSSD\n38 ms\n2026-11-28\nFC de repouso\n62 bpm\n2026-11-28\nCarga de treino\nSem registro\n2026-11-28\nSaúde cardiovascular\n3/4 registros\nVO₂ máximo\n42 mL/kg/min\n2026-11-28\nPressão arterial\nSem registro\n2026-11-28\nPassos\n7.000 passos\n2026-11-28\nSpO₂\n98 %\n2026-11-28\nSaúde metabólica\n0/3 registros\nGlicose média · CGM\nSem registro\nData não informada · CGM\nHemoglobina glicada\nSem registro\nData não informada\nTriglicerídeos\nSem registro\nData não informada\nComposição corporal\n1/3 registros\nPeso\n72,5 kg\n2026-11-28\nGordura corporal\nSem registro\n2026-11-28\nCircunferência abdominal\nSem registro\n2026-11-28\nCalendário de saúde\n\nSelecione um dia para abrir os indicadores daquela data.\n\nIndicador do calendário\nProntidão diária\nSono noturno\nVFC · RMSSD noturna\nFC da prontidão\nAdesão à meta de passos\nMês\nAno\nAnterior\nnovembro de 2026\nPróximo\nSeg\nTer\nQua\nQui\nSex\nSáb\nDom\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\nSem observação\nDado sem nota\n90–100\n75–89\n60–74\n40–59\n0–39\nInsights e fatores recentes\n\nRegras determinísticas com evidências rastreáveis; associações não comprovam causalidade.\n\nDéficit estimado de sono\nJanela de sono\n7 dias\n14 dias\n30 dias\n\nDados elegíveis insuficientes (0/5 noites necessárias).\n\nEstimativa em relação à meta pessoal de sono configurada. Noites ausentes não contam como déficit.\n\nNenhum padrão recente atingiu os limites definidos para gerar um insight.\n\nResumo semanal\nBaixar relatório\n\n23 de nov. de 2026 a 29 de nov. de 2026 · semana em andamento\n\nProntidão média comparável\n\nSem dados comparáveis\n\n0/6 dias compatíveis · 0 dias com nota\n\nComparação indisponível (0/7 dias compatíveis)\n\nSono médio observado\n\nSem registro elegível\n\n0/6 noites elegíveis\n\nAdesão registrada\n\n0/6 dias com check-in\n\nSem dias comparáveis para a meta de passos\n\nTreinos · sem registros\n\nEvidências por dia\nLongevidade\n\nIdades biológicas e medidas relacionadas são exibidas separadamente, com método e data disponíveis.\n\nIdade cronológica\n\nNão informada\n\nVO₂ máximo · data não informada\n\n42 mL/kg/min\n\nEstimativas biológicas\n\nPhenoAge e KDM têm metodologias e limitações distintas.\n\nIdade Biológica\nModelo Matemático\n\nModelos Morgan Levine (2018) e Klemera-Doubal quando o backend envia cálculo completo\n\nCalcular\nMORGAN LEVINE PHENOAGE\nModelo\nPhenoAge indisponível\nDados insuficientes para publicar idade biológica.\nKDM BIOLOGICAL AGE\nModelo\nKDM indisponível\nSem cálculo KDM completo enviado pelo backend.\nEXAMES NECESSÁRIOS PARA O CÁLCULO COMPLETO\nOcultar\nHemograma completo com diferencial de leucócitos\nLinfócitos (%), VCM / MCV, RDW e Leucócitos / WBC\nAlbumina sérica\nAlbumina\nCreatinina sérica\nCreatinina\nGlicemia de jejum\nGlicose\nProteína C reativa ultrassensível (PCR-us)\nhs-CRP\nFosfatase alcalina\nFosfatase Alcalina (FA)\n\nEstes 6 pedidos laboratoriais fornecem os 9 biomarcadores clínicos exigidos pelo modelo PhenoAge (Morgan Levine, 2018).\n\nEstimativas baseadas em modelos e dados disponíveis. Não medem anos de vida ganhos, envelhecimento celular ou velocidade individual de envelhecimento e não substituem avaliação médica; utilidade clínica individual exige validação.\nCheck-in\nRegistrar check-in\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.869 0.022 252.894)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.968 0.007 247.896)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.968 0.007 247.896)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status",
+   "/api/dashboard/day",
+   "/api/dashboard/series",
+   "/api/dashboard/insights",
+   "/api/dashboard/weekly",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "sleep-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nMonitoramento e fases do sono\n\nAnálise detalhada de Sono Profundo, REM, Leve e Despertamentos com histórico consolidado do banco de dados.\n\nAtualizar dados\nFILTRAR POR MÊS:\nTodos os Meses (14 noites consolidadas)\nNovembro de 2026 (14 noites • média 7h 00m)\nTodos\nNov/26 (14)\nOcultar Quadro Mensal\nMédias gerais: Histórico Completo Consolidado\n14 noites\nVFC Média: 40 ms\nFC Repouso: 62.9 bpm\nEficiência: 93%\nResp. Média: 14 rpm\nRegularidade:\n100% (Consistente)\nTempo Total Médio\n7h 00m\nMeta recomendada: 7h-9h\nSono Profundo\n1h 14m\n18% do total\nSono REM\n1h 24m\n20% do total\nSono Leve\n3h 52m\n55% do total\nTempo Acordado\n0h 33m\nDespertamentos Noturnos\nHorário médio para dormir\n—\nJanela ideal: 22h - 23h30\nHorário médio para acordar\n—\nDespertar habitual\nEficiência\n93%\nMeta: > 85% & ≥ 6h30\nRegularidade\n100%\nConsistente (±0m)\nFrequência respiratória\n14 rpm\nFaixa normal noturna: 12-20\nFases do sono\n\nHoras e minutos em Sono Profundo, REM, Leve e Acordado (Últimos 20 Registros)\n\nGráfico\nTabela\n20 registros\n30 dias\n60 dias\nTudo\nMonitoramento\nDuração média\n07:00\nEficiência média\n93%\nSono profundo médio\n01:14 (18%)\nSono REM médio\n01:24 (20%)\n2026-11-28\nTotal: 07:00\nProfundo:\n00:00\nREM:\n00:00\nLeve:\n00:00\nAcordado:\n00:00\nFreq. Resp.:\n14.0 rpm\n10:00\n07:30\n05:00\n02:30\n00:00\n2026-11-15\n2026-11-16\n2026-11-17\n2026-11-18\n2026-11-19\n2026-11-20\n2026-11-21\n2026-11-22\n2026-11-23\n2026-11-24\n2026-11-25\n2026-11-26\n2026-11-27\n2026-11-28\nAcordado\nLeve\nProfundo\nREM\nMédias de Sono de Cada Mês\n\nComparativo consolidado da arquitetura do sono e métricas autonômicas mês a mês.\n\nClique em uma linha para filtrar os dados\n\nDeslize horizontalmente para ver todas as colunas (a primeira coluna permanece fixa).\n\nMédias mensais de sono\nMÊS\tNOITES\tTEMPO TOTAL\tEFICIÊNCIA\tSONO PROFUNDO\tSONO REM\tDORMIR MÉDIO\tACORDAR MÉDIO\tSONO LEVE\tACORDADO\tTAXA RESP.\tVFC MÉDIA\tFC REPOUSO\tAÇÃO\nNovembro de 2026\t14\t7h 00m\t\n93%\n\t1h 14m (18%)\t1h 24m (20%)\t—\t—\t3h 52m (55%)\t0h 33m\t14 rpm\t40 ms\t62.9 bpm\t\nFiltrar Mês\nHistórico de sono (14)\n\nTodos os registros de sono salvos localmente.\n\nMais Recentes\nExportar CSV\n\nDeslize horizontalmente para ver todas as colunas (a primeira coluna permanece fixa).\n\nRegistros noturnos de sono (14)\nDATA\tTEMPO TOTAL\tEFICIÊNCIA\tSONO PROFUNDO\tSONO REM\tDORMIU\tACORDOU\tSONO LEVE\tACORDADO\tTAXA RESP.\tVFC NOTURNA\tFC REPOUSO\tFONTE\n28/11/2026\t7h 00m\t\n100%\n\t0h 00m (0%)\t0h 00m (0%)\t—\t—\t0h 00m (0%)\t0h 00m\t14.0 rpm\t38 ms\t62 bpm\tzepp\n27/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t39 ms\t63 bpm\tzepp\n26/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t40 ms\t64 bpm\tzepp\n25/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t41 ms\t62 bpm\tzepp\n24/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t42 ms\t63 bpm\tzepp\n23/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t—\t64 bpm\tzepp\n22/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t39 ms\t62 bpm\tzepp\n21/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t40 ms\t63 bpm\tzepp\n20/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t41 ms\t64 bpm\tzepp\n19/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t42 ms\t62 bpm\tzepp\n18/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t38 ms\t63 bpm\tzepp\n17/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t39 ms\t64 bpm\tzepp\n16/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t40 ms\t62 bpm\tzepp\n15/11/2026\t7h 00m\t\n92%\n\t1h 20m (19%)\t1h 30m (21%)\t—\t—\t4h 10m (60%)\t0h 35m\t14.0 rpm\t41 ms\t63 bpm\tzepp\nSéries e indicadores do Zepp\nExpandir\n▾\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    "page"
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "rgb(255, 255, 255)",
+    "oklch(0.715 0.143 215.221)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/metrics"
+  ],
+  "errors": []
+ },
+ {
+  "name": "labs-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nBaixar Todos (CSV)\nExportar medições (ZIP)\nExames cadastrados (1)\nDATA DO EXAME\tEXAME / DESCRIÇÃO\tDESTAQUES PRINCIPAIS\tSTATUS DOS BIOMARCADORES\tAÇÕES\n28/11/2026\t\nPainel de exames\n3 exames\n\t\nHemoglobina: 5.2 %\nTriglicérides: 90 mg/dL\nHemoglobina: 14 g/dL\n\t\n3 sem classificação\n\t\nVer exame completo\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "biomarkers-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nRAZÃO APOB / APOA1\nCALCULADO\n(Sem ApoB/A1)\nAlvo Ótimo: < 0.60\n\nÍndice de risco aterogênico celular • ApoB ÷ ApoA1\n\nRAZÃO TRIGLICERÍDEOS / HDL\nCALCULADO\n(Sem TG/HDL)\nAlvo Ótimo: < 1.50\n\nSensibilidade à insulina e densidade de LDL • Triglicérides ÷ HDL\n\nCOLESTEROL REMANESCENTE\nCALCULADO\n(Sem dados)\nAlvo Ótimo: < 15 mg/dL\n\nFração lipoproteica aterogênica residual • Total - HDL - LDL\n\nPainel de Biomarcadores Derivados & Modelos Clínicos\n\nResultados calculados a partir dos seus exames e medidas. As referências e limitações aparecem em cada cartão.\n\nRecalcular\nData do laudo:\n26/11/2026\nCoorte BioAge:\nNHANES (EUA / Padrão)\nUK Biobank (Reino Unido)\nCHARLS (China / Ásia)\nFAIXA ÓTIMA\n1\n\nNa faixa definida para o indicador\n\nFAIXA NORMAL\n1\n\nDentro dos limites basais\n\nATENÇÃO\n1\n\nLimítrofe ou risco moderado\n\nALERTA\n1\n\nMerece avaliação profissional\n\nPENDENTES\n2\n\nDados ou interpretação pendentes\n\nTodos\nCalculados\nAtenção & Alerta\nPendentes\nExpandir\nRecolher\n1. IDADE BIOLÓGICA E ENVELHECIMENTO\nEstimativas de idade biológica e indicadores calculados a partir dos seus dados.\n1 métricas\nPhenoAge\nÓtimo\n41.00 anos\nvsynthetic\nRef: ± 2.0a da cronológica (43 a 47 anos)\nÓtima: < 45 anos (rejuvenescimento)\nGap de -4.0 anos vs. idade cronológica (45a). Rejuvenescimento biológico estimado acentuado (> 2 anos mais jovem que a idade cronológica).\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    "page"
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Todos",
+    "oklch(0.929 0.013 255.508)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/metrics/sync/status",
+   "/api/biomarkers/derived"
+  ],
+  "errors": []
+ },
+ {
+  "name": "overview-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nHoje\nSábado, 28 De Novembro De 2026\nPeríodo:\nÚltimos 7 dias\nÚltimos 30 dias\nÚltimos 90 dias\nVisão Geral\nAlta confiança\n(95.5%)\nModelo\nVisão atual\nDia em foco\nTendências\nPainel modular\nLongevidade Hub 3.0\nCOMO ESTOU HOJE?\nCONFIANÇA BAIXA\nBaixa\n48\nSCORE PRONTIDÃO\nAÇÃO RECOMENDADA HOJE\n\nConsidere uma rotina mais leve se também se sentir menos disposto. Observe se os sinais voltam ao padrão habitual nos próximos dias.\n\nFatores Chave:\nVFC noturna\nIndicadores Principais\nPassos 24h\nVia Zepp\n7.000\npassos\nMeta Pessoal:\n10.000\nFC Repouso\nVia Zepp\n62 bpm\nbpm\nReferência Ótima:\n< 55 bpm\nHRV (RMSSD)\nVia Zepp\n38 ms\nms\nReferência Ótima:\n> 50 ms\nSono Total\nVia Zepp\n7h 00m\nMeta Pessoal:\n8h\nVO₂ Máximo\nEstimado • Zepp\n42.0\nml/kg/min\nReferência Ótima:\n> 45\nIndicadores Complementares\nCalorias Ativas\nNão registrado\n—\nSem leitura nesta data\nTaxa Respiratória\nVia Zepp\n14.0 rpm\nrpm\nReferência Clínica:\n12-20\nSpO₂ Médio\nVia Zepp\n98%\n%\nReferência Clínica:\n≥ 95%\nMedições do dia\nPeso\n72,5 kg\n28/11/2026 · Origem não informada\nRecuperação e contexto\n\nTreino, recuperação, energia e rotina\n\nAdesão à rotina\n\nHábitos e metas (28/11/2026)\n\nSem registro\nADESÃO\nJanela de Sono\nDormir e acordar no horário\nSuplementação\nRotina do dia completa\nTreino / Exercício\nSessão de treino cumprida\nJanela de Jejum\nJejum noturno respeitado\nCarga de treino e recuperação\n\nCarga cardiovascular acumulada Zepp\n\nAinda não temos dados de carga cardiovascular\n\nSincronize seu relógio para acompanhar sua carga de treino dos últimos 7 dias e comparar com a faixa estimada para você.\n\nModelo Banister TRIMP / Firstbeat\nJanela móvel de 7 dias\nEnergia e ritmo circadiano\n\nEstimativas informativas a partir dos dados disponíveis\n\nBateria Corporal\nOcultar índice\n63/100\nRecarga estimada: 78/100\nConsumo estimado: 15/100\n\nEstimativa sintética\n\nEstimativa própria, não validada clinicamente. Combina sono, VFC, frequência cardíaca, passos, carga de treino e estresse informado.\n\nRitmo do dia\n\nDespertar: 07:00 (não informado); horário de dormir: 23:00 (não informado).\n\nLuz Matinal:\n07:00\nReferência para cafeína (10 h antes):\n14:00\nHora de desacelerar:\n22:00\n\nAnálises\n\nIdade biológica, glicose e histórico de treinos\n\nExibir análises detalhadas\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    "page"
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.869 0.022 252.894)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Sem registro",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/cgm/summary",
+   "/api/metrics/sync/status",
+   "/api/quality/daily",
+   "/api/daily-guidance",
+   "/api/compliance/history",
+   "/api/energy-circadian"
+  ],
+  "errors": []
+ },
+ {
+  "name": "error-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAviso de integridade: Falha ao carregar dados de: Exames.\nTentar novamente\nNão foi possível carregar os exames.\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "loading-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nNunca sincronizado\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "physical-assessments-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nAvaliações físicas e fotos corporais\n\nRegistro visual seguro, acompanhamento antropométrico e comparativo lado a lado.\n\nHistórico (1)\nNova Avaliação\nComparar Períodos\nRelatório Científico\nPortal do Personal\n\nFotos armazenadas localmente: não são enviadas automaticamente aos provedores de IA e podem ser compartilhadas no Portal do Personal autenticado.\n\nCopiar Link\nAbrir Portal\nEvolução da Composição Corporal\n\nHistórico integrado de balança, dispositivos conectados (Zepp/Google Health) e avaliações físicas.\n\nPeso:\n72 kg\n-2 kg\nGordura:\n16%\n-2%\nMassa Magra:\n—\nPeso & % Gordura\nMassa Magra vs. Gorda\nMedidas (cm)\n30 dias\n90 dias\n6 meses\n1 ano\nTudo\nGordura (%)Peso (kg)\n16/11\n22/11\n28/11\n72 kg\n72.5kg\n73 kg\n73.5kg\n74 kg\n16%\n16.5%\n17%\n17.5%\n18%\nMarcador com anel = Avaliação Física com fotos (clicável)\nPonto simples = Medição de dispositivo conectado ou balança\nFórmula: Massa Magra = Peso × (1 - (% Gordura / 100))\nSem fotos\n0 fotos\n28/11/2026\n72 kg\nAvaliação de 28/11/2026\nVer Detalhes\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.\n\n16",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    null
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    "page"
+   ]
+  ],
+  "paths": [
+   "M50,43C228.667,82,407.333,121,586,160C764.667,199,943.333,238,1122,277",
+   "M50,43L1122,277"
+  ],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/physical-assessments",
+   "/api/physical-assessments/timeline"
+  ],
+  "errors": []
+ },
+ {
+  "name": "empty-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nExames\nBiomarcadores\nPassos Diários\nSono\nLinha do Tempo\nAvaliações Físicas\nExames laboratoriais e referências\n\nHistórico dos seus exames em ordem cronológica\n\nNovo Painel de Exames\nImportar laudo\nComparar coletas\nExportar medições (ZIP)\nNenhum exame cadastrado\nAdicione seu primeiro exame para acompanhar seus marcadores ao longo do tempo.\nAdicionar primeiro exame\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    "page"
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    null
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Exames",
+    null,
+    "page"
+   ],
+   [
+    "Biomarcadores",
+    null,
+    null
+   ],
+   [
+    "Passos Diários",
+    null,
+    null
+   ],
+   [
+    "Sono",
+    null,
+    null
+   ],
+   [
+    "Linha do Tempo",
+    null,
+    null
+   ],
+   [
+    "Avaliações Físicas",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Novo Painel de Exames",
+    "rgb(255, 255, 255)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/labs",
+   "/api/phenoage/history",
+   "/api/kdm/latest",
+   "/api/metrics/sync/status"
+  ],
+  "errors": []
+ },
+ {
+  "name": "supplements-1280-dark",
+  "t": "LONGEVIDADE\nHUB\n\nGestão e acompanhamento pessoal de saúde e longevidade\n\nRegistrar medição\nResumo para consulta\nSincronizado 28/11/2026, 10:00\nSincronizar\nHoje\nSaúde\nTreinos\nIntervenções\nIA e Copiloto\nPerfil\nSuplementos e Hormônios\nExperimentos pessoais\nROTINA DIÁRIA\nData ativa: 28/11/2026\nSuplementos e rotina\n\nAcompanhe seus suplementos e medicamentos por horário, marque o que já tomou e veja o histórico das suas alterações.\n\nAdicionar item\nAnalisar com IA\nITENS ATIVOS\n2\n(2 sup., 0 horm.)\nADESÃO DO DIA (28/11/2026)\n0%\n(0/2 doses)\nALTERAÇÕES REGISTRADAS\n0\nno histórico\nHoje (Rotina)\nMinha rotina (2)\nHistórico de alterações (0)\nAnálise com IA\nProgresso das doses para 28/11/2026\n\nMarque os itens que você já tomou hoje.\n\n0 de 2 doses registradas\n0%\nOUTROS HORÁRIOS\nHorários flexíveis ou não categorizados\n0 de 2 tomados\nCreatina Monohidratada\nPERFORMANCE\n5g\n•\nPendente\nMagnésio Treonato\nSONO & RELAXAMENTO\n400mg\n•\nPendente\nLongevidade Hub\nv2.5.0\n•\nArmazenamento local e privacidade de dados\n\nAviso Clínico: Este aplicativo organiza e analisa dados de saúde coletados pelo próprio usuário. Não substitui o diagnóstico, acompanhamento ou prescrição médica.",
+  "aria": [
+   [
+    "Hoje",
+    "Hoje",
+    null
+   ],
+   [
+    "Saúde",
+    "Saúde",
+    null
+   ],
+   [
+    "Treinos",
+    "Treinos",
+    null
+   ],
+   [
+    "Intervenções",
+    "Intervenções",
+    "page"
+   ],
+   [
+    "IA e Copiloto",
+    "IA e Copiloto",
+    null
+   ],
+   [
+    "Perfil",
+    "Perfil",
+    null
+   ],
+   [
+    "Suplementos e Hormônios",
+    null,
+    "page"
+   ],
+   [
+    "Experimentos pessoais",
+    null,
+    null
+   ]
+  ],
+  "paths": [],
+  "overflow": 0,
+  "colors": [
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Hoje",
+    "oklch(0.704 0.04 256.788)",
+    "rgba(0, 0, 0, 0)"
+   ],
+   [
+    "Rotina",
+    "oklch(0.129 0.042 264.695)",
+    "rgba(0, 0, 0, 0)"
+   ]
+  ],
+  "req": [
+   "/api/owner/session",
+   "/api/checkins/2026-11-28",
+   "/api/metrics",
+   "/api/profile",
+   "/api/metrics/sync/status",
+   "/api/supplements",
+   "/api/supplements/logs/2026-11-28",
+   "/api/supplements/audit-logs",
+   "/api/supplements/catalog"
+  ],
+  "errors": []
+ }
+]

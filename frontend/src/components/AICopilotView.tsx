@@ -114,7 +114,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
           created_at: resLatest.created_at,
           model: resLatest.model,
           provider: resLatest.provider,
-          time_window: resLatest.time_window || '30d',
+          time_window: resLatest.time_window,
         });
       }
 
@@ -190,7 +190,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
           created_at: rep.created_at,
           model: rep.model,
           provider: rep.provider,
-          time_window: rep.time_window || '30d',
+          time_window: rep.time_window,
         });
         setMode('analyze');
       }

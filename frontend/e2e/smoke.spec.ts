@@ -278,7 +278,7 @@ test.describe('Smoke – Longevidade Dashboard', () => {
     await expect(page.locator('main')).not.toBeEmpty()
 
     // 2. Navegar para Intervenções (ativa Suplementos por padrão)
-    const intervencoesBtn = page.getByRole('button', { name: /^intervenções$/i })
+    const intervencoesBtn = page.getByRole('button', { name: /^rotina$/i })
     await expect(intervencoesBtn).toBeVisible()
     await intervencoesBtn.click()
     await expect(page).toHaveURL(/#supplements$/)

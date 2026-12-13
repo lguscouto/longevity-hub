@@ -12,14 +12,14 @@ export const GLOSSARY_TERMS: Record<string, GlossaryDefinition> = {
   phenoage: {
     title: 'PhenoAge (Idade Fenotípica)',
     shortDescription: 'Estimativa de idade biológica baseada em 9 biomarcadores laboratoriais clínicos e idade cronológica.',
-    whyItMatters: 'Mede o ritmo real de envelhecimento fisiológico. Uma PhenoAge menor que a cronológica indica resiliência e menor mortalidade.',
-    optimalTarget: 'Menor é melhor (abaixo da idade cronológica)',
+    whyItMatters: 'A diferença para a idade cronológica descreve uma estimativa pontual. Não mede a velocidade individual de envelhecimento.',
+    optimalTarget: 'Comparação com a idade cronológica na data de referência',
   },
   kdm: {
     title: 'KDM (Método Klemera-Doubal)',
-    shortDescription: 'Algoritmo biológico que pondera o declínio fisiológico de múltiplos sistemas para estimar a idade biológica.',
-    whyItMatters: 'Permite acompanhar se intervenções de estilo de vida estão desacelerando o relógio celular.',
-    optimalTarget: 'Menor é melhor (inferior à cronológica)',
+    shortDescription: 'Modelo que combina biomarcadores para estimar uma idade de referência.',
+    whyItMatters: 'Compare apenas avaliações KDM compatíveis. Uma diferença isolada não demonstra efeito de intervenção.',
+    optimalTarget: 'Comparação com a idade cronológica na data de referência',
   },
   hrv: {
     title: 'VFC / HRV (Variabilidade da FC)',

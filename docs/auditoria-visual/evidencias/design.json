@@ -1,0 +1,2890 @@
+{
+ "status": "WARN",
+ "regras": [
+  {
+   "rule": "typography.micro-9",
+   "category": "Typography",
+   "why": "Microtexto < 12px (9px)",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "typography.micro-10",
+   "category": "Typography",
+   "why": "Microtexto < 12px (10px)",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "typography.micro-11",
+   "category": "Typography",
+   "why": "Microtexto < 12px (11px)",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "radius.arbitrary",
+   "category": "Radius",
+   "why": "Radius arbitrário fora da escala",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "radius.3xl",
+   "category": "Radius",
+   "why": "rounded-3xl descontinuado",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "radius.non-token",
+   "category": "Radius",
+   "why": "Radius Tailwind padrão em vez de token radius-* (tailwind.config.js)",
+   "total": 314,
+   "justified": 0,
+   "open": 314,
+   "baseline": 319,
+   "delta": -5,
+   "status": "WARN"
+  },
+  {
+   "rule": "gradients.bg",
+   "category": "Gradients",
+   "why": "Gradiente de fundo",
+   "total": 9,
+   "justified": 9,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "EXCEPTION"
+  },
+  {
+   "rule": "effects.glow",
+   "category": "Effects",
+   "why": "Glow decorativo",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "effects.backdrop-blur",
+   "category": "Effects",
+   "why": "Backdrop blur / glassmorphism / backdrop-filter",
+   "total": 3,
+   "justified": 3,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "EXCEPTION"
+  },
+  {
+   "rule": "effects.arbitrary-shadow",
+   "category": "Effects",
+   "why": "Sombra fora dos tokens",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "focus.outline-none",
+   "category": "Focus",
+   "why": "focus:outline-none sem anel focus-visible",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "motion.decorative",
+   "category": "Motion",
+   "why": "Animação decorativa permanente",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "native.button",
+   "category": "Native controls",
+   "why": "<button> nativo fora dos primitives",
+   "total": 119,
+   "justified": 5,
+   "open": 114,
+   "baseline": 117,
+   "delta": -3,
+   "status": "WARN"
+  },
+  {
+   "rule": "native.input",
+   "category": "Native controls",
+   "why": "<input> nativo fora dos primitives",
+   "total": 6,
+   "justified": 0,
+   "open": 6,
+   "baseline": 6,
+   "delta": 0,
+   "status": "WARN"
+  },
+  {
+   "rule": "native.select",
+   "category": "Native controls",
+   "why": "<select> nativo fora dos primitives",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  },
+  {
+   "rule": "native.textarea",
+   "category": "Native controls",
+   "why": "<textarea> nativo fora dos primitives",
+   "total": 0,
+   "justified": 0,
+   "open": 0,
+   "baseline": 0,
+   "delta": 0,
+   "status": "PASS"
+  }
+ ],
+ "excecoes": [],
+ "ocorrencias": [
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1233,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1235,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1237,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1238,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1239,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1247,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1310,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1473,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/App.tsx",
+   "line": 1476,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 284,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 294,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 320,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 321,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 324,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 332,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 335,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 355,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 360,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 369,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 374,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 398,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 407,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 476,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 480,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 506,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 535,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 579,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 591,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 640,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 643,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 665,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 711,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/AISettingsModal.tsx",
+   "line": 743,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/BodyCompositionChart.tsx",
+   "line": 451,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/BodyCompositionChart.tsx",
+   "line": 461,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/BodyCompositionChart.tsx",
+   "line": 471,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/CGMDashboard.tsx",
+   "line": 85,
+   "rule": "native.input",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 126,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 134,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 136,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 160,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 162,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 175,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 184,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 230,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 255,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ConfounderBalanceModal.tsx",
+   "line": 333,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ExplainChangeButton.tsx",
+   "line": 19,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ExplainChangeButton.tsx",
+   "line": 20,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/ExplainChangeButton.tsx",
+   "line": 23,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 152,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 159,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 165,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 197,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 204,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 266,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 278,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 302,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 309,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 344,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 360,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/contextInsights/InsightDrawer.tsx",
+   "line": 366,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DailyCheckinCard.tsx",
+   "line": 310,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DailyCheckinCard.tsx",
+   "line": 332,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DailyCheckinCard.tsx",
+   "line": 361,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DailyComplianceWidget.tsx",
+   "line": 183,
+   "rule": "native.button",
+   "exception": "DSX-017"
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 136,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 166,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 186,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 187,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 188,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 189,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 190,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 191,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/HubFollowup.tsx",
+   "line": 192,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/ReadinessPanel.tsx",
+   "line": 273,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/dashboard/ReadinessPanel.tsx",
+   "line": 420,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DateNavigator.tsx",
+   "line": 46,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DateNavigator.tsx",
+   "line": 57,
+   "rule": "native.input",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DateNavigator.tsx",
+   "line": 67,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DateNavigator.tsx",
+   "line": 78,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DoctorBriefingModal.tsx",
+   "line": 127,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DoctorBriefingModal.tsx",
+   "line": 157,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/DoctorBriefingModal.tsx",
+   "line": 206,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ErrorBoundary.tsx",
+   "line": 31,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ErrorBoundary.tsx",
+   "line": 39,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ErrorBoundary.tsx",
+   "line": 41,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 104,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 108,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 138,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 144,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 161,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 167,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 212,
+   "rule": "native.button",
+   "exception": "DSX-012"
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 216,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 220,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseCatalogView.tsx",
+   "line": 248,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseDetailModal.tsx",
+   "line": 388,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ExerciseDetailModal.tsx",
+   "line": 399,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 222,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 263,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 271,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 298,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 315,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 324,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 333,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 359,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 366,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 375,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/GoogleHealthAuthModal.tsx",
+   "line": 415,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/Header.tsx",
+   "line": 154,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/Header.tsx",
+   "line": 181,
+   "rule": "gradients.bg",
+   "exception": "DSX-003"
+  },
+  {
+   "file": "frontend/src/components/Header.tsx",
+   "line": 186,
+   "rule": "gradients.bg",
+   "exception": "DSX-004"
+  },
+  {
+   "file": "frontend/src/components/Header.tsx",
+   "line": 225,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/Header.tsx",
+   "line": 258,
+   "rule": "gradients.bg",
+   "exception": "DSX-005"
+  },
+  {
+   "file": "frontend/src/components/Header.tsx",
+   "line": 282,
+   "rule": "gradients.bg",
+   "exception": "DSX-006"
+  },
+  {
+   "file": "frontend/src/components/Header.tsx",
+   "line": 297,
+   "rule": "gradients.bg",
+   "exception": "DSX-007"
+  },
+  {
+   "file": "frontend/src/components/HeaderUtilityActions.tsx",
+   "line": 77,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/HeaderUtilityActions.tsx",
+   "line": 89,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/HeaderUtilityActions.tsx",
+   "line": 123,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/HeaderUtilityActions.tsx",
+   "line": 148,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/HeaderUtilityActions.tsx",
+   "line": 158,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ManualEntryModal.tsx",
+   "line": 208,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ManualEntryModal.tsx",
+   "line": 208,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ManualEntryModal.tsx",
+   "line": 211,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ManualEntryModal.tsx",
+   "line": 211,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/MetricCard.tsx",
+   "line": 85,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/MetricCard.tsx",
+   "line": 99,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/onboarding/OnboardingModal.tsx",
+   "line": 369,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/onboarding/OnboardingModal.tsx",
+   "line": 389,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/onboarding/OnboardingModal.tsx",
+   "line": 527,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/onboarding/OnboardingModal.tsx",
+   "line": 747,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/onboarding/OnboardingModal.tsx",
+   "line": 923,
+   "rule": "native.input",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/OverviewSection.tsx",
+   "line": 69,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/OverviewSection.tsx",
+   "line": 91,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/OverviewSection.tsx",
+   "line": 97,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/OwnerAccess.tsx",
+   "line": 129,
+   "rule": "gradients.bg",
+   "exception": "DSX-018"
+  },
+  {
+   "file": "frontend/src/components/OwnerAccess.tsx",
+   "line": 134,
+   "rule": "gradients.bg",
+   "exception": "DSX-019"
+  },
+  {
+   "file": "frontend/src/components/OwnerAccess.tsx",
+   "line": 175,
+   "rule": "gradients.bg",
+   "exception": "DSX-020"
+  },
+  {
+   "file": "frontend/src/components/OwnerAccess.tsx",
+   "line": 182,
+   "rule": "gradients.bg",
+   "exception": "DSX-021"
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 166,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 180,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 183,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 187,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 190,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 194,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 197,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 261,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 272,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 288,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 312,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 337,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 360,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 382,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 404,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 423,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 424,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 427,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 435,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 438,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 470,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 478,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 484,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 497,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 521,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 553,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 596,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 633,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComparison.tsx",
+   "line": 647,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComposition.tsx",
+   "line": 39,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComposition.tsx",
+   "line": 116,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerComposition.tsx",
+   "line": 137,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 89,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 91,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 92,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 95,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 103,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 109,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 167,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 171,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 199,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 216,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 221,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 226,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 234,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 245,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 261,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 296,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 331,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerGallery.tsx",
+   "line": 363,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 118,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 122,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 200,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 218,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 249,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 280,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 311,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerHeader.tsx",
+   "line": 329,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 298,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 302,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 346,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 357,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 368,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 379,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 398,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 405,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 443,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 447,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 471,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLabs.tsx",
+   "line": 475,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLogin.tsx",
+   "line": 161,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLogin.tsx",
+   "line": 255,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerLogin.tsx",
+   "line": 258,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 148,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 170,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 176,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 190,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 217,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 247,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 253,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 345,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 349,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 375,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerNotes.tsx",
+   "line": 392,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerTopBar.tsx",
+   "line": 56,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/personalTrainer/PersonalTrainerTopBar.tsx",
+   "line": 81,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 241,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 253,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 282,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 299,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 316,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 333,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 350,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 371,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PersonalTrainerView.tsx",
+   "line": 377,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 312,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 315,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 327,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 329,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 336,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 368,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 421,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 434,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 437,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 454,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 457,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 461,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhenoAgeWidget.tsx",
+   "line": 463,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AddPhotosModal.tsx",
+   "line": 64,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AddPhotosModal.tsx",
+   "line": 66,
+   "rule": "native.input",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AddPhotosModal.tsx",
+   "line": 83,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 55,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 90,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 105,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 111,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 117,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 123,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 133,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 140,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentDetails.tsx",
+   "line": 187,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 54,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 117,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 119,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 127,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 133,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 135,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 140,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentHistory.tsx",
+   "line": 142,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 88,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 93,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 104,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 113,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 117,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 126,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 151,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 159,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 208,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 263,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 296,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 309,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 311,
+   "rule": "native.input",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 340,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 345,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 410,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 432,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 438,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 445,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 452,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/AssessmentWizard.tsx",
+   "line": 459,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/EditAssessmentModal.tsx",
+   "line": 62,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/PhotoLightbox.tsx",
+   "line": 68,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/PhotoLightbox.tsx",
+   "line": 81,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/physicalAssessments/PhotoLightbox.tsx",
+   "line": 85,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhysicalAssessmentsView.tsx",
+   "line": 314,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/PhysicalAssessmentsView.tsx",
+   "line": 321,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/profile/EditProfileModal.tsx",
+   "line": 181,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/profile/EditProfileModal.tsx",
+   "line": 196,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/profile/EditProfileModal.tsx",
+   "line": 211,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/profile/EditProfileModal.tsx",
+   "line": 226,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/profile/EditProfileModal.tsx",
+   "line": 487,
+   "rule": "native.input",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ProfileView.tsx",
+   "line": 90,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ProfileView.tsx",
+   "line": 107,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ProfileView.tsx",
+   "line": 124,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepFilters.tsx",
+   "line": 24,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepFilters.tsx",
+   "line": 49,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepFilters.tsx",
+   "line": 52,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepFilters.tsx",
+   "line": 63,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepFilters.tsx",
+   "line": 67,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepMonthlyTable.tsx",
+   "line": 413,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepMonthlyTable.tsx",
+   "line": 442,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepStagesChart.tsx",
+   "line": 460,
+   "rule": "native.button",
+   "exception": "DSX-014"
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 94,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 110,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 126,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 142,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 158,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 177,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 193,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 227,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 252,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/sleep/SleepSummaryCards.tsx",
+   "line": 268,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SleepView.tsx",
+   "line": 227,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SleepView.tsx",
+   "line": 230,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SleepView.tsx",
+   "line": 258,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SleepView.tsx",
+   "line": 265,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/AuditHistoryView.tsx",
+   "line": 28,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/AuditHistoryView.tsx",
+   "line": 69,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/AuditHistoryView.tsx",
+   "line": 103,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/RoutineTodayView.tsx",
+   "line": 27,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/RoutineTodayView.tsx",
+   "line": 81,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/RoutineTodayView.tsx",
+   "line": 104,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/RoutineTodayView.tsx",
+   "line": 110,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/SupplementAnalysisView.tsx",
+   "line": 43,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/SupplementAnalysisView.tsx",
+   "line": 167,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/SupplementAnalysisView.tsx",
+   "line": 179,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/SupplementAnalysisView.tsx",
+   "line": 182,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/SupplementAnalysisView.tsx",
+   "line": 199,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/supplements/SupplementAnalysisView.tsx",
+   "line": 204,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 222,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 269,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 281,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 286,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 294,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 299,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 307,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 314,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 320,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 321,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 323,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 333,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 335,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 345,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 347,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 357,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SupplementsView.tsx",
+   "line": 359,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SyncProgressModal.tsx",
+   "line": 403,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SyncProgressModal.tsx",
+   "line": 421,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/SyncProgressModal.tsx",
+   "line": 439,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 189,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 208,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 216,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 233,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 263,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 296,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 327,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 359,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 390,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 420,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/AddHealthEventModal.tsx",
+   "line": 437,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 131,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 140,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 142,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 152,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 162,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 177,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 201,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 205,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 213,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 217,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 221,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 226,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineDayView.tsx",
+   "line": 271,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 28,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 32,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 42,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 53,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 64,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 73,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 82,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineMonthView.tsx",
+   "line": 102,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 147,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 164,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 165,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 167,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 175,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 177,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 185,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 187,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 198,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 202,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 222,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 235,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineView.tsx",
+   "line": 238,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineWeekView.tsx",
+   "line": 28,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineWeekView.tsx",
+   "line": 32,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineWeekView.tsx",
+   "line": 44,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineWeekView.tsx",
+   "line": 55,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineWeekView.tsx",
+   "line": 64,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineWeekView.tsx",
+   "line": 73,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/timeline/TimelineWeekView.tsx",
+   "line": 82,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/ConfirmDialog.tsx",
+   "line": 34,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/ConfirmDialog.tsx",
+   "line": 38,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/Drawer.tsx",
+   "line": 71,
+   "rule": "effects.backdrop-blur",
+   "exception": "DSX-002"
+  },
+  {
+   "file": "frontend/src/components/ui/EmptyState.tsx",
+   "line": 53,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/EmptyState.tsx",
+   "line": 55,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/ErrorState.tsx",
+   "line": 21,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/ErrorState.tsx",
+   "line": 64,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/ErrorState.tsx",
+   "line": 66,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/ErrorState.tsx",
+   "line": 89,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/IconButton.tsx",
+   "line": 27,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/IconButton.tsx",
+   "line": 28,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/IconButton.tsx",
+   "line": 29,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/Input.tsx",
+   "line": 26,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/LoadingIndicator.tsx",
+   "line": 57,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/LoadingIndicator.tsx",
+   "line": 70,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/Modal.tsx",
+   "line": 75,
+   "rule": "effects.backdrop-blur",
+   "exception": "DSX-001"
+  },
+  {
+   "file": "frontend/src/components/ui/Select.tsx",
+   "line": 20,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/TermHelp.tsx",
+   "line": 233,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/TermHelp.tsx",
+   "line": 249,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/TermHelp.tsx",
+   "line": 279,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/Textarea.tsx",
+   "line": 18,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/TimeRangeControl.tsx",
+   "line": 88,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/TimeRangeControl.tsx",
+   "line": 121,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/Toast.tsx",
+   "line": 62,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/ui/Toast.tsx",
+   "line": 89,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/workouts/WorkoutSessionCard.tsx",
+   "line": 428,
+   "rule": "native.button",
+   "exception": "DSX-015"
+  },
+  {
+   "file": "frontend/src/components/workouts/WorkoutSessionCard.tsx",
+   "line": 556,
+   "rule": "native.button",
+   "exception": "DSX-016"
+  },
+  {
+   "file": "frontend/src/components/WorkoutsTable.tsx",
+   "line": 287,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsTable.tsx",
+   "line": 350,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsTable.tsx",
+   "line": 353,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 198,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 201,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 224,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 270,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 282,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 301,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 330,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 335,
+   "rule": "native.button",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 338,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/components/WorkoutsView.tsx",
+   "line": 393,
+   "rule": "radius.non-token",
+   "exception": null
+  },
+  {
+   "file": "frontend/src/index.css",
+   "line": 170,
+   "rule": "effects.backdrop-blur",
+   "exception": "DSX-011"
+  }
+ ]
+}

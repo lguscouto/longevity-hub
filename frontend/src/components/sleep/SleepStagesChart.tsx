@@ -9,6 +9,7 @@ import {
   formatMinutesToHHMM,
   formatDateTimeDetails,
   calculateNightEfficiency,
+  summarizeSleep,
   getEfficiencyBadge,
 } from './types';
 
@@ -41,21 +42,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
 
   // Resumo condensado das métricas de sono do período (U22-P1-64 / U22-P1-65)
   const avgMetrics = useMemo(() => {
-    if (chartData.length === 0) {
-      return { total: 0, efficiency: 0, deep: 0, rem: 0, light: 0, awake: 0, deepPct: 0, remPct: 0 };
-    }
-    const count = chartData.length;
-    const totalMins = chartData.reduce((acc, m) => acc + (m.sleep_minutes || 0), 0);
-    const deepMins = chartData.reduce((acc, m) => acc + (m.sleep_deep_min || 0), 0);
-    const remMins = chartData.reduce((acc, m) => acc + (m.sleep_rem_min || 0), 0);
-    const lightMins = chartData.reduce((acc, m) => acc + (m.sleep_light_min || 0), 0);
-    const awakeMins = chartData.reduce((acc, m) => acc + (m.sleep_awake_min || 0), 0);
-
-    const avgTotal = Math.round(totalMins / count);
-    const avgDeep = Math.round(deepMins / count);
-    const avgRem = Math.round(remMins / count);
-    const avgLight = Math.round(lightMins / count);
-    const avgAwake = Math.round(awakeMins / count);
+    const stats = summarizeSleep(chartData);
 
     const validEfficiencies = chartData
       .map((m) => calculateNightEfficiency(m.sleep_minutes, m.sleep_awake_min))
@@ -64,21 +51,8 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
     const avgEff =
       validEfficiencies.length > 0
         ? Math.round(validEfficiencies.reduce((a, b) => a + b, 0) / validEfficiencies.length)
-        : 0;
-
-    const deepPct = avgTotal > 0 ? Math.round((avgDeep / avgTotal) * 100) : 0;
-    const remPct = avgTotal > 0 ? Math.round((avgRem / avgTotal) * 100) : 0;
-
-    return {
-      total: avgTotal,
-      efficiency: avgEff,
-      deep: avgDeep,
-      rem: avgRem,
-      light: avgLight,
-      awake: avgAwake,
-      deepPct,
-      remPct,
-    };
+        : null;
+    return { ...stats, efficiency: avgEff };
   }, [chartData]);
 
   // Dynamic max value in minutes for Y-axis scaling
@@ -99,10 +73,10 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Moon className="h-5 w-5 text-indigo-500 dark:text-indigo-400" aria-hidden="true" />
+            <Moon className="h-5 w-5 text-indigo-800 dark:text-indigo-300" aria-hidden="true" />
             <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">Fases do sono</h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
             Horas e minutos em Sono Profundo, REM, Leve e Acordado ({
               selectedMonth !== 'all'
                 ? `${monthlySummaries.find((m) => m.monthKey === selectedMonth)?.label || selectedMonth} (${chartData.length} noites)`
@@ -153,14 +127,14 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                 size="sm"
               />
               <div className="ml-2 pl-2 border-l border-slate-200 dark:border-slate-800 hidden lg:block">
-                <span className="px-2.5 py-1 rounded-radius-md bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 dark:border-indigo-500/30 text-xs font-semibold">
+                <span className="px-2.5 py-1 rounded-radius-md bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20 dark:border-indigo-500/30 text-xs font-semibold">
                   Monitoramento
                 </span>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1.5 rounded-radius-lg bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 border border-cyan-500/20 dark:border-cyan-500/30 text-xs font-semibold">
+              <span className="px-3 py-1.5 rounded-radius-lg bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border border-cyan-500/20 dark:border-cyan-500/30 text-xs font-semibold">
                 Mês: {monthlySummaries.find((m) => m.monthKey === selectedMonth)?.shortLabel || selectedMonth}
               </span>
               <Button
@@ -181,29 +155,29 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
       {chartData.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 p-3 rounded-radius-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 text-xs">
           <div>
-            <span className="text-slate-500 dark:text-slate-400 block font-medium">Duração média</span>
+            <span className="text-slate-600 dark:text-slate-300 block font-medium">Duração média</span>
             <span className="text-sm font-bold text-slate-900 dark:text-white">
-              {formatMinutesToHHMM(avgMetrics.total)}
+              {formatMinutesToHHMM(avgMetrics.avgTotal)}
             </span>
           </div>
           <div>
-            <span className="text-slate-500 dark:text-slate-400 block font-medium">Eficiência média</span>
-            <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-              {avgMetrics.efficiency}%
+            <span className="text-slate-600 dark:text-slate-300 block font-medium">Eficiência média</span>
+            <span className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+              {avgMetrics.efficiency == null ? '—' : `${avgMetrics.efficiency}%`}
             </span>
           </div>
           <div>
-            <span className="text-slate-500 dark:text-slate-400 block font-medium">Sono profundo médio</span>
-            <span className="text-sm font-bold text-purple-600 dark:text-purple-400">
-              {formatMinutesToHHMM(avgMetrics.deep)}{' '}
-              <span className="text-xs font-normal opacity-80">({avgMetrics.deepPct}%)</span>
+            <span className="text-slate-600 dark:text-slate-300 block font-medium">Sono profundo médio</span>
+            <span className="text-sm font-bold text-purple-800 dark:text-purple-300">
+              {formatMinutesToHHMM(avgMetrics.avgDeep)}{' '}
+              {avgMetrics.deepPct != null && <span className="text-xs font-normal">({avgMetrics.deepPct}%)</span>}
             </span>
           </div>
           <div>
-            <span className="text-slate-500 dark:text-slate-400 block font-medium">Sono REM médio</span>
-            <span className="text-sm font-bold text-cyan-600 dark:text-cyan-400">
-              {formatMinutesToHHMM(avgMetrics.rem)}{' '}
-              <span className="text-xs font-normal opacity-80">({avgMetrics.remPct}%)</span>
+            <span className="text-slate-600 dark:text-slate-300 block font-medium">Sono REM médio</span>
+            <span className="text-sm font-bold text-cyan-800 dark:text-cyan-300">
+              {formatMinutesToHHMM(avgMetrics.avgRem)}{' '}
+              {avgMetrics.remPct != null && <span className="text-xs font-normal">({avgMetrics.remPct}%)</span>}
             </span>
           </div>
         </div>
@@ -250,19 +224,19 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                         {badge?.pct != null ? `${badge.pct}%` : '—'}
                       </span>
                     </td>
-                    <td className="p-2.5 text-purple-600 dark:text-purple-400 font-semibold">
+                    <td className="p-2.5 text-purple-800 dark:text-purple-300 font-semibold">
                       {formatMinutesToHHMM(m.sleep_deep_min)}
                     </td>
-                    <td className="p-2.5 text-cyan-600 dark:text-cyan-400 font-semibold">
+                    <td className="p-2.5 text-cyan-800 dark:text-cyan-300 font-semibold">
                       {formatMinutesToHHMM(m.sleep_rem_min)}
                     </td>
                     <td className="p-2.5 text-slate-600 dark:text-slate-400">
                       {formatMinutesToHHMM(m.sleep_light_min)}
                     </td>
-                    <td className="p-2.5 text-amber-600 dark:text-amber-400">
+                    <td className="p-2.5 text-amber-800 dark:text-amber-300">
                       {formatMinutesToHHMM(m.sleep_awake_min)}
                     </td>
-                    <td className="p-2.5 font-mono text-slate-500 dark:text-slate-400">
+                    <td className="p-2.5 font-mono text-slate-600 dark:text-slate-300">
                       {m.respiratory_rate_rpm != null ? `${m.respiratory_rate_rpm.toFixed(1)} rpm` : '—'}
                     </td>
                   </tr>
@@ -364,7 +338,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
               const hhmm = formatMinutesToHHMM(totalMins);
               return (
                 <div key={ratio} className="relative w-full border-b border-slate-200/60 dark:border-slate-800/60 flex items-center">
-                  <span className="absolute -left-12 text-xs text-slate-400 dark:text-slate-500 font-mono">
+                  <span className="absolute -left-12 text-xs text-slate-600 dark:text-slate-300 font-mono">
                     {hhmm}
                   </span>
                 </div>
@@ -393,7 +367,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                     key={m.date_ref || idx}
                     tabIndex={0}
                     role="button"
-                    aria-label={`Estágios do sono em ${m.date_ref}: Total ${formatMinutesToHHMM(totalMins)}, Profundo ${formatMinutesToHHMM(deep)}, REM ${formatMinutesToHHMM(rem)}, Leve ${formatMinutesToHHMM(light)}, Acordado ${formatMinutesToHHMM(awake)}`}
+                    aria-label={`Estágios do sono em ${m.date_ref}: Total ${formatMinutesToHHMM(m.sleep_minutes)}, Profundo ${formatMinutesToHHMM(m.sleep_deep_min)}, REM ${formatMinutesToHHMM(m.sleep_rem_min)}, Leve ${formatMinutesToHHMM(m.sleep_light_min)}, Acordado ${formatMinutesToHHMM(m.sleep_awake_min)}`}
                     onMouseEnter={() => setHoveredMetric(m)}
                     onFocus={() => setHoveredMetric(m)}
                     onKeyDown={(e) => {
@@ -411,6 +385,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                       }`}
                       style={{ height: `${(totalMins / maxMinutesInChart) * 100}%` }}
                     >
+                      {sum === 0 && m.sleep_minutes != null && <span className="text-content-secondary text-center" title="Fases indisponíveis">—</span>}
                       {/* Top: Awake (Orange) */}
                       {awakePct > 0 && (
                         <div
@@ -451,7 +426,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
           </div>
 
           {/* X-Axis Date Labels */}
-          <div className="pl-12 pr-4 pt-3 flex justify-between gap-1 text-xs text-slate-500 dark:text-slate-400 overflow-x-auto">
+          <div className="pl-12 pr-4 pt-3 flex justify-between gap-1 text-xs text-slate-600 dark:text-slate-300 overflow-x-auto">
             {chartData.map((m, idx) => {
               const step = chartData.length > 30 ? 5 : chartData.length > 15 ? 3 : 1;
               const showLabel = idx === 0 || idx === chartData.length - 1 || idx % step === 0;
@@ -463,7 +438,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                   aria-label={`Visualizar sono de ${m.date_ref}`}
                   tabIndex={showLabel ? 0 : -1}
                   className={`flex-1 text-center font-mono transition-colors cursor-pointer rounded-radius-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500 ${
-                    activeTooltipData?.date_ref === m.date_ref ? 'text-cyan-600 dark:text-cyan-400 font-bold' : ''
+                    activeTooltipData?.date_ref === m.date_ref ? 'text-cyan-800 dark:text-cyan-300 font-bold' : ''
                   }`}
                   onClick={() => setHoveredMetric(m)}
                 >
@@ -477,7 +452,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
           <div className="flex items-center justify-center gap-6 mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs font-semibold">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-radius-sm bg-amber-500 inline-block" />
-              <span className="text-amber-600 dark:text-amber-400">Acordado</span>
+              <span className="text-amber-800 dark:text-amber-300">Acordado</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-radius-sm bg-slate-500 inline-block" />
@@ -485,11 +460,11 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-radius-sm bg-purple-600 inline-block" />
-              <span className="text-purple-600 dark:text-purple-400">Profundo</span>
+              <span className="text-purple-800 dark:text-purple-300">Profundo</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-radius-sm bg-cyan-500 inline-block" />
-              <span className="text-cyan-600 dark:text-cyan-400">REM</span>
+              <span className="text-cyan-800 dark:text-cyan-300">REM</span>
             </div>
           </div>
         </div>

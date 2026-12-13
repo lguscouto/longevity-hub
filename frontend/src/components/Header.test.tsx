@@ -45,7 +45,7 @@ describe('Header & Navigation Second Pass (UX_UI_55)', () => {
     expect(screen.getByRole('button', { name: /Hoje/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Saúde/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Treinos/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Intervenções/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Rotina$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /IA e Copiloto/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Perfil/i })).toBeInTheDocument();
   });
@@ -58,8 +58,8 @@ describe('Header & Navigation Second Pass (UX_UI_55)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Saúde/i }));
     expect(onSelectTab).toHaveBeenCalledWith('labs');
 
-    // Click 'Intervenções' -> canonical landing is 'supplements'
-    fireEvent.click(screen.getByRole('button', { name: /Intervenções/i }));
+    // Click 'Rotina' -> canonical landing is 'supplements'
+    fireEvent.click(screen.getByRole('button', { name: /^Rotina$/i }));
     expect(onSelectTab).toHaveBeenCalledWith('supplements');
 
     // Click 'Perfil' -> canonical landing is 'profile'

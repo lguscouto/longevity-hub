@@ -150,9 +150,9 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
           {row.highlights.map((item, i) => (
             <span
               key={i}
-              className="text-xs font-semibold px-2 py-0.5 rounded-radius-sm bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
+              className="min-w-0 break-words text-xs font-semibold px-2 py-0.5 rounded-radius-sm bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
             >
-              <strong className="text-cyan-600 dark:text-cyan-400">{getMetricDisplayName(item).split(' ')[0]}:</strong>{' '}
+              <strong className="text-cyan-800 dark:text-cyan-300">{getMetricDisplayName(item)}:</strong>{' '}
               {item.value} {item.unit}
             </span>
           ))}

@@ -195,7 +195,7 @@ export const PhysicalAssessmentsView: React.FC<PhysicalAssessmentsViewProps> = (
               onClick={() => setActiveMode('history')}
               className={
                 activeMode === 'history'
-                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
               }
             >
@@ -209,7 +209,7 @@ export const PhysicalAssessmentsView: React.FC<PhysicalAssessmentsViewProps> = (
               onClick={() => setActiveMode('create')}
               className={
                 activeMode === 'create'
-                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
               }
             >
@@ -229,7 +229,7 @@ export const PhysicalAssessmentsView: React.FC<PhysicalAssessmentsViewProps> = (
               }}
               className={
                 activeMode === 'compare'
-                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
               }
             >
@@ -252,7 +252,7 @@ export const PhysicalAssessmentsView: React.FC<PhysicalAssessmentsViewProps> = (
               }}
               className={
                 activeMode === 'report'
-                  ? '!bg-emerald-600 hover:!bg-emerald-500 !text-white shadow-xs'
+                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
               }
             >

@@ -502,7 +502,7 @@ for (const vp of VIEWPORTS) {
       await page.waitForLoadState('domcontentloaded');
 
       // Navigate to Intervenções tab (opens Suplementos by default)
-      const interventionsTab = page.getByRole('button', { name: 'Intervenções' });
+      const interventionsTab = page.getByRole('button', { name: 'Rotina' });
       await interventionsTab.click();
 
       await expect(page.getByText('Creatina Monohidratada')).toBeVisible();
@@ -603,17 +603,17 @@ for (const vp of VIEWPORTS) {
       const healthTab = page.getByRole('button', { name: 'Saúde' });
       await healthTab.click();
 
-      await expect(page.getByText('Glicose: 89 mg/dL')).toBeVisible();
+      await expect(page.getByText('Glicose de Jejum: 89 mg/dL')).toBeVisible();
 
       // Search filter in lab results
       const searchInput = page.getByPlaceholder(/Buscar laudo/i);
       if (await searchInput.isVisible()) {
         await searchInput.fill('Apolipoproteína');
-        await expect(page.getByText('Apolipoproteína: 72 mg/dL')).toBeVisible();
+        await expect(page.getByText('Apolipoproteína B (ApoB): 72 mg/dL')).toBeVisible();
 
         // Clear filter
         await searchInput.fill('');
-        await expect(page.getByText('Glicose: 89 mg/dL')).toBeVisible();
+        await expect(page.getByText('Glicose de Jejum: 89 mg/dL')).toBeVisible();
       }
     });
 

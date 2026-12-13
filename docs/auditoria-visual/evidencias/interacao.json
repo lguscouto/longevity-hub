@@ -1,0 +1,254 @@
+[
+ {
+  "w": 375,
+  "theme": "light",
+  "initial": 0,
+  "after": 1,
+  "hover": "true",
+  "esc": "false",
+  "clicked": "false",
+  "box": {
+   "x": 287.546875,
+   "y": 324,
+   "width": 18,
+   "height": 18
+  },
+  "size": [
+   "none",
+   "auto"
+  ],
+  "targets": [
+   [
+    "Registrar medição man",
+    36,
+    44,
+    "none"
+   ],
+   [
+    "Resumo para consulta",
+    36,
+    44,
+    "none"
+   ],
+   [
+    "Sincronizado · Última",
+    54,
+    44,
+    "\"\""
+   ],
+   [
+    "Sincronizar",
+    34,
+    44,
+    "none"
+   ],
+   [
+    "Configurações de IA e",
+    32,
+    44,
+    "\"\""
+   ],
+   [
+    "Alternar para tema es",
+    32,
+    44,
+    "\"\""
+   ],
+   [
+    "Sair da conta do prop",
+    32,
+    44,
+    "\"\""
+   ]
+  ]
+ },
+ {
+  "w": 375,
+  "theme": "dark",
+  "initial": 0,
+  "after": 1,
+  "hover": "true",
+  "esc": "false",
+  "clicked": "false",
+  "box": {
+   "x": 287.546875,
+   "y": 324,
+   "width": 18,
+   "height": 18
+  },
+  "size": [
+   "none",
+   "auto"
+  ],
+  "targets": [
+   [
+    "Registrar medição man",
+    36,
+    44,
+    "none"
+   ],
+   [
+    "Resumo para consulta",
+    36,
+    44,
+    "none"
+   ],
+   [
+    "Sincronizado · Última",
+    54,
+    44,
+    "\"\""
+   ],
+   [
+    "Sincronizar",
+    34,
+    44,
+    "none"
+   ],
+   [
+    "Configurações de IA e",
+    32,
+    44,
+    "\"\""
+   ],
+   [
+    "Alternar para tema cl",
+    32,
+    44,
+    "\"\""
+   ],
+   [
+    "Sair da conta do prop",
+    32,
+    44,
+    "\"\""
+   ]
+  ]
+ },
+ {
+  "w": 1280,
+  "theme": "light",
+  "initial": 0,
+  "after": 1,
+  "hover": "true",
+  "esc": "false",
+  "clicked": "false",
+  "box": {
+   "x": 370.640625,
+   "y": 391,
+   "width": 18,
+   "height": 18
+  },
+  "size": [
+   "none",
+   "auto"
+  ],
+  "targets": [
+   [
+    "Registrar medição man",
+    154,
+    40,
+    "none"
+   ],
+   [
+    "Resumo para consulta",
+    175,
+    40,
+    "none"
+   ],
+   [
+    "Sincronizado · Última",
+    246,
+    36,
+    "\"\""
+   ],
+   [
+    "Sincronizar",
+    106,
+    36,
+    "none"
+   ],
+   [
+    "Configurações de IA e",
+    40,
+    44,
+    "\"\""
+   ],
+   [
+    "Alternar para tema es",
+    40,
+    44,
+    "\"\""
+   ],
+   [
+    "Sair da conta do prop",
+    44,
+    44,
+    "\"\""
+   ]
+  ]
+ },
+ {
+  "w": 1280,
+  "theme": "dark",
+  "initial": 0,
+  "after": 1,
+  "hover": "true",
+  "esc": "false",
+  "clicked": "false",
+  "box": {
+   "x": 370.640625,
+   "y": 391,
+   "width": 18,
+   "height": 18
+  },
+  "size": [
+   "none",
+   "auto"
+  ],
+  "targets": [
+   [
+    "Registrar medição man",
+    154,
+    40,
+    "none"
+   ],
+   [
+    "Resumo para consulta",
+    175,
+    40,
+    "none"
+   ],
+   [
+    "Sincronizado · Última",
+    246,
+    36,
+    "\"\""
+   ],
+   [
+    "Sincronizar",
+    106,
+    36,
+    "none"
+   ],
+   [
+    "Configurações de IA e",
+    40,
+    44,
+    "\"\""
+   ],
+   [
+    "Alternar para tema cl",
+    40,
+    44,
+    "\"\""
+   ],
+   [
+    "Sair da conta do prop",
+    44,
+    44,
+    "\"\""
+   ]
+  ]
+ }
+]

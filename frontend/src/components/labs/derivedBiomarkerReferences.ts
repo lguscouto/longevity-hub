@@ -65,7 +65,7 @@ export function evaluateDerivedMetric(
         return {
           status: 'optimal',
           badgeLabel: 'Ótimo',
-          clinicalNote: 'Rejuvenescimento biológico estimado acentuado (> 2 anos mais jovem que a idade cronológica).',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
           referenceText: '-2.0 a +2.0 anos',
           optimalText: '< -2.0 anos',
           gaugePercent: clamp(((value + 6) / 12) * 100, 5, 30),
@@ -77,7 +77,7 @@ export function evaluateDerivedMetric(
         return {
           status: 'optimal',
           badgeLabel: 'Favorável',
-          clinicalNote: 'Idade biológica favorável, inferior à idade cronológica.',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
           referenceText: '-2.0 a +2.0 anos',
           optimalText: '< -2.0 anos',
           gaugePercent: clamp(((value + 6) / 12) * 100, 31, 49),
@@ -89,7 +89,7 @@ export function evaluateDerivedMetric(
         return {
           status: 'normal',
           badgeLabel: 'Normal',
-          clinicalNote: 'Idade biológica alinhada à idade cronológica (dentro da margem esperada).',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
           referenceText: '-2.0 a +2.0 anos',
           optimalText: '< -2.0 anos',
           gaugePercent: clamp(((value + 6) / 12) * 100, 50, 65),
@@ -101,7 +101,7 @@ export function evaluateDerivedMetric(
         return {
           status: 'attention',
           badgeLabel: 'Atenção',
-          clinicalNote: 'Idade biológica moderadamente superior à cronológica (envelhecimento ligeiramente adiantado).',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
           referenceText: '-2.0 a +2.0 anos',
           optimalText: '< -2.0 anos',
           gaugePercent: clamp(((value + 6) / 12) * 100, 66, 85),
@@ -112,7 +112,7 @@ export function evaluateDerivedMetric(
       return {
         status: 'alert',
         badgeLabel: 'Alerta',
-        clinicalNote: 'Envelhecimento biológico acelerado clinicamente relevante (> 5 anos além da idade cronológica).',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
         referenceText: '-2.0 a +2.0 anos',
         optimalText: '< -2.0 anos',
         gaugePercent: 95,
@@ -128,7 +128,7 @@ export function evaluateDerivedMetric(
         return {
           status: 'optimal',
           badgeLabel: 'Favorável',
-          clinicalNote: 'Idade biológica favorável, inferior à idade cronológica.',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
           referenceText: '-2.0 a +2.0 anos',
           optimalText: '< 0.0 anos',
           gaugePercent: clamp(((value + 5) / 10) * 100, 10, 40),
@@ -140,7 +140,7 @@ export function evaluateDerivedMetric(
         return {
           status: 'normal',
           badgeLabel: 'Normal',
-          clinicalNote: 'Diferença biológica dentro do intervalo de tolerância e calibração.',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
           referenceText: '-2.0 a +2.0 anos',
           optimalText: '< 0.0 anos',
           gaugePercent: clamp(((value + 5) / 10) * 100, 41, 65),
@@ -152,7 +152,7 @@ export function evaluateDerivedMetric(
         return {
           status: 'attention',
           badgeLabel: 'Atenção',
-          clinicalNote: 'Ritmo de envelhecimento superior à idade cronológica.',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
           referenceText: '-2.0 a +2.0 anos',
           optimalText: '< 0.0 anos',
           gaugePercent: 78,
@@ -163,7 +163,7 @@ export function evaluateDerivedMetric(
       return {
         status: 'alert',
         badgeLabel: 'Alerta',
-        clinicalNote: 'Envelhecimento acelerado detectado pelo modelo comparativo.',
+          clinicalNote: 'Diferença entre a estimativa e a idade cronológica. Uma medida isolada não indica mudança ao longo do tempo.',
         referenceText: '-2.0 a +2.0 anos',
         optimalText: '< 0.0 anos',
         gaugePercent: 95,
@@ -179,11 +179,14 @@ export function evaluateDerivedMetric(
       if (age !== undefined) {
         const gap = value - age;
         const res = evaluateDerivedMetric('phenoage_gap', gap, context);
+        const model = { phenoage: 'PhenoAge', light_bioage: 'Light', gold_bioage: 'Gold', kdm_bioage_v2: 'KDM' }[metricId];
+        const years = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+        const relation = gap === 0 ? 'igual à' : `${years(Math.abs(gap))} ${Math.abs(gap) === 1 ? 'ano' : 'anos'} ${gap < 0 ? 'abaixo' : 'acima'} da`;
         return {
           ...res,
           referenceText: `± 2.0a da cronológica (${(age - 2).toFixed(0)} a ${(age + 2).toFixed(0)} anos)`,
-          optimalText: `< ${age.toFixed(0)} anos (rejuvenescimento)`,
-          clinicalNote: `Gap de ${gap > 0 ? '+' : ''}${gap.toFixed(1)} anos vs. idade cronológica (${age.toFixed(0)}a). ${res.clinicalNote}`,
+          optimalText: `< ${years(age)} anos (referência do Hub)`,
+          clinicalNote: `${model} estimada em ${years(value)} anos, ${relation} idade cronológica (${years(age)} anos). Uma estimativa isolada não demonstra evolução longitudinal.`,
         };
       }
       return {

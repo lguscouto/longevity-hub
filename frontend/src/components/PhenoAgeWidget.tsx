@@ -228,6 +228,7 @@ interface ModelScoreProps {
   unavailableLabel: string
   emptyDetail: string
   age: number | null
+  chronologicalAge: number | null
   delta: number | null
   complete: boolean
   calculatedAt?: string
@@ -244,6 +245,7 @@ const ModelScore: React.FC<ModelScoreProps> = ({
   emptyDetail,
   age,
   delta,
+  chronologicalAge,
   complete,
   calculatedAt,
   missingMarkers,
@@ -259,12 +261,15 @@ const ModelScore: React.FC<ModelScoreProps> = ({
     {complete && age !== null ? (
       <>
         <span className="text-xl font-extrabold tabular-nums text-slate-900 dark:text-white block">{formatAge(age)}</span>
-        {delta !== null && (
+        <span className="block text-xs text-content-secondary">
+            Idade cronológica de referência · {chronologicalAge == null ? 'não informada' : formatAge(chronologicalAge)}
+          </span>
+          {delta !== null && (
           <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
             {formatDelta(delta)}
           </span>
         )}
-        {calculatedAt && <span className="text-xs text-slate-500 block">Calculado em {calculatedAt}</span>}
+        <span className="text-xs text-content-secondary block">{calculatedAt ? `Calculado em ${calculatedAt}` : 'Data de cálculo não informada'}</span>
         {usedMarkers.length > 0 && (
           <span className="text-xs text-slate-500 block">Insumos: {formatMarkerList(usedMarkers)}</span>
         )}
@@ -289,7 +294,8 @@ export const PhenoAgeWidget: React.FC<PhenoAgeWidgetProps> = ({ latestRecord, la
 
   const phenoRecord = nestedOrSelf(latestRecord, ['phenoage', 'phenoage_result', 'result'])
   const phenoAge = firstNumber(phenoRecord, ['pheno_age', 'biological_age'])
-  const phenoDelta = firstNumber(phenoRecord, ['age_delta', 'pheno_delta'])
+  const phenoChronologicalAge = firstNumber(phenoRecord, ['chronological_age'])
+  const phenoDelta = firstNumber(phenoRecord, ['age_delta', 'pheno_delta']) ?? (phenoAge !== null && phenoChronologicalAge !== null ? phenoAge - phenoChronologicalAge : null)
   const phenoStatus = firstStatus(phenoRecord, ['status', 'phenoage_status', 'calculation_status'])
   const phenoComplete = (phenoStatus === 'complete' || phenoStatus === undefined) && phenoAge !== null
   const phenoMissing = firstMarkerList(phenoRecord, ['missing', 'missing_biomarkers', 'missing_markers'])
@@ -299,7 +305,7 @@ export const PhenoAgeWidget: React.FC<PhenoAgeWidgetProps> = ({ latestRecord, la
 
   const kdmRecord = nestedOrSelf(latestKdmRecord, ['kdm', 'kdm_result', 'result']) ?? nestedOnly(latestRecord, ['kdm', 'kdm_result'])
   const kdmAge = firstNumber(kdmRecord, ['kdm_age', 'biological_age'])
-  const kdmChronologicalAge = firstNumber(kdmRecord, ['chronological_age']) ?? firstNumber(phenoRecord, ['chronological_age'])
+  const kdmChronologicalAge = firstNumber(kdmRecord, ['chronological_age'])
   const kdmDelta = firstNumber(kdmRecord, ['kdm_delta', 'age_delta']) ?? (kdmAge !== null && kdmChronologicalAge !== null ? kdmAge - kdmChronologicalAge : null)
   const kdmStatus = firstStatus(kdmRecord, ['status', 'kdm_status', 'calculation_status'])
   const kdmComplete = (kdmStatus === 'complete' || kdmStatus === undefined) && kdmAge !== null
@@ -341,6 +347,7 @@ export const PhenoAgeWidget: React.FC<PhenoAgeWidgetProps> = ({ latestRecord, la
             unavailableLabel="PhenoAge indisponível"
             emptyDetail="Dados insuficientes para publicar idade biológica."
             age={phenoAge}
+            chronologicalAge={phenoChronologicalAge}
             delta={phenoDelta}
             complete={phenoComplete}
             calculatedAt={phenoCalculatedAt}
@@ -355,6 +362,7 @@ export const PhenoAgeWidget: React.FC<PhenoAgeWidgetProps> = ({ latestRecord, la
             unavailableLabel="KDM indisponível"
             emptyDetail="Sem cálculo KDM completo enviado pelo backend."
             age={kdmAge}
+            chronologicalAge={kdmChronologicalAge}
             delta={kdmDelta}
             complete={kdmComplete}
             calculatedAt={kdmCalculatedAt}
@@ -406,7 +414,7 @@ export const PhenoAgeWidget: React.FC<PhenoAgeWidgetProps> = ({ latestRecord, la
         <div className="text-xs text-slate-600 dark:text-slate-400 flex items-start gap-1">
           <Sparkles className="h-3 w-3 text-cyan-600 dark:text-cyan-400 shrink-0 mt-0.5" />
           <span>
-            Estimativas baseadas em modelos e dados disponíveis. Não medem anos de vida ganhos, envelhecimento celular ou velocidade individual de envelhecimento e não substituem avaliação médica; utilidade clínica individual exige validação.
+            Uma estimativa isolada não mostra evolução no tempo. Compare apenas registros do mesmo modelo com dados compatíveis. Não medem anos de vida ganhos, envelhecimento celular ou velocidade individual de envelhecimento e não substituem avaliação médica; utilidade clínica individual exige validação.
           </span>
         </div>
       </div>

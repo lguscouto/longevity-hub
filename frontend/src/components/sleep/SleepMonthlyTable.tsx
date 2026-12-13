@@ -20,11 +20,11 @@ export interface SleepMonthlyTableProps {
   activeRecords: DailyMetric[];
 }
 
-const NoValue = () => <span className="text-slate-400 font-mono">—</span>;
+const NoValue = () => <span className="text-content-secondary font-mono">—</span>;
 
-const EfficiencyBadge: React.FC<{ pct: number | null | undefined; total: number }> = ({ pct, total }) => {
+const EfficiencyBadge: React.FC<{ pct: number | null | undefined; total: number | null }> = ({ pct, total }) => {
   const badge = getEfficiencyBadge(pct ?? null, total);
-  if (!badge) return <span className="text-slate-400">—</span>;
+  if (!badge) return <span className="text-content-secondary">—</span>;
   return (
     <span
       title={badge.tooltip}
@@ -40,42 +40,43 @@ const EfficiencyBadge: React.FC<{ pct: number | null | undefined; total: number 
 
 const ClockCell: React.FC<{ details: { time: string; date: string }; tone: 'indigo' | 'amber' }> = ({ details, tone }) => {
   if (details.time === '—') return <NoValue />;
-  const toneClass = tone === 'indigo' ? 'text-indigo-600 dark:text-indigo-400' : 'text-amber-600 dark:text-amber-400';
+  const toneClass = tone === 'indigo' ? 'text-indigo-800 dark:text-indigo-300' : 'text-amber-800 dark:text-amber-300';
   return (
     <div className="inline-flex flex-col">
       <span className={`font-bold font-mono text-xs ${toneClass}`}>{details.time}</span>
-      <span className="text-xs font-normal text-slate-500 dark:text-slate-400 font-mono">{details.date}</span>
+      <span className="text-xs font-normal text-slate-600 dark:text-slate-300 font-mono">{details.date}</span>
     </div>
   );
 };
 
-const StageCell: React.FC<{ minutes: number; pct: number; tone: string; pctTone: string }> = ({ minutes, pct, tone, pctTone }) => (
+const StageCell: React.FC<{ minutes: number | null; pct: number | null; tone: string; pctTone: string }> = ({ minutes, pct, tone, pctTone }) => (
   <span className={`font-semibold font-mono ${tone}`}>
-    {formatMinutesToText(minutes)} <span className={`text-xs ${pctTone}`}>({pct}%)</span>
+    {formatMinutesToText(minutes)} {pct != null && <span className={`text-xs ${pctTone}`}>({pct}%)</span>}
   </span>
 );
 
 interface NightRow {
   record: DailyMetric;
-  total: number;
-  deep: number;
-  rem: number;
-  light: number;
-  awake: number;
-  deepPct: number;
-  remPct: number;
-  lightPct: number;
+  total: number | null;
+  deep: number | null;
+  rem: number | null;
+  light: number | null;
+  awake: number | null;
+  deepPct: number | null;
+  remPct: number | null;
+  lightPct: number | null;
   eff: number | null;
   start: { time: string; date: string };
   end: { time: string; date: string };
 }
 
 const toNightRow = (m: DailyMetric): NightRow => {
-  const total = m.sleep_minutes || 0;
-  const deep = m.sleep_deep_min || 0;
-  const rem = m.sleep_rem_min || 0;
-  const light = m.sleep_light_min || 0;
-  const awake = m.sleep_awake_min || 0;
+  const total = m.sleep_minutes ?? null;
+  const deep = m.sleep_deep_min ?? null;
+  const rem = m.sleep_rem_min ?? null;
+  const light = m.sleep_light_min ?? null;
+  const awake = m.sleep_awake_min ?? null;
+  const percent = (value: number | null) => total && total > 0 && value != null ? Math.round(value / total * 100) : null;
   return {
     record: m,
     total,
@@ -83,9 +84,9 @@ const toNightRow = (m: DailyMetric): NightRow => {
     rem,
     light,
     awake,
-    deepPct: total > 0 ? Math.round((deep / total) * 100) : 0,
-    remPct: total > 0 ? Math.round((rem / total) * 100) : 0,
-    lightPct: total > 0 ? Math.round((light / total) * 100) : 0,
+    deepPct: percent(deep),
+    remPct: percent(rem),
+    lightPct: percent(light),
     eff: calculateNightEfficiency(total, awake),
     start: formatDateTimeDetails(m.sleep_start),
     end: formatDateTimeDetails(m.sleep_end),
@@ -110,37 +111,37 @@ const NIGHT_COLUMNS: DataColumn<NightRow>[] = [
   {
     key: 'eff',
     header: 'Eficiência',
-    headerClassName: 'text-emerald-600 dark:text-emerald-400',
+    headerClassName: 'text-emerald-800 dark:text-emerald-300',
     render: (n) => <EfficiencyBadge pct={n.eff} total={n.total} />,
   },
   {
     key: 'deep',
     header: 'Sono Profundo',
-    headerClassName: 'text-purple-600 dark:text-purple-400',
+    headerClassName: 'text-purple-800 dark:text-purple-300',
     render: (n) => (
-      <StageCell minutes={n.deep} pct={n.deepPct} tone="text-purple-600 dark:text-purple-300" pctTone="text-purple-400/80" />
+      <StageCell minutes={n.deep} pct={n.deepPct} tone="text-purple-800 dark:text-purple-300" pctTone="text-purple-800 dark:text-purple-300" />
     ),
   },
   {
     key: 'rem',
     header: 'Sono REM',
-    headerClassName: 'text-cyan-600 dark:text-cyan-400',
+    headerClassName: 'text-cyan-800 dark:text-cyan-300',
     render: (n) => (
-      <StageCell minutes={n.rem} pct={n.remPct} tone="text-cyan-600 dark:text-cyan-300" pctTone="text-cyan-400/80" />
+      <StageCell minutes={n.rem} pct={n.remPct} tone="text-cyan-800 dark:text-cyan-300" pctTone="text-cyan-800 dark:text-cyan-300" />
     ),
   },
   {
     key: 'start',
     header: 'Dormiu',
     priority: 'detail',
-    headerClassName: 'text-indigo-600 dark:text-indigo-400',
+    headerClassName: 'text-indigo-800 dark:text-indigo-300',
     render: (n) => <ClockCell details={n.start} tone="indigo" />,
   },
   {
     key: 'end',
     header: 'Acordou',
     priority: 'detail',
-    headerClassName: 'text-amber-600 dark:text-amber-400',
+    headerClassName: 'text-amber-800 dark:text-amber-300',
     render: (n) => <ClockCell details={n.end} tone="amber" />,
   },
   {
@@ -149,23 +150,23 @@ const NIGHT_COLUMNS: DataColumn<NightRow>[] = [
     priority: 'detail',
     headerClassName: 'text-slate-600 dark:text-slate-400',
     render: (n) => (
-      <StageCell minutes={n.light} pct={n.lightPct} tone="text-slate-600 dark:text-slate-300" pctTone="text-slate-500 dark:text-slate-400" />
+      <StageCell minutes={n.light} pct={n.lightPct} tone="text-slate-600 dark:text-slate-300" pctTone="text-slate-600 dark:text-slate-300" />
     ),
   },
   {
     key: 'awake',
     header: 'Acordado',
     priority: 'detail',
-    headerClassName: 'text-amber-600 dark:text-amber-400',
-    cellClassName: 'text-amber-600 dark:text-amber-400 font-semibold font-mono',
+    headerClassName: 'text-amber-800 dark:text-amber-300',
+    cellClassName: 'text-amber-800 dark:text-amber-300 font-semibold font-mono',
     render: (n) => formatMinutesToText(n.awake),
   },
   {
     key: 'resp',
     header: 'Taxa Resp.',
     priority: 'detail',
-    headerClassName: 'text-cyan-600 dark:text-cyan-400',
-    cellClassName: 'text-cyan-600 dark:text-cyan-300 font-mono',
+    headerClassName: 'text-cyan-800 dark:text-cyan-300',
+    cellClassName: 'text-cyan-800 dark:text-cyan-300 font-mono',
     render: (n) => (n.record.respiratory_rate_rpm != null ? `${n.record.respiratory_rate_rpm.toFixed(1)} rpm` : '—'),
   },
   {
@@ -187,8 +188,8 @@ const NIGHT_COLUMNS: DataColumn<NightRow>[] = [
     header: 'Fonte',
     priority: 'detail',
     align: 'right',
-    cellClassName: 'text-slate-500 dark:text-slate-400 text-xs',
-    render: (n) => n.record.source || 'Zepp',
+    cellClassName: 'text-slate-600 dark:text-slate-300 text-xs',
+    render: (n) => n.record.source || 'Não informada',
   },
 ];
 
@@ -218,39 +219,39 @@ const buildMonthColumns = (
   {
     key: 'eff',
     header: 'Eficiência',
-    headerClassName: 'text-emerald-600 dark:text-emerald-400',
-    render: (m) => <EfficiencyBadge pct={m.efficiencyPct} total={m.avgTotal} />,
+    headerClassName: 'text-emerald-800 dark:text-emerald-300',
+    render: (m) => <EfficiencyBadge pct={m.efficiencyPct} total={m.efficiencyDuration} />,
   },
   {
     key: 'deep',
     header: 'Sono Profundo',
-    headerClassName: 'text-purple-600 dark:text-purple-400',
+    headerClassName: 'text-purple-800 dark:text-purple-300',
     render: (m) => (
-      <StageCell minutes={m.avgDeep} pct={m.deepPct} tone="text-purple-600 dark:text-purple-300" pctTone="text-purple-400/80" />
+      <StageCell minutes={m.avgDeep} pct={m.deepPct} tone="text-purple-800 dark:text-purple-300" pctTone="text-purple-800 dark:text-purple-300" />
     ),
   },
   {
     key: 'rem',
     header: 'Sono REM',
-    headerClassName: 'text-cyan-600 dark:text-cyan-400',
+    headerClassName: 'text-cyan-800 dark:text-cyan-300',
     render: (m) => (
-      <StageCell minutes={m.avgRem} pct={m.remPct} tone="text-cyan-600 dark:text-cyan-300" pctTone="text-cyan-400/80" />
+      <StageCell minutes={m.avgRem} pct={m.remPct} tone="text-cyan-800 dark:text-cyan-300" pctTone="text-cyan-800 dark:text-cyan-300" />
     ),
   },
   {
     key: 'bedtime',
     header: 'Dormir Médio',
     priority: 'detail',
-    headerClassName: 'text-indigo-600 dark:text-indigo-400',
-    cellClassName: 'text-indigo-600 dark:text-indigo-400 font-semibold font-mono',
+    headerClassName: 'text-indigo-800 dark:text-indigo-300',
+    cellClassName: 'text-indigo-800 dark:text-indigo-300 font-semibold font-mono',
     render: (m) => m.avgBedtime || '—',
   },
   {
     key: 'wake',
     header: 'Acordar Médio',
     priority: 'detail',
-    headerClassName: 'text-amber-600 dark:text-amber-400',
-    cellClassName: 'text-amber-600 dark:text-amber-400 font-semibold font-mono',
+    headerClassName: 'text-amber-800 dark:text-amber-300',
+    cellClassName: 'text-amber-800 dark:text-amber-300 font-semibold font-mono',
     render: (m) => m.avgWakeTime || '—',
   },
   {
@@ -259,23 +260,23 @@ const buildMonthColumns = (
     priority: 'detail',
     headerClassName: 'text-slate-600 dark:text-slate-400',
     render: (m) => (
-      <StageCell minutes={m.avgLight} pct={m.lightPct} tone="text-slate-600 dark:text-slate-300" pctTone="text-slate-500 dark:text-slate-400" />
+      <StageCell minutes={m.avgLight} pct={m.lightPct} tone="text-slate-600 dark:text-slate-300" pctTone="text-slate-600 dark:text-slate-300" />
     ),
   },
   {
     key: 'awake',
     header: 'Acordado',
     priority: 'detail',
-    headerClassName: 'text-amber-600 dark:text-amber-400',
-    cellClassName: 'text-amber-600 dark:text-amber-400 font-semibold font-mono',
+    headerClassName: 'text-amber-800 dark:text-amber-300',
+    cellClassName: 'text-amber-800 dark:text-amber-300 font-semibold font-mono',
     render: (m) => formatMinutesToText(m.avgAwake),
   },
   {
     key: 'resp',
     header: 'Taxa Resp.',
     priority: 'detail',
-    headerClassName: 'text-cyan-600 dark:text-cyan-400',
-    cellClassName: 'text-cyan-600 dark:text-cyan-300 font-mono',
+    headerClassName: 'text-cyan-800 dark:text-cyan-300',
+    cellClassName: 'text-cyan-800 dark:text-cyan-300 font-mono',
     render: (m) => (m.avgRespRate != null ? `${m.avgRespRate} rpm` : '—'),
   },
   {
@@ -380,16 +381,16 @@ export const SleepMonthlyTable: React.FC<SleepMonthlyTableProps> = ({
         stDetails.date,
         edDetails.time,
         edDetails.date,
-        m.sleep_minutes || 0,
+        m.sleep_minutes ?? '',
         eff != null ? eff : '',
-        m.sleep_deep_min || 0,
-        m.sleep_rem_min || 0,
-        m.sleep_light_min || 0,
-        m.sleep_awake_min || 0,
+        m.sleep_deep_min ?? '',
+        m.sleep_rem_min ?? '',
+        m.sleep_light_min ?? '',
+        m.sleep_awake_min ?? '',
         m.respiratory_rate_rpm != null ? m.respiratory_rate_rpm.toFixed(1) : '',
         m.hrv_ms || '',
         m.rhr_bpm || '',
-        m.source || 'Zepp',
+        m.source || '',
       ];
     });
     const csvContent =
@@ -417,11 +418,11 @@ export const SleepMonthlyTable: React.FC<SleepMonthlyTableProps> = ({
                 <Calendar className="h-4 w-4 text-cyan-500" />
                 Médias de Sono de Cada Mês
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 Comparativo consolidado da arquitetura do sono e métricas autonômicas mês a mês.
               </p>
             </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Clique em uma linha para filtrar os dados</span>
+            <span className="text-xs text-slate-600 dark:text-slate-300">Clique em uma linha para filtrar os dados</span>
           </div>
 
           <ResponsiveDataTable
@@ -448,7 +449,7 @@ export const SleepMonthlyTable: React.FC<SleepMonthlyTableProps> = ({
                 ? `Histórico de sono — ${selectedLabel} (${tableData.length})`
                 : `Histórico de sono (${tableData.length})`}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               {selectedMonth !== 'all'
                 ? `Exibindo apenas os registros de sono de ${selectedLabel}.`
                 : 'Todos os registros de sono salvos localmente.'}

@@ -156,7 +156,7 @@ export const DailyComplianceWidget: React.FC<DailyComplianceWidgetProps> = ({ se
               Carregando...
             </span>
           ) : status === 'no_record' ? (
-            <span className="text-sm font-semibold text-slate-500 dark:text-slate-400 block py-1" data-testid="compliance-no-record">
+            <span className="text-sm font-semibold text-content-secondary block py-1" data-testid="compliance-no-record">
               Sem registro
             </span>
           ) : (

@@ -1,13 +1,14 @@
 import { Activity, HeartPulse, Scale, Wind } from 'lucide-react'
-import type { LabResult } from '../labs/labMarkers'
+import type { RecordsState } from '../../lib/useDashboardRecords'
+import { normalizeLabMetricKey, type LabResult } from '../labs/labMarkers'
 import { displayMeasurement as display, metricSource, pressureRows } from './dailyMeasurements'
 
-type Row = { label: string; value: string | null; date?: string | null; source?: string | null }
+type Row = { label: string; value: string | null; date?: string | null; source?: string | null; state?: RecordsState }
 type Pillar = { id: string; title: string; icon: typeof Activity; rows: Row[] }
 
-function latestLab(labs: LabResult[], keys: string[]): LabResult | undefined {
+function latestLab(labs: LabResult[], key: string, cutoff: string): LabResult | undefined {
   return labs
-    .filter(item => keys.includes(item.metric_key) && Number.isFinite(item.value))
+    .filter(item => normalizeLabMetricKey(item.metric_key) === key && /^\d{4}-\d{2}-\d{2}/.test(item.collected_at) && item.collected_at.slice(0, 10) <= cutoff && Number.isFinite(item.value))
     .sort((a, b) => String(b.collected_at).localeCompare(String(a.collected_at)))[0]
 }
 
@@ -20,18 +21,22 @@ export function HealthPillars({
   selectedDate,
   labs,
   cgmSummary,
+  labState = 'ready',
+  cgmState = 'ready',
 }: {
   metric: Record<string, unknown> | null
   selectedDate: string
   labs: LabResult[]
-  cgmSummary: Record<string, unknown> | null
+  labState?: RecordsState
+  cgmState?: RecordsState
+  cgmSummary: { date_ref: string; mean_glucose: number } | null
 }) {
-  const hba1c = latestLab(labs, ['hba1c'])
-  const triglycerides = latestLab(labs, ['triglycerides'])
+  const hba1c = latestLab(labs, 'hba1c', selectedDate)
+  const triglycerides = latestLab(labs, 'triglycerides', selectedDate)
   const waist = display(metric?.waist_cm, 'cm')
   const bodyFat = display(metric?.body_fat_pct, '%')
   const weight = display(metric?.weight_kg, 'kg')
-  const glucose = display(cgmSummary?.mean_glucose, 'mg/dL')
+  const glucose = cgmSummary?.date_ref === selectedDate ? display(cgmSummary.mean_glucose, 'mg/dL') : null
   const pillars: Pillar[] = [
     {
       id: 'recovery', title: 'Recuperação', icon: HeartPulse,
@@ -54,9 +59,9 @@ export function HealthPillars({
     {
       id: 'metabolic', title: 'Saúde metabólica', icon: Wind,
       rows: [
-        makeRow('Glicose média · CGM', glucose, String(cgmSummary?.date_ref ?? ''), 'CGM'),
-        makeRow('Hemoglobina glicada', hba1c ? display(hba1c.value, hba1c.unit) : null, hba1c?.collected_at, hba1c?.record_origin),
-        makeRow('Triglicerídeos', triglycerides ? display(triglycerides.value, triglycerides.unit) : null, triglycerides?.collected_at, triglycerides?.record_origin),
+        { ...makeRow('Glicose média · CGM', glucose, String(cgmSummary?.date_ref ?? ''), 'CGM'), state: cgmState },
+        { ...makeRow('Hemoglobina glicada (HbA1c)', hba1c ? display(hba1c.value, hba1c.unit) : null, hba1c?.collected_at, hba1c?.record_origin), state: labState },
+        { ...makeRow('Triglicerídeos', triglycerides ? display(triglycerides.value, triglycerides.unit) : null, triglycerides?.collected_at, triglycerides?.record_origin), state: labState },
       ],
     },
     {
@@ -91,10 +96,10 @@ export function HealthPillars({
               </div>
               <dl className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
                 {pillar.rows.map(row => (
-                  <div key={row.label} className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2">
+                  <div key={row.label} className="grid min-h-12 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 py-2">
                     <dt className="text-sm text-slate-600 dark:text-slate-400">{row.label}</dt>
-                    <dd className="text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">{row.value ?? 'Sem registro'}</dd>
-                    <span className="col-span-2 text-xs text-slate-500 dark:text-slate-500">{row.date || 'Data não informada'}{row.source ? ` · ${row.source}` : ''}</span>
+                    <dd className="break-words text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">{row.state === 'error' ? 'Consulta indisponível' : row.state === 'loading' || row.state === 'idle' ? 'Consultando…' : row.value ?? 'Sem registro'}</dd>
+                    {row.value != null && <span className="col-span-2 text-xs text-slate-600 dark:text-slate-300">{row.date || 'Data não informada'}{row.source ? ` · ${row.source}` : ''}{row.state === 'refreshing' && ' · Atualizando…'}</span>}
                   </div>
                 ))}
               </dl>

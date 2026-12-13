@@ -62,7 +62,7 @@ export const AssessmentHistory: React.FC<AssessmentHistoryProps> = ({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   ) : (
-                    <div className="flex flex-col items-center text-slate-400 dark:text-slate-600 gap-2">
+                    <div className="flex flex-col items-center text-content-secondary gap-2">
                       <Camera className="h-10 w-10" />
                       <span className="text-xs">Sem fotos</span>
                     </div>
@@ -77,7 +77,7 @@ export const AssessmentHistory: React.FC<AssessmentHistoryProps> = ({
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2 text-cyan-600 dark:text-cyan-400 text-xs font-semibold uppercase tracking-wider">
+                      <div className="flex items-center gap-2 text-cyan-800 dark:text-cyan-300 text-xs font-semibold uppercase tracking-wider">
                         <Calendar className="h-3.5 w-3.5" />
                         {new Date(ass.assessment_date + 'T00:00:00').toLocaleDateString('pt-BR')}
                       </div>

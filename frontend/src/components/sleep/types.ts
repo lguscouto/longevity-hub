@@ -20,26 +20,18 @@ export interface DailyMetric {
   [key: string]: any;
 }
 
-export interface MonthlySleepSummary {
+export interface MonthlySleepSummary extends ReturnType<typeof summarizeSleep> {
   monthKey: string;           // 'YYYY-MM'
   label: string;              // 'Setembro de 2026'
   shortLabel: string;         // 'Set/26'
   count: number;              // Quantidade de noites no mês
-  avgTotal: number;           // Média em minutos
-  avgDeep: number;
-  avgRem: number;
-  avgLight: number;
-  avgAwake: number;
+
   avgHrv: number | null;
   avgRhr: number | null;
   avgRespRate: number | null;
   avgBedtime: string | null;  // '22:48'
   avgWakeTime: string | null; // '06:15'
-  deepPct: number;
-  remPct: number;
-  lightPct: number;
-  awakePct: number;
-  efficiencyPct: number;
+
 }
 
 export const MONTH_NAMES_PT: Record<string, string> = {
@@ -91,7 +83,7 @@ export function formatShortMonthLabel(yearMonth: string): string {
 }
 
 export function formatMinutesToHHMM(mins: number | null | undefined): string {
-  if (mins == null || isNaN(mins)) return '00:00';
+  if (mins == null || isNaN(mins)) return '—';
   const total = Math.max(0, Math.round(mins));
   const h = Math.floor(total / 60);
   const m = total % 60;
@@ -139,9 +131,13 @@ export function formatDateTimeDetails(isoStr: string | null | undefined): { time
   }
 }
 
+function hasClockTime(value: string | null | undefined): value is string {
+  return !!value && /[T ]\d{2}:\d{2}/.test(value);
+}
+
 // Média circular de horários (suporta transição de meia-noite, ex: 23:30 e 00:30 -> média 00:00)
 export function calculateCircularAverageTime(isoList: (string | null | undefined)[]): string | null {
-  const valid = isoList.filter((s): s is string => !!s);
+  const valid = isoList.filter(hasClockTime);
   if (valid.length === 0) return null;
   let sumSin = 0;
   let sumCos = 0;
@@ -172,14 +168,15 @@ export function calculateCircularAverageTime(isoList: (string | null | undefined
 
 // Cálculo do Índice de Regularidade Circadiana do Sono (0-100%)
 export function calculateSleepRegularity(records: DailyMetric[]): {
-  score: number;
+  score: number | null;
+  count: number;
   label: string;
   badgeClass: string;
-  stdBedtimeMin: number;
+  stdBedtimeMin: number | null;
 } {
   const validBedtimes = records
     .map(r => r.sleep_start)
-    .filter((s): s is string => !!s)
+    .filter(hasClockTime)
     .map(iso => {
       try {
         const d = new Date(iso);
@@ -195,10 +192,11 @@ export function calculateSleepRegularity(records: DailyMetric[]): {
 
   if (validBedtimes.length < 2) {
     return {
-      score: 100,
-      label: 'Consistente',
-      badgeClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-      stdBedtimeMin: 0,
+      score: null,
+      count: validBedtimes.length,
+      label: 'Horários insuficientes',
+      badgeClass: 'text-content-secondary border-border-default',
+      stdBedtimeMin: null,
     };
   }
 
@@ -208,24 +206,23 @@ export function calculateSleepRegularity(records: DailyMetric[]): {
 
   const score = Math.max(30, Math.min(100, Math.round(100 - (stdBedtimeMin / 120) * 50)));
   let label = 'Excelente';
-  let badgeClass = 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+  let badgeClass = 'text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/20';
 
   if (score < 70) {
     label = 'Irregular';
-    badgeClass = 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
+    badgeClass = 'text-rose-800 dark:text-rose-300 bg-rose-500/10 border-rose-500/20';
   } else if (score < 85) {
     label = 'Moderada';
-    badgeClass = 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20';
+    badgeClass = 'text-amber-800 dark:text-amber-300 bg-amber-500/10 border-amber-500/20';
   }
 
-  return { score, label, badgeClass, stdBedtimeMin };
+  return { score, label, badgeClass, stdBedtimeMin, count: validBedtimes.length };
 }
 
 // Eficiência do sono por noite (Tempo dormindo / Tempo total na cama)
 export function calculateNightEfficiency(sleepMinutes?: number | null, awakeMinutes?: number | null): number | null {
-  if (sleepMinutes == null || sleepMinutes <= 0) return null;
-  const awake = awakeMinutes || 0;
-  const timeInBed = sleepMinutes + awake;
+  if (!validDuration(sleepMinutes) || !observed(awakeMinutes)) return null;
+  const timeInBed = sleepMinutes + awakeMinutes;
   return timeInBed > 0 ? Math.round((sleepMinutes / timeInBed) * 100) : null;
 }
 
@@ -251,7 +248,7 @@ export function getEfficiencyBadge(
       return {
         pct: eff,
         badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30',
-        textClass: 'text-amber-500 dark:text-amber-400',
+        textClass: 'text-amber-800 dark:text-amber-300',
         tag: 'Sono Curto',
         tagClass: 'bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30',
         tooltip: `Eficiência mecânica de ${eff}%, porém com sono curto (< 6h: ${formatMinutesToText(duration)}). Alerta de privação de sono.`,
@@ -260,7 +257,7 @@ export function getEfficiencyBadge(
       return {
         pct: eff,
         badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30',
-        textClass: 'text-amber-500 dark:text-amber-400',
+        textClass: 'text-amber-800 dark:text-amber-300',
         tag: 'Sono Curto',
         tagClass: 'bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30',
         tooltip: `Eficiência moderada (${eff}%) e duração insuficiente (< 6h: ${formatMinutesToText(duration)}).`,
@@ -268,8 +265,8 @@ export function getEfficiencyBadge(
     } else {
       return {
         pct: eff,
-        badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30',
-        textClass: 'text-rose-500 dark:text-rose-400',
+        badgeClass: 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/30',
+        textClass: 'text-rose-800 dark:text-rose-300',
         tag: 'Crítico',
         tagClass: 'bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/30',
         tooltip: `Baixa eficiência (${eff}%) combinada com sono curto (< 6h: ${formatMinutesToText(duration)}). Fragmentação e privação de sono.`,
@@ -283,7 +280,7 @@ export function getEfficiencyBadge(
       return {
         pct: eff,
         badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30',
-        textClass: 'text-amber-500 dark:text-amber-400',
+        textClass: 'text-amber-800 dark:text-amber-300',
         tag: 'Parcial',
         tagClass: 'bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30',
         tooltip: `Eficiência alta (${eff}%), porém duração abaixo da meta de 6h30 (${formatMinutesToText(duration)}).`,
@@ -291,15 +288,15 @@ export function getEfficiencyBadge(
     } else if (eff >= 75) {
       return {
         pct: eff,
-        badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-        textClass: 'text-amber-500 dark:text-amber-400',
+        badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+        textClass: 'text-amber-800 dark:text-amber-300',
         tooltip: `Eficiência moderada (${eff}%) e duração parcial (${formatMinutesToText(duration)}).`,
       };
     } else {
       return {
         pct: eff,
-        badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-        textClass: 'text-rose-500 dark:text-rose-400',
+        badgeClass: 'bg-rose-500/15 text-rose-800 dark:text-rose-300',
+        textClass: 'text-rose-800 dark:text-rose-300',
         tooltip: `Baixa eficiência (${eff}%). Tempo excessivo acordado na cama.`,
       };
     }
@@ -309,22 +306,22 @@ export function getEfficiencyBadge(
   if (eff >= 85) {
     return {
       pct: eff,
-      badgeClass: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
-      textClass: 'text-emerald-500 dark:text-emerald-400',
+      badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20',
+      textClass: 'text-emerald-800 dark:text-emerald-300',
       tooltip: `Excelente: Eficiência alta (${eff}%) e duração restauradora (>= 6h30: ${formatMinutesToText(duration)}).`,
     };
   } else if (eff >= 75) {
     return {
       pct: eff,
-      badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-      textClass: 'text-amber-500 dark:text-amber-400',
+      badgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+      textClass: 'text-amber-800 dark:text-amber-300',
       tooltip: `Eficiência moderada (${eff}%) com duração adequada (${formatMinutesToText(duration)}).`,
     };
   } else {
     return {
       pct: eff,
-      badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30',
-      textClass: 'text-rose-500 dark:text-rose-400',
+      badgeClass: 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/30',
+      textClass: 'text-rose-800 dark:text-rose-300',
       tag: 'Fragmentado',
       tagClass: 'bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/30',
       tooltip: `Baixa eficiência (${eff}%): sono fragmentado com frequentes interrupções na cama.`,
@@ -340,3 +337,42 @@ export const SLEEP_CHART_RANGE_OPTIONS: TimeRangeOption<SleepChartRange>[] = [
   { value: '60d', label: '60 dias', shortLabel: '60d', ariaLabel: 'Últimos 60 dias (60d)' },
   { value: 'all', label: 'Tudo', shortLabel: 'Tudo', ariaLabel: 'Todo o histórico' },
 ];
+
+function observed(value?: number | null): value is number {
+  return value != null && Number.isFinite(value) && value >= 0;
+}
+
+function validDuration(value?: number | null): value is number {
+  return observed(value) && value > 0;
+}
+
+function average(values: number[]) {
+  return values.length ? Math.round(values.reduce((sum, v) => sum + v, 0) / values.length) : null;
+}
+
+// Cada proporção usa as mesmas noites no numerador e denominador, preservando o arredondamento anterior.
+export function summarizeSleep(records: DailyMetric[]) {
+  const nights = records.filter(m => validDuration(m.sleep_minutes));
+  const avgTotal = average(records.map(m => m.sleep_minutes).filter(validDuration));
+  function stage(key: 'sleep_deep_min' | 'sleep_rem_min' | 'sleep_light_min' | 'sleep_awake_min') {
+    const values = records.map(m => m[key]).filter(observed);
+    const paired = nights.filter(m => observed(m[key]));
+    const minutes = average(paired.map(m => m[key]).filter(observed));
+    const total = average(paired.map(m => m.sleep_minutes).filter(validDuration));
+    return {
+      avg: average(values), count: values.length, total, minutes, paired: paired.length,
+      pct: total && minutes != null ? Math.round((minutes / total) * 100) : null,
+    };
+  }
+  const deep = stage('sleep_deep_min');
+  const light = stage('sleep_light_min');
+  const rem = stage('sleep_rem_min');
+  const awake = stage('sleep_awake_min');
+  return {
+    avgTotal, avgDeep: deep.avg, avgLight: light.avg, avgRem: rem.avg, avgAwake: awake.avg,
+    deepPct: deep.pct, lightPct: light.pct, remPct: rem.pct, awakePct: awake.pct,
+    efficiencyPct: calculateNightEfficiency(awake.total, awake.minutes),
+    efficiencyCount: awake.paired, efficiencyDuration: awake.total,
+    coverage: { duration: nights.length, deep: deep.count, light: light.count, rem: rem.count, awake: awake.count },
+  };
+}

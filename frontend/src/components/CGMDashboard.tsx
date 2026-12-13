@@ -5,7 +5,7 @@ import { ApiError, requestJson } from '../lib/api'
 import { TermHelp } from './ui/TermHelp'
 import { Button } from './ui'
 
-interface CGMSummary {
+export interface CGMSummary {
   date_ref: string
   mean_glucose: number
   glucose_sd?: number
@@ -17,12 +17,16 @@ interface CGMSummary {
 }
 
 interface CGMDashboardProps {
+  selectedDate: string
   summaries: CGMSummary[]
   onRefreshData?: () => void
 }
 
-export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefreshData }) => {
-  const latest = summaries[0]
+export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, selectedDate, onRefreshData }) => {
+  const latest = summaries.filter(s => s.date_ref && s.date_ref <= selectedDate)
+    .sort((a, b) => b.date_ref.localeCompare(a.date_ref))[0]
+  const formatDate = (date: string) => date.split('-').reverse().join('/')
+  const metric = (value: number | undefined, unit: string) => Number.isFinite(value) ? `${value}${unit}` : '—'
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -67,7 +71,7 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
     window.open('/api/cgm/export-csv', '_blank')
   }
 
-  const metricTone = latest ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-300'
+  const metricTone = 'text-slate-900 dark:text-slate-100'
 
   return (
     <div className="surface-panel rounded-radius-xl p-6 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
@@ -78,7 +82,11 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
             <span>Glicemia contínua (CGM)</span>
             <TermHelp termKey="cgm" />
           </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400">Variabilidade glicêmica, média de 24h e tempo dentro da faixa configurada (70–140 mg/dL).</p>
+          <p className="text-sm text-content-secondary">
+            {latest?.date_ref === selectedDate ? 'Resumo do dia' : 'Sem leituras para o dia selecionado'} · {formatDate(selectedDate)}
+            {latest && latest.date_ref !== selectedDate && <> · Último resumo disponível em {formatDate(latest.date_ref)}</>}
+          </p>
+          <p className="text-xs text-content-secondary">Origem CGM · Faixa de 70–140 mg/dL e metas sugeridas pelo Hub. Não são metas clínicas individuais.</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -131,13 +139,13 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="surface-card p-4 rounded-radius-lg border border-amber-500/20 bg-slate-50 dark:bg-slate-900/60 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Glicemia média 24h</span>
+            <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Glicemia média</span>
             <TermHelp termKey="mean_glucose" />
           </div>
           <div className={`text-2xl font-extrabold tabular-nums mt-1 ${metricTone}`}>
-            {latest ? `${latest.mean_glucose} mg/dL` : '—'}
+            {metric(latest?.mean_glucose, ' mg/dL')}
           </div>
-          <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Faixa sugerida: < 90 mg/dL' : 'Sem dados para a data'}</span>
+          <span className="text-xs text-content-secondary mt-1 block">{latest ? 'Faixa sugerida: < 90 mg/dL' : 'Sem dados para a data'}</span>
         </div>
 
         <div className="surface-card p-4 rounded-radius-lg border border-amber-500/20 bg-slate-50 dark:bg-slate-900/60 shadow-sm">
@@ -145,26 +153,26 @@ export const CGMDashboard: React.FC<CGMDashboardProps> = ({ summaries, onRefresh
             <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Tempo na faixa (70–140)</span>
             <TermHelp termKey="tir" />
           </div>
-          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${latest ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-300'}`}>
-            {latest ? `${latest.time_in_range_pct}%` : '—'}
+          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${metricTone}`}>
+            {metric(latest?.time_in_range_pct, '%')}
           </div>
-          <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Meta sugerida: > 95%' : 'Sem dados para a data'}</span>
+          <span className="text-xs text-content-secondary mt-1 block">{latest ? 'Meta sugerida: > 95%' : 'Sem dados para a data'}</span>
         </div>
 
         <div className="surface-card p-4 rounded-radius-lg border border-amber-500/20 bg-slate-50 dark:bg-slate-900/60 shadow-sm">
           <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Variabilidade (CV %)</span>
-          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${latest ? 'text-cyan-600 dark:text-cyan-400' : 'text-slate-500 dark:text-slate-300'}`}>
-            {latest ? `${latest.cv_pct}%` : '—'}
+          <div className={`text-2xl font-extrabold tabular-nums mt-1 ${metricTone}`}>
+            {metric(latest?.cv_pct, '%')}
           </div>
-          <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Faixa sugerida: < 15%' : 'Sem dados para a data'}</span>
+          <span className="text-xs text-content-secondary mt-1 block">{latest ? 'Faixa sugerida: < 15%' : 'Sem dados para a data'}</span>
         </div>
 
         <div className="surface-card p-4 rounded-radius-lg border border-amber-500/20 bg-slate-50 dark:bg-slate-900/60 shadow-sm">
           <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">Total de leituras</span>
           <div className={`text-2xl font-extrabold tabular-nums mt-1 ${latest ? 'text-slate-900 dark:text-slate-200' : 'text-slate-500 dark:text-slate-300'}`}>
-            {latest ? `${latest.total_readings}` : '—'}
+            {metric(latest?.total_readings, '')}
           </div>
-          <span className="text-xs text-slate-500 mt-1 block">{latest ? 'Sensor ativo no período' : 'Sem dados para a data'}</span>
+          <span className="text-xs text-content-secondary mt-1 block">{latest ? 'Cobertura horária não informada' : 'Sem dados para a data'}</span>
         </div>
       </div>
     </div>

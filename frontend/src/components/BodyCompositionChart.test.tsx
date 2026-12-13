@@ -3,6 +3,9 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { BodyCompositionChart, TimelineData } from './BodyCompositionChart';
 
+import { PersonalTrainerComposition } from './personalTrainer/PersonalTrainerComposition';
+import { AssessmentHistory } from './physicalAssessments/AssessmentHistory';
+
 // Global fetch mock
 const mockFetch = vi.fn();
 (globalThis as any).fetch = mockFetch;
@@ -79,6 +82,20 @@ describe('BodyCompositionChart', () => {
     vi.useRealTimers();
   });
 
+  it.each(['Personal', 'Avaliações'])('C08 mantém a lacuna e as duas escalas em %s', async view => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({
+      ...mockTimelineData,
+      points: mockTimelineData.points.map((point, i) => i === 1 ? { ...point, body_fat_pct: null } : point),
+    }) });
+    render(view === 'Personal'
+      ? <PersonalTrainerComposition assessments={[]} />
+      : <AssessmentHistory assessments={[]} chartRefreshKey={0} onSelectAssessment={vi.fn()} onOpenCreate={vi.fn()}
+          onOpenEdit={vi.fn()} onDeleteAssessment={vi.fn()} />);
+    expect(await screen.findByRole('group', { name: 'Peso (kg) · 3 de 3 registros' })).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Gordura (%) · 2 de 3 registros' })).toBeVisible();
+    expect(screen.getByText(/lacunas indicam/)).toBeVisible();
+  });
+
   it('renders loading state and then chart with KPIs', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -118,7 +135,7 @@ describe('BodyCompositionChart', () => {
     // Switch to Massa Magra vs Gorda
     const compTab = screen.getByRole('button', { name: /Massa Magra vs. Gorda/i });
     fireEvent.click(compTab);
-    expect(compTab.className).toContain('bg-cyan-600');
+    expect(compTab.className).toContain('bg-cyan-800');
 
     // Switch to Medidas (cm)
     const measurementsTab = screen.getByRole('button', { name: /Medidas \(cm\)/i });
@@ -128,7 +145,7 @@ describe('BodyCompositionChart', () => {
     // Switch back to Peso & % Gordura
     const weightTab = screen.getByRole('button', { name: /Peso & % Gordura/i });
     fireEvent.click(weightTab);
-    expect(weightTab.className).toContain('bg-emerald-600');
+    expect(weightTab.className).toContain('bg-emerald-700');
   });
 
   it('switches time range filters', async () => {

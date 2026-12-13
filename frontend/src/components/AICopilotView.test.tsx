@@ -201,7 +201,8 @@ describe('AICopilotView external AI privacy consent', () => {
 
     // Progress feedback and timer should be visible
     expect(await screen.findByText(/tempo decorrido:/i)).toBeInTheDocument()
-    expect(screen.getByText(/etapa 1 de 4/i)).toBeInTheDocument()
+    expect(screen.getByText(/Gerando análise/i)).toHaveAttribute('role', 'status')
+    expect(screen.queryByText(/etapa \d de 4/i)).not.toBeInTheDocument()
 
     const cancelBtn = screen.getByRole('button', { name: /cancelar análise/i })
     expect(cancelBtn).toBeInTheDocument()
@@ -387,7 +388,7 @@ describe('AICopilotView external AI privacy consent', () => {
     expect(screen.getByText(/Excelente controle pós-prandial/)).toBeInTheDocument()
   })
 
-  it('renders the Data Transparency & Confidence panel (UX-P1-14) distinguishing observed data, models, and correlations', async () => {
+  it('C02 distinguishes an analysis window from proof of measured data or models', async () => {
     requestJsonMock.mockImplementation(async (input: RequestInfo | URL) => {
       const path = String(input)
       if (path === '/api/ai/settings') {
@@ -426,11 +427,12 @@ describe('AICopilotView external AI privacy consent', () => {
     renderCopilot()
 
     expect(await screen.findByText(/Origem e transparência dos dados/i)).toBeInTheDocument()
-    expect(screen.getByText(/Dados medidos/i)).toBeInTheDocument()
-    expect(screen.getByText(/Modelos e estimativas/i)).toBeInTheDocument()
-    expect(screen.getByText(/Tendências e hábitos/i)).toBeInTheDocument()
-    expect(screen.getByText(/Dados consolidados/i)).toBeInTheDocument()
-    expect(screen.getByText(/14 exames de sangue, 30 noites de sono, 12 treinos analisados/i)).toBeInTheDocument()
+    expect(screen.getByText(/Fontes não disponibilizadas neste relatório/)).toBeInTheDocument()
+    expect(screen.getByText(/Síntese gerada por IA/)).toBeInTheDocument()
+    for (const text of [/Dados medidos/i, /Modelos e estimativas/i, /Tendências e hábitos/i, /Dados consolidados/i,
+      /14 exames de sangue|30 noites de sono|12 treinos analisados|PhenoAge \+ KDM/i]) {
+      expect(screen.queryByText(text)).not.toBeInTheDocument()
+    }
 
     // Assert buttons use clean text without festive emojis
     expect(screen.getByRole('button', { name: /^hoje \(24h\)$/i })).toBeInTheDocument()

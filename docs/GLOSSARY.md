@@ -9,13 +9,13 @@ Este documento estabelece as definições de microcopy clínica padronizadas par
 
 ### PhenoAge (Idade Fenotípica)
 - **O que é?** Estimativa algorítmica da idade biológica baseada em 9 biomarcadores sanguíneos clínicos (como albumina, creatinina, glicose, PCR) mais a idade cronológica, desenvolvida pela Dra. Morgan Levine (Universidade de Yale).
-- **Por que importa?** Revela o ritmo real de envelhecimento fisiológico dos tecidos e órgãos. Uma PhenoAge menor que a idade cronológica indica resiliência biológica e menor risco de mortalidade por todas as causas.
-- **Direção Ótima:** Menor é melhor (abaixo da idade cronológica).
+- **Por que importa?** É uma estimativa na data de referência. A diferença para a idade cronológica não demonstra mudança individual ao longo do tempo.
+- **Comparação** — Idade cronológica de referência do próprio cálculo.
 
 ### KDM (Método de Klemera-Doubal)
-- **O que é?** Modelo matemático avançado que combina múltiplos biomarcadores biológicos correlacionados à idade para estimar a velocidade de declínio fisiológico de sistemas corporais.
-- **Por que importa?** Permite identificar se intervenções de estilo de vida (como nutrição, sono e exercício) estão desacelerando o relógio biológico.
-- **Direção Ótima:** Menor é melhor (idade biológica KDM inferior à cronológica).
+- **O que é?** Modelo que combina biomarcadores para estimar uma idade de referência.
+- **Por que importa?** Compare apenas resultados KDM compatíveis. Uma estimativa isolada não permite atribuir efeitos a intervenções.
+- **Comparação** — Idade cronológica de referência do próprio cálculo.
 
 ---
 

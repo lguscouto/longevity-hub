@@ -837,12 +837,12 @@ export const DerivedBiomarkersPanel: React.FC<{
                                   className={`text-xl font-extrabold ${
                                     isCalc
                                       ? 'text-slate-900 dark:text-white'
-                                      : 'text-slate-400 dark:text-slate-500 font-mono text-base'
+                                      : 'text-content-secondary font-mono text-base'
                                   }`}
                                 >
                                   {formatValue(metric.value, metric.unit)}
                                 </span>
-                                <span className="text-xs text-slate-400 font-mono">
+                                <span className="text-xs text-content-secondary font-mono">
                                   v{metric.algorithm_version}
                                 </span>
                               </div>
@@ -899,6 +899,9 @@ export const DerivedBiomarkersPanel: React.FC<{
                                 }`}
                               >
                                 {evaluation.clinicalNote}
+                                  {['phenoage', 'kdm_bioage_v2', 'light_bioage', 'gold_bioage'].includes(metric.metric_id) && (
+                                    <span className="block">Data de referência da estimativa · {data.collected_at ? formatIsoDatePtBr(data.collected_at) : 'não informada'}</span>
+                                  )}
                               </div>
                             )}
 
@@ -925,14 +928,14 @@ export const DerivedBiomarkersPanel: React.FC<{
                               )}
                               {limText && (
                                 <p
-                                  className="text-xs text-slate-400 dark:text-slate-500 line-clamp-2"
+                                  className="text-xs text-content-secondary line-clamp-2"
                                   title={limText}
                                 >
                                   {limText}
                                 </p>
                               )}
                               {(metric.source || metric.source_citation || metric.source_url) && (
-                                <div className="flex items-center justify-between text-xs text-slate-400 pt-0.5">
+                                <div className="flex items-center justify-between text-xs text-content-secondary pt-0.5">
                                   <span
                                     className="truncate"
                                     title={metric.source || metric.source_citation || undefined}

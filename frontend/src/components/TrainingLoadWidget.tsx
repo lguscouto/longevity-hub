@@ -63,7 +63,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
           </p>
         </div>
 
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-400 dark:text-slate-500 flex items-center justify-between">
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-content-secondary flex items-center justify-between">
           <span>Modelo Banister TRIMP / Firstbeat</span>
           <span>Janela móvel de 7 dias</span>
         </div>

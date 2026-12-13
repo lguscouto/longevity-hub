@@ -127,7 +127,7 @@ export const EnergyCircadianWidget: React.FC<EnergyCircadianWidgetProps> = ({ se
           <div className="flex items-center gap-2 text-xs">
             <Coffee className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
             <span className="text-slate-500 dark:text-slate-400">Referência para cafeína (10 h antes):</span>
-            <span className="font-bold text-rose-600 dark:text-rose-400">{circadian?.caffeine_cutoff_time || '—'}</span>
+            <span className="font-bold text-rose-700 dark:text-rose-300">{circadian?.caffeine_cutoff_time || '—'}</span>
           </div>
 
           <div className="flex items-center gap-2 text-xs">
