@@ -15,26 +15,28 @@ Commit de referência 0303590837ac69981c083e1dce5c6f02f8a6119f. Cada link leva �
 | C09 | P1 | [Carregamento, vazio e erro](01_CONFIABILIDADE.md#c09) | 01 | 09 | RESOLVIDO |
 | C10 | P1 | [Montagem do check-in](04_HUB_3_REDESIGN.md#c10) | 04 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C11 | P1 | [Hierarquia da Visão Geral](04_HUB_3_REDESIGN.md#c11) | 04 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C12 | P1 | [Escopo temporal](03_COMPONENTES_NAVEGACAO.md#c12) | 03 | 04 e 09 | AGUARDANDO AUTORIZAÇÃO |
+| C12 | P1 | [Escopo temporal](03_COMPONENTES_NAVEGACAO.md#c12) | 03 | 04 e 09 | RESOLVIDO |
 | C13 | P1 | [Unidades e confiança](04_HUB_3_REDESIGN.md#c13) | 04 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C14 | P1 | [Contraste](01_CONFIABILIDADE.md#c14) | 01 | 07 e 09 | RESOLVIDO |
 | C15 | P1 | [Nome acessível](01_CONFIABILIDADE.md#c15) | 01 | 07 e 09 | RESOLVIDO |
-| C16 | P1 | [Toque e ajuda](03_COMPONENTES_NAVEGACAO.md#c16) | 03 | 07 e 09 | AGUARDANDO AUTORIZAÇÃO |
+| C16 | P1 | [Toque e ajuda](03_COMPONENTES_NAVEGACAO.md#c16) | 03 | 07 e 09 | RESOLVIDO |
 | C17 | P1 | [Rolagem horizontal](07_MOBILE_ACESSIBILIDADE.md#c17) | 07 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C18 | P1 | [Cabeçalhos truncados](03_COMPONENTES_NAVEGACAO.md#c18) | 03 | 07 e 09 | AGUARDANDO AUTORIZAÇÃO |
+| C18 | P1 | [Cabeçalhos truncados](03_COMPONENTES_NAVEGACAO.md#c18) | 03 | 07 e 09 | RESOLVIDO |
 | C19 | P1 | [Domínio temporal](06_DATA_VISUALIZATION.md#c19) | 06 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C20 | P1 | [Biomarcadores e contadores](05_MODULOS_CIENTIFICOS.md#c20) | 05 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C21 | P1 | [Estados de sincronização](03_COMPONENTES_NAVEGACAO.md#c21) | 03 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C21 | P1 | [Estados de sincronização](03_COMPONENTES_NAVEGACAO.md#c21) | 03 | 09 | RESOLVIDO |
 | C22 | P1 | [PDF e Markdown](08_RELATORIOS_POLIMENTO.md#c22) | 08 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C23 | P2 | [Metas e protocolos incompletos](03_COMPONENTES_NAVEGACAO.md#c23) | 03 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C23 | P2 | [Metas e protocolos incompletos](03_COMPONENTES_NAVEGACAO.md#c23) | 03 | 09 | RESOLVIDO |
 | C24 | P2 | [Escalas e eixos](06_DATA_VISUALIZATION.md#c24) | 06 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C25 | P2 | [Treinos e catálogo](05_MODULOS_CIENTIFICOS.md#c25) | 05 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C26 | P2 | [Rotina e intervenções](05_MODULOS_CIENTIFICOS.md#c26) | 05 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C27 | P2 | [Experimentos N-of-1](05_MODULOS_CIENTIFICOS.md#c27) | 05 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C28 | P2 | [Experiência do Copiloto](05_MODULOS_CIENTIFICOS.md#c28) | 05 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C29 | P2 | [Agenda e revisão semanal](03_COMPONENTES_NAVEGACAO.md#c29) | 03 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C30 | P2 | [Configurações e acesso](03_COMPONENTES_NAVEGACAO.md#c30) | 03 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C29 | P2 | [Agenda e revisão semanal](03_COMPONENTES_NAVEGACAO.md#c29) | 03 | 09 | RESOLVIDO |
+| C30 | P2 | [Configurações e acesso](03_COMPONENTES_NAVEGACAO.md#c30) | 03 | 09 | RESOLVIDO |
 | C31 | P2 | [Consistência do Design System](02_DESIGN_SYSTEM.md#c31) | 02 | 09 | RESOLVIDO |
 | C32 | P3 | [Identidade da marca](02_DESIGN_SYSTEM.md#c32) | 02 | 09 | RESOLVIDO |
 
 C31 e C32 aplicados sobre `849ba0f` após aprovação visual da proposta C. [Evidências](evidencias/02/aplicacao/index.html). A promoção de referências continua pendente de autorização.
+
+Fase 03 aplicada sobre `75cae09`. [Sete correções e validações](03_COMPONENTES_NAVEGACAO.md) · [Galeria](evidencias/03/index.html). 20/32 resolvidos. C12 volta em 04 sem nova contagem.

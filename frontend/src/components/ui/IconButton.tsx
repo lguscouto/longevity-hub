@@ -11,8 +11,8 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 const sizeClasses = {
-  sm: 'h-8 w-8 min-h-[32px] min-w-[32px] rounded-radius-md p-1.5 after:absolute after:-inset-1.5 md:after:hidden',
-  md: 'h-10 w-10 min-h-[40px] min-w-[40px] rounded-radius-md p-2.5 after:absolute after:-inset-0.5 md:after:hidden',
+  sm: 'h-8 w-8 min-h-[32px] min-w-[32px] rounded-radius-md p-1.5',
+  md: 'h-10 w-10 min-h-[40px] min-w-[40px] rounded-radius-md p-2.5',
   lg: 'h-12 w-12 min-h-[48px] min-w-[48px] rounded-radius-md p-3',
 };
 
@@ -45,7 +45,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         aria-label={ariaLabel}
         title={props.title || ariaLabel}
         disabled={isDisabled}
-        className={`relative inline-flex font-bold items-center justify-center transition-colors select-none shrink-0 ${
+        className={`relative inline-flex max-md:min-h-11 max-md:min-w-11 font-bold items-center justify-center transition-colors select-none shrink-0 ${
           variantClasses[variant]
         } ${sizeClasses[size]} ${
           isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'

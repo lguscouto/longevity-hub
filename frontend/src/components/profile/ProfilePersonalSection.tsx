@@ -6,6 +6,7 @@ import {
   Target,
   Edit3,
 } from 'lucide-react';
+import { Button } from '../ui';
 import { ProfileData } from './ProfileTypes';
 import { formatIsoDatePtBr } from '../../lib/formatters';
 import { ProfileHeroCard } from './ProfileHeroCard';
@@ -31,6 +32,8 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
   const heightInMeters = profile.height_cm
     ? (profile.height_cm / 100).toFixed(2)
     : '0.00';
+  const target = profile.target_weight_kg;
+  const hasTarget = typeof target === 'number' && Number.isFinite(target) && target > 0;
   const currentWeight = profile.current_weight_kg;
 
   return (
@@ -111,9 +114,9 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
             </div>
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-            {profile.target_weight_kg ?? '—'} <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">kg</span>
+            {hasTarget ? `${target} kg` : <span className="text-sm">Sem meta de peso</span>}
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">Meta pessoal configurada</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">{hasTarget ? 'Meta pessoal configurada' : <Button type="button" size="sm" variant="ghost" onClick={() => setIsEditing(true)}>Configurar meta</Button>}</span>
         </div>
       </div>
 

@@ -51,6 +51,14 @@ const mockEnrichedProfile: ProfileData = {
 };
 
 describe('ProfilePersonalSection (Fase 2: Hero, Biological Age & Golden Biomarkers)', () => {
+  it('não confirma meta ausente nem protocolo sem início', () => {
+    render(<ProfilePersonalSection profile={{ ...mockEnrichedProfile, target_weight_kg: undefined, protocol: { status: 'Protocolo Ativo' } }} onUpdateProfile={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Configurar meta' })).toBeVisible();
+    expect(screen.queryByText('Meta pessoal configurada')).toBeNull();
+    expect(screen.queryByText('Protocolo Ativo')).toBeNull();
+    expect(screen.getByText('Sem meta de peso').parentElement).toHaveTextContent(/^Sem meta de peso$/);
+  });
+
   it('renders ProfileHeroCard with streak and longevity goals', () => {
     render(
       <ProfilePersonalSection

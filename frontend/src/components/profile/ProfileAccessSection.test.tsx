@@ -108,6 +108,11 @@ describe('ProfileAccessSection', () => {
     // Toggle active -> inactive
     requestJsonMock.mockResolvedValueOnce({ ...sampleAccount, is_active: false });
     fireEvent.click(screen.getByRole('button', { name: /Desativar/i }));
+    const calls = requestJsonMock.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(requestJsonMock).toHaveBeenCalledTimes(calls);
+    fireEvent.click(screen.getByRole('button', { name: /Desativar/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar desativação' }));
     expect(await screen.findByText('Desativado')).toBeInTheDocument();
 
     // Reset password

@@ -118,6 +118,13 @@ describe('TimelineView', () => {
     requestJsonMock.mockReset()
     requestJsonMock.mockImplementation((url: RequestInfo | URL) => {
       const urlStr = String(url)
+      if (urlStr.includes('/api/dashboard/weekly')) {
+        return Promise.resolve({
+          week_start: '2026-09-21', week_end: '2026-09-27', in_progress: true, days: [],
+          previous_week: { comparable: false }, training: { sources: [], source_counts: [] },
+          coverage: { days_elapsed: 4, scored_days: 2, days_with_readiness: 1 }, checkin_days: 2,
+        })
+      }
       if (urlStr.includes('/api/timeline/summary/weekly')) {
         return Promise.resolve(mockWeeks as any)
       }
@@ -129,6 +136,21 @@ describe('TimelineView', () => {
       }
       return Promise.resolve(mockFeed as any)
     })
+  })
+
+  it('mantém dia e período ao abrir e fechar a revisão do evento', async () => {
+    const user = userEvent.setup()
+    const open = vi.fn()
+    render(<TimelineView selectedDate="2026-09-24" onOpenDay={open} />)
+    const range = await screen.findByLabelText('Filtrar período em dias')
+    await user.selectOptions(range, '7')
+    await user.click(await screen.findByRole('button', { name: /Revisar semana/ }))
+    expect(await screen.findByText(/4\/7 dias decorridos/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Voltar aos eventos' }))
+    expect(range).toHaveValue('7')
+    expect(requestJsonMock.mock.calls.some(([url]) => String(url).includes('start_date=2026-09-18&end_date=2026-09-24'))).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Abrir dia no painel' }))
+    expect(open).toHaveBeenCalledWith('2026-09-24')
   })
 
   it('renders Timeline header and Day view events', async () => {

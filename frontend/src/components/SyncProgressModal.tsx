@@ -216,13 +216,14 @@ export const SyncProgressModal: React.FC<SyncProgressModalProps> = ({
     if (isDisconnected) return 'Fonte de dados desconectada'
     if (isStale) return 'Dados desatualizados'
     if (isPartial) return 'Sincronização concluída com alguns avisos'
+    if (isSuccess && syncResult?.outcome === 'no_new_data') return 'Sem dados novos'
     if (isSuccess) {
       return 'Sincronização concluída'
     }
     if (isWarning) return 'Sincronização em andamento'
     if (hasError) return 'Não foi possível concluir a sincronização'
     return 'Sincronização'
-  }, [hasError, isDisconnected, isExpired, isPartial, isStale, isSuccess, isSyncing, isWarning])
+  }, [syncResult?.outcome, hasError, isDisconnected, isExpired, isPartial, isStale, isSuccess, isSyncing, isWarning])
 
   const description = useMemo(() => {
     if (isSyncing) {

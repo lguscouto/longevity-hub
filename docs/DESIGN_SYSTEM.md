@@ -73,7 +73,7 @@ Antes de criar controles nativos (`<button>`, `<input>`, `<select>`, `<textarea>
 - **Ações:** `Button` (`primary`, `secondary`, `outline`, `ghost`, `destructive`; tamanhos `sm`/`md`/`lg`), `IconButton` (exige `aria-label` e alvo mínimo `44×44px` em mobile), `TimeRangeControl`.
 - **Formulários:** `FormField`, `Input`, `Checkbox`, `Select`, `Textarea`, `CompoundCombobox`.
 - **Contêineres e Feedback:** `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`), `Modal`, `Drawer`, `ConfirmDialog`, `Toast` (`useToast`).
-- **Estados e Dados:** `EmptyState` (o que falta + próxima ação), `LoadingIndicator` (`role="status"` + respeito a `prefers-reduced-motion`), `ErrorState` (erro explícito + ação de recuperação), `StatusBadge`, `SyncStatusBadge` (8 estados: `never`, `syncing`, `success`, `partial`, `error`, `expired`, `disconnected`, `stale`), `SourceTag`, `TermHelp`, `ResponsiveDataTable`.
+- **Estados e Dados:** `EmptyState` (o que falta + próxima ação), `LoadingIndicator` (`role="status"` + respeito a `prefers-reduced-motion`), `ErrorState` (erro explícito + ação de recuperação), `StatusBadge`, `SyncStatusBadge` (9 estados: `unavailable`, `never`, `syncing`, `success`, `partial`, `error`, `expired`, `disconnected`, `stale`), `SourceTag`, `TermHelp`, `ResponsiveDataTable`.
 
 ---
 
@@ -84,7 +84,11 @@ Antes de criar controles nativos (`<button>`, `<input>`, `<select>`, `<textarea>
 - **Acessibilidade (WCAG 2.1 AA):**
   - Foco visível em `:focus-visible` (`--focus-ring` / `focus-visible:ring-2`); proibido `focus:outline-none` isolado (`FAIL`).
   - Modais/drawers com focus trap, fechamento por `Escape` e retorno de foco.
-  - Alvos de toque mínimos de `44×44px` em mobile.
+  - Em mobile, reservar pelo menos 44 × 44 px no layout de Button, IconButton, TermHelp e seletores compactos. Evitar áreas transparentes que interceptem alvos vizinhos. Quando faltar largura, quebrar o grupo de ações.
+  - TermHelp abre em foco ou hover. A primeira ativação fixa a explicação, a segunda fecha. Escape fecha e retorna ao acionador. Manter o texto dentro da janela.
+  - Modal e Drawer exibem o título e a descrição completos. Ações podem mudar de linha. Elementos em grupos ocultos ficam fora do ciclo de foco. Com texto ampliado, manter a rolagem acessível.
+  - DateNavigator separa o dia da janela de comparação. Só apresentar período quando houver série, cobertura ou comparação vinculada. Identificar o registro mais recente pela própria data.
+  - SyncStatusBadge preserva falha ou resultado parcial mesmo com horário de sucesso anterior. Distinguir histórico global, tentativa por fonte, permissão de leitura e data da medição.
   - `@media (prefers-reduced-motion: reduce)` obrigatório em `index.css`; proibido `animate-ping` / `animate-bounce` decorativos (`FAIL`).
 - **Viewports de referência:** `375×667` (iPhone SE — tabelas viram *Row Cards*, zero scroll horizontal), `390×844` (iPhone 14), `768×1024` (iPad — transição `md:table`), `1280×800` (Desktop).
 - **Validação de temas:** todo componente novo ou editado **deve** ser verificado em `dark` e `light`.

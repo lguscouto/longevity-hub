@@ -53,13 +53,13 @@ describe('ProfileView (UX_UI_59 — Profile / Settings Information Architecture)
 
     expect(screen.getByText('Carlos Oliveira')).toBeInTheDocument();
     expect(screen.getByText(/carlos@exemplo.com/)).toBeInTheDocument();
-    expect(screen.getByText('Protocolo Ativo')).toBeInTheDocument();
+    expect(screen.getByText('Protocolo sem data de início')).toBeInTheDocument();
 
     // Stats
     expect(screen.getByText('41')).toBeInTheDocument();
     expect(screen.getByText(/180/)).toBeInTheDocument();
     expect(screen.getByText(/78.5 kg/)).toBeInTheDocument();
-    expect(screen.getByText('75')).toBeInTheDocument();
+    expect(screen.getByText('75 kg')).toBeInTheDocument();
     expect(screen.getByText(/IMC: 24.2 kg\/m²/)).toBeInTheDocument();
   });
 

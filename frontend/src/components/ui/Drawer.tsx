@@ -86,25 +86,25 @@ export const Drawer: React.FC<DrawerProps> = ({
         >
           {/* Header */}
           {(title || showCloseButton || badge) && (
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 shrink-0 gap-3">
+            <div className="max-h-[45dvh] overflow-y-auto px-3 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 shrink-0 gap-3">
               <div className="min-w-0 pr-2">
                 {badge && <div className="mb-1.5">{badge}</div>}
                 {title && (
                   typeof title === 'string' ? (
                     <h2
                       id={titleId}
-                      className="text-base font-bold text-slate-900 dark:text-white truncate"
+                      className="text-base font-bold text-slate-900 dark:text-white [overflow-wrap:anywhere]"
                     >
                       {title}
                     </h2>
                   ) : (
-                    <div id={titleId}>{title}</div>
+                    <div id={titleId} className="[overflow-wrap:anywhere]">{title}</div>
                   )
                 )}
                 {description && (
                   <p
                     id={descriptionId}
-                    className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2"
+                    className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 [overflow-wrap:anywhere]"
                   >
                     {description}
                   </p>

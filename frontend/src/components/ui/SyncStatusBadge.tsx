@@ -132,14 +132,14 @@ const STATE_CONFIGS: Record<SyncState, StateConfig> = {
     ariaDescription: 'Nenhum dispositivo ou aplicativo está conectado.',
   },
   stale: {
-    label: `Dados antigos (>${STALE_THRESHOLDS.WEARABLE_HOURS}h)`,
-    badgeLabel: 'Dados desatualizados',
+    label: `Sincronização antiga (>${STALE_THRESHOLDS.WEARABLE_HOURS}h)`,
+    badgeLabel: 'Sincronização antiga',
     icon: Clock,
     containerClass:
       'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300',
     iconClass: 'text-amber-600 dark:text-amber-400',
     textClass: 'text-amber-800 dark:text-amber-300 font-medium',
-    ariaDescription: `Seus dados não são atualizados há mais de ${STALE_THRESHOLDS.WEARABLE_HOURS} horas.`,
+    ariaDescription: `Última sincronização há mais de ${STALE_THRESHOLDS.WEARABLE_HOURS} horas.`,
   },
 };
 
@@ -161,14 +161,14 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
   const Icon = config.icon;
 
   const tooltipParts = [
-    sourceLabel ? `${sourceLabel}: ${config.label}` : config.label,
+    sourceLabel ? `${sourceLabel}: ${config.label}` : `Sincronização global · ${config.label}`,
     lastSyncTime ? `Última sincronização: ${lastSyncTime}` : null,
     dataCoveredUntil ? `Dados cobertos até: ${dataCoveredUntil}` : null,
     partialCount
       ? `${partialCount.imported} importados · ${partialCount.unprocessable} não processados`
       : null,
     errorMessage ? `Detalhes: ${errorMessage}` : null,
-    onClick ? 'Clique para ver detalhes das fontes e histórico' : null,
+    onClick ? 'Ver estado das fontes em Integrações' : null,
   ].filter(Boolean);
 
   const fullAriaLabel = tooltipParts.join(' · ');
@@ -201,7 +201,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
                 ? 'Sincronizando fontes...'
                 : state === 'partial' && partialCount
                 ? `${partialCount.imported} ok · ${partialCount.unprocessable} avisos`
-                : lastSyncTime
+                : state === 'success' && lastSyncTime
                 ? `${sourceLabel ? 'sincronizado' : 'Sincronizado'} ${lastSyncTime}`
                 : config.label}
             </span>

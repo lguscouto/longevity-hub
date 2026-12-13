@@ -65,6 +65,7 @@ export function CustomDashboard({
       <div id="dashboard-date-controls" tabIndex={-1} role="group" aria-label="Data dos indicadores" className="focus-visible:outline focus-visible:outline-border-focus flex flex-col gap-3 border-b border-border-default pb-4 lg:flex-row lg:items-center lg:justify-between">
         <DateNavigator
           compact
+          showRange={layout.widgets.some(({ id }) => ['sleep', 'steps', 'chart', 'coverage', 'sleepChart', 'stepsChart'].includes(id))}
 
           selectedDate={selectedDate}
           todayDate={todayDate}

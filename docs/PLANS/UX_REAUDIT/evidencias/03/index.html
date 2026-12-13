@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Componentes e navegação · Longevidade Hub</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1440px;padding:clamp(12px,3vw,40px);font:1rem/1.5 system-ui;background:#f1f7f6;color:#173a36}header{max-width:68ch}h1{font-size:clamp(24px,4vw,42px);line-height:1.1;margin:.5em 0}b,a{color:#006758}nav,form{display:flex;gap:8px;flex-wrap:wrap;margin-block:1.5em}nav a,select{font:inherit;min-height:44px;border:1px solid #88a9a3;background:white;border-radius:10px;padding:9px 12px;text-decoration:none}nav a[aria-current]{background:#006758;color:white}select{margin-left:6px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px}figure{margin:0}figcaption{margin-bottom:10px;font-weight:650}img{display:block;max-width:100%;height:auto;border:1px solid #bacfca;border-radius:12px}a:focus-visible,select:focus-visible{outline:3px solid #007d70;outline-offset:3px}
+</style>
+<header><b>LONGEVIDADE HUB · FASE 03</b><h1>Componentes e navegação</h1>
+<p>Capturas locais com dados de teste. Selecione um fluxo e abra cada imagem para inspecioná-la em tamanho original. A auditoria anterior usa cenários próprios. As referências oficiais foram preservadas.</p></header>
+<nav aria-label="Fluxos"></nav>
+<form><label>Largura em pixels <select id="width"></select></label><label>Comparação <select id="mode"><option value="themes">Claro e escuro</option><option value="before">Auditoria e resultado claro</option></select></label></form>
+<p id="description"></p><main aria-live="polite"></main>
+<script>
+const views={
+ overview:['C12 · Dia','sete-light','No clássico, a data governa os indicadores diários. A janela histórica aparece nos modelos com séries.'],
+ periodo:['C12 · Período','sete-light','Seleção de sete dias até o dia escolhido no painel Tendências.'],
+ ajuda:['C16 · Ajuda','ajuda-375-light','Primeiro toque abre, segundo fecha. O Escape devolve o foco ao acionador.'],
+ modal:['C18 · Resumo','resumo-375-light','Título e descrição completos. A captura de 320 px usa texto a 200%.'],
+ calculo:['C18 · Cálculo','hub3-375-light','Ação Calcular em linha própria quando falta espaço.'],
+ integrations:['C21 · Fontes','teste-integrations','Sucesso global, fonte parcial, consentimento parcial, ausência de dados novos e falha podem coexistir.'],
+ profile:['C23 · Perfil','profile-375-light','Sem meta de peso ou início de protocolo.'],
+ semana:['C29 · Semana','timeline-375-light','Revisão pelo teclado a partir do dia do evento. Semana incompleta com seis dias decorridos.'],
+ system:['C30 · Sistema','system-375-light','Orientações sobre privacidade, exportação, cópia local e restauração isolada.'],
+ cancelar:['C30 · Cancelamento','system-375-light','Ao cancelar com Escape, o foco volta ao botão da conta. A referência anterior mostra a seção Sistema.'],
+ access:['C30 · Acessos','system-375-light','Permissões do Personal e limites da revogação. A referência anterior mostra a orientação geral em Sistema.']
+}
+const width=document.querySelector('#width'), mode=document.querySelector('#mode'), main=document.querySelector('main')
+for(const [id,[title]] of Object.entries(views)){
+ const a=document.createElement('a')
+ a.href='#'+id
+ a.textContent=title
+ document.querySelector('nav').append(a)
+}
+function show(){
+ const key=location.hash.slice(1)
+ const id=Object.hasOwn(views,key)?key:'overview'
+ const [title,before,desc]=views[id]
+ document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+ const previous=+width.value
+ const options=['ajuda','modal','calculo'].includes(id)?[320,375,390,1280]:[375,1280]
+ width.replaceChildren(...options.map(n=>new Option(n,n)))
+ width.value=options.includes(previous)?previous:375
+ document.querySelector('#description').textContent=desc
+ main.replaceChildren()
+ function frame(label,src){
+  const f=document.createElement('figure'),caption=document.createElement('figcaption'),a=document.createElement('a'),img=new Image()
+  caption.textContent=label
+  a.href=img.src=src
+  img.alt=title+' · '+label
+  a.append(img)
+  f.append(caption,a)
+  main.append(f)
+ }
+ if(mode.value==='before')frame('Antes · auditoria original','../../../../auditoria-visual/evidencias/'+before+'.png')
+ frame('Fase 03 · claro',id+'-'+width.value+'-light.png')
+ if(mode.value==='themes')frame('Fase 03 · escuro',id+'-'+width.value+'-dark.png')
+}
+window.onhashchange=width.onchange=mode.onchange=show
+show()
+</script>
+</html>

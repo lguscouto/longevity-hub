@@ -316,13 +316,13 @@ export const PhenoAgeWidget: React.FC<PhenoAgeWidgetProps> = ({ latestRecord, la
   return (
     <>
       <div className="p-6 rounded-2xl glass-panel border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between space-y-5 h-full">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-3">
             <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
               <Dna className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Idade Biológica</h3>
                 <SourceTag kind="model" />
               </div>
@@ -332,7 +332,7 @@ export const PhenoAgeWidget: React.FC<PhenoAgeWidgetProps> = ({ latestRecord, la
 
           <button
             onClick={() => setShowModal(true)}
-            className="shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center gap-1 transition shadow-xs"
+            className="min-h-11 shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center gap-1 transition shadow-xs"
           >
             <Calculator className="h-3.5 w-3.5" /> Calcular
           </button>

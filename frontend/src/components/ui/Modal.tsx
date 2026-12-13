@@ -88,30 +88,30 @@ export const Modal: React.FC<ModalProps> = ({
         aria-describedby={description ? descriptionId : undefined}
         aria-label={ariaLabel}
         tabIndex={-1}
-        className={`relative w-full ${sizeClass} max-h-[92vh] flex flex-col rounded-dialog bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-dialog text-slate-900 dark:text-slate-100 my-auto outline-none ${className}`}
+        className={`relative w-full ${sizeClass} max-h-[92vh] max-sm:overflow-y-auto flex flex-col rounded-dialog bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-dialog text-slate-900 dark:text-slate-100 my-auto outline-none ${className}`}
       >
         {/* Header */}
         {(title || showCloseButton || headerAction) && (
-          <div className="flex items-center justify-between p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 shrink-0 gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {icon && <div className="shrink-0">{icon}</div>}
+          <div className="flex flex-wrap items-start justify-between p-3 sm:p-6 border-b border-slate-100 dark:border-slate-800 shrink-0 gap-3">
+            <div className="flex items-start gap-3 min-w-0 flex-[1_1_12rem]">
+              {icon && <div className="hidden sm:block shrink-0">{icon}</div>}
               <div className="min-w-0">
                 {title && (
                   typeof title === 'string' ? (
                     <h2
                       id={titleId}
-                      className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate"
+                      className="text-base sm:text-lg font-bold text-slate-900 dark:text-white [overflow-wrap:anywhere]"
                     >
                       {title}
                     </h2>
                   ) : (
-                    <div id={titleId}>{title}</div>
+                    <div id={titleId} className="[overflow-wrap:anywhere]">{title}</div>
                   )
                 )}
                 {description && (
                   <p
                     id={descriptionId}
-                    className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2"
+                    className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 [overflow-wrap:anywhere]"
                   >
                     {description}
                   </p>
@@ -119,7 +119,7 @@ export const Modal: React.FC<ModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
               {headerAction}
               {showCloseButton && (
                 <IconButton
@@ -136,13 +136,13 @@ export const Modal: React.FC<ModalProps> = ({
         )}
 
         {/* Content */}
-        <div className={`flex-1 overflow-y-auto p-5 sm:p-6 ${contentClassName}`}>
+        <div className={`max-sm:flex-none sm:flex-1 sm:overflow-y-auto p-3 sm:p-6 ${contentClassName}`}>
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="p-4 sm:p-5 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-slate-50/50 dark:bg-slate-950/40 rounded-b-dialog">
+          <div className="p-3 sm:p-5 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-slate-50/50 dark:bg-slate-950/40 rounded-b-dialog">
             {footer}
           </div>
         )}

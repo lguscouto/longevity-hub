@@ -131,14 +131,14 @@ export const DoctorBriefingModal: React.FC<DoctorBriefingModalProps> = ({
       size="3xl"
       closeButtonAriaLabel="Fechar"
       headerAction={
-        <div className="hidden sm:flex items-center gap-2">
+        <div className="hidden sm:flex flex-wrap items-center gap-2">
           {downloadButton}
           {copyButton}
         </div>
       }
       footer={
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full">
-          <div className="flex flex-wrap sm:hidden items-center gap-2">
+          <div className="flex min-w-0 flex-wrap sm:hidden items-center gap-2">
             {downloadButton}
             {copyButton}
           </div>
@@ -153,8 +153,8 @@ export const DoctorBriefingModal: React.FC<DoctorBriefingModalProps> = ({
         </div>
       }
     >
-      <div className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-900 dark:text-cyan-200 flex items-start gap-2.5">
+      <div className="space-y-4 [overflow-wrap:anywhere]">
+        <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-900 dark:text-cyan-200 flex flex-wrap items-start gap-2.5">
           <span className="font-bold shrink-0">Importante:</span>
           <span className="leading-relaxed">
             Este resumo organiza seus dados para facilitar sua conversa com o profissional de saúde. Ele não substitui avaliação, diagnóstico ou orientação médica.

@@ -18,13 +18,23 @@ type SourceStatus = {
   latest_data: string | null;
   recovery: 'retry' | 'wait' | 'configure' | null;
 };
+type GoogleAccess = {
+  connected: boolean;
+  token_valid?: boolean;
+  reauthentication_required: boolean;
+  scopes?: Record<string, boolean>;
+};
 type SyncDetails = {
+  last_status?: string | null;
+  last_attempt?: string | null;
   last_attempt_status?: string | null;
   sources?: Partial<Record<'zepp' | 'google_health' | 'hevy', SourceStatus>>;
 };
 
 const LABELS: Record<string, string> = {
   success: 'Concluída',
+  lock_busy: 'Sistema ocupado',
+  ok: 'Concluída',
   no_new_data: 'Sem dados novos',
   partial: 'Parcial',
   error: 'Falhou',
@@ -39,22 +49,26 @@ const RECOVERY: Record<NonNullable<SourceStatus['recovery']>, string> = {
   configure: 'Configure esta integração para sincronizar.',
 };
 
+function formatAttempt(value?: string | null, timeZone?: string | null) {
+  if (!value) return '—';
+  const stamp = value.replace(' ', 'T');
+  const date = new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(stamp) ? stamp : stamp + 'Z');
+  return Number.isFinite(date.getTime()) ? profileDateFormatter(timeZone, { dateStyle: 'short', timeStyle: 'short' }).format(date) : '—';
+}
+
 function SyncSourceStatus({ data, timeZone }: { data?: SourceStatus; timeZone?: string | null }) {
   if (!data) return null;
-  const formatter = profileDateFormatter(timeZone, { dateStyle: 'short', timeStyle: 'short' });
-  const time = (value: string | null) => {
-    if (!value) return '—';
-    const date = new Date(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
-    return Number.isFinite(date.getTime()) ? formatter.format(date) : '—';
-  };
+  const time = (value: string | null) => formatAttempt(value, timeZone);
   return (
     <div className="mb-3 space-y-1 text-xs text-slate-600 dark:text-slate-400">
       <p className="font-semibold text-slate-800 dark:text-slate-100">{LABELS[data.status ?? ''] ?? 'Sem histórico de sincronização'}</p>
       <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 tabular-nums">
         <dt>Última tentativa</dt><dd>{time(data.last_attempt)}</dd>
         <dt>Último sucesso</dt><dd>{time(data.last_success)}</dd>
-        <dt>Dado mais recente</dt><dd>{formatIsoDatePtBr(data.latest_data)}</dd>
+        <dt>Medição mais recente</dt><dd>{formatIsoDatePtBr(data.latest_data)}</dd>
       </dl>
+      {data.status === 'partial' && <p>Confira as lacunas desta fonte antes de repetir a sincronização.</p>}
+      {data.status === 'no_new_data' && <p>Confira a data da medição. Não houve novas importações.</p>}
       {data.recovery && <p>{RECOVERY[data.recovery]}</p>}
     </div>
   );
@@ -78,6 +92,12 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
   isSyncingGoogle = false,
 }) => {
   const [details, setDetails] = useState<SyncDetails | null>(null);
+  const [access, setAccess] = useState<GoogleAccess | null>(null);
+  const expired = access?.reauthentication_required;
+  const scopes = Object.values(access?.scopes ?? {});
+  const partialConsent = ['activity', 'sleep', 'health_metrics'].some(key => access?.scopes?.[key] === false);
+  const denied = access?.token_valid && scopes.length > 0 && !scopes.some(Boolean);
+  const connected = !expired && !denied && (access?.connected ?? profile.google_connected);
   const [revision, setRevision] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -86,12 +106,17 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
     const controller = new AbortController();
     setIsLoading(true);
     setError(false);
-    requestJson<SyncDetails>('/api/sync/status?details=true', { signal: controller.signal, cache: 'no-store' })
+    setDetails(null);
+    setAccess(null);
+    const history = requestJson<SyncDetails>('/api/sync/status?details=true', { signal: controller.signal, cache: 'no-store' })
       .then(data => { if (!controller.signal.aborted) setDetails(data); })
-      .catch(() => { if (!controller.signal.aborted) setError(true); })
-      .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    const permissions = requestJson<GoogleAccess>('/api/google-health/status', { signal: controller.signal, cache: 'no-store' })
+      .then(data => { if (!controller.signal.aborted) setAccess(data); })
+      .catch(() => { if (!controller.signal.aborted) setAccess(null); });
+    Promise.all([history, permissions]).finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
     return () => controller.abort();
-  }, [isSyncingZepp, isSyncingGoogle, revision]);
+  }, [isSyncingZepp, isSyncingGoogle, revision, profile.google_connected]);
 
   return (
     <div className="space-y-6 animate-fadeIn" role="region" aria-label="Integrações e dispositivos">
@@ -110,6 +135,11 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
         </Button>
       </div>
 
+      {details && !error && <section className="rounded-radius-md border border-border-default p-4 text-sm">
+        <h3 className="font-bold">Sincronização global · {LABELS[details.last_status ?? ''] ?? 'Sem histórico'}</h3>
+        <p className="text-xs text-content-secondary">Última tentativa global · {formatAttempt(details.last_attempt, profile.timezone)} · {LABELS[details.last_attempt_status ?? ''] ?? 'Resultado indisponível'}</p>
+        <p className="text-xs text-content-secondary">Cada fonte tem seu próprio histórico. Uma tentativa bem-sucedida pode não trazer medições novas.</p>
+      </section>}
       {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">Não foi possível consultar o estado das fontes.</p>}
       {details?.last_attempt_status === 'lock_busy' && (
         <p role="status" className="text-sm text-amber-800 dark:text-amber-300">Outra sincronização ocupava o sistema na última tentativa. Aguarde a conclusão e tente novamente.</p>
@@ -118,7 +148,7 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
         {/* Card Zepp OS */}
         <div className="p-5 rounded-radius-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-radius-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                   <Activity className="h-5 w-5" aria-hidden="true" />
@@ -164,7 +194,7 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
         {/* Card Google Health Connect */}
         <div className="p-5 rounded-radius-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-radius-md bg-blue-500/10 text-blue-600 dark:text-blue-400">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
@@ -176,7 +206,7 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
                   </span>
                 </div>
               </div>
-              {profile.google_connected ? (
+              {connected ? (
                 <StatusBadge variant="success">Conectado</StatusBadge>
               ) : (
                 <StatusBadge variant="neutral">Não Conectado</StatusBadge>
@@ -185,11 +215,19 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
             <p className="text-xs text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               Sincronização de biomarcadores adicionais, agregação de dispositivos e redundância dos dados.
             </p>
+            <p className="mb-2 text-xs text-content-secondary">
+              {isLoading ? 'Verificando permissões…' : expired ? 'Credencial expirada. Reconecte a conta para renovar o acesso.'
+                : denied ? 'Permissão insuficiente. Revise o consentimento antes de reconectar.'
+                : !access ? 'Permissões não verificadas. Atualize o estado antes de conectar.'
+                : !connected ? 'Conta desconectada. Conecte para importar dados.'
+                : partialConsent ? 'Consentimento parcial. Revise as permissões nas configurações Google.'
+                : null}
+            </p>
             <SyncSourceStatus data={details?.sources?.google_health} timeZone={profile.timezone} />
           </div>
 
           <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-            {profile.google_connected ? (
+            {connected ? (
               <>
                 {onSyncGoogleHealth && (
                   <Button
@@ -219,7 +257,7 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
                 onClick={onOpenGoogleHealthModal}
                 className="bg-blue-600 hover:bg-blue-500 text-white font-bold"
               >
-                Conectar Google Health
+                {expired || denied ? 'Revisar acesso Google' : 'Conectar Google Health'}
               </Button>
             )}
           </div>
@@ -228,7 +266,7 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
         {/* Card Hevy */}
         <div className="p-5 rounded-radius-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between md:col-span-2">
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-radius-md bg-violet-500/10 text-violet-600 dark:text-violet-400">
                   <Dumbbell className="h-5 w-5" aria-hidden="true" />

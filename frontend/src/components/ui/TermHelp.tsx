@@ -137,6 +137,15 @@ export const TermHelp: React.FC<TermHelpProps> = ({
   className = '',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const pinned = useRef(false);
+  const close = () => {
+    pinned.current = false;
+    setIsOpen(false);
+  };
+  const toggle = () => {
+    pinned.current = !pinned.current;
+    setIsOpen(pinned.current);
+  };
   const containerRef = useRef<HTMLSpanElement>(null);
   const tooltipId = useId();
 
@@ -147,16 +156,43 @@ export const TermHelp: React.FC<TermHelpProps> = ({
   const whyItMatters = customWhyItMatters || resolvedDef?.whyItMatters;
   const optimalTarget = customTarget || resolvedDef?.optimalTarget;
 
+  React.useLayoutEffect(() => {
+    if (!isOpen) return;
+    const tip = document.getElementById(tooltipId);
+    if (!tip) return;
+    const fit = () => {
+      tip.style.marginLeft = '';
+      tip.style.top = '';
+      tip.style.bottom = '';
+      tip.style.maxHeight = '';
+      const box = tip.getBoundingClientRect();
+      tip.style.marginLeft = `${Math.max(12 - box.left, Math.min(0, window.innerWidth - box.right - 12))}px`;
+      const trigger = containerRef.current?.getBoundingClientRect();
+      if (!trigger) return;
+      const above = trigger.top - 20;
+      const below = window.innerHeight - trigger.bottom - 20;
+      const up = placement === 'top' ? above >= box.height || above >= below : below < box.height && above > below;
+      tip.style.top = up ? 'auto' : 'calc(100% + 4px)';
+      tip.style.bottom = up ? 'calc(100% + 4px)' : 'auto';
+      tip.style.maxHeight = Math.max(80, up ? above : below) + 'px';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [isOpen, tooltipId, placement]);
+
   // Fechar com tecla Escape
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsOpen(false);
+        e.stopPropagation();
+        containerRef.current?.querySelector<HTMLElement>('[aria-expanded]')?.focus();
+        close();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen]);
 
   // Fechar ao clicar fora
@@ -164,7 +200,7 @@ export const TermHelp: React.FC<TermHelpProps> = ({
     if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
+        close();
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -176,29 +212,29 @@ export const TermHelp: React.FC<TermHelpProps> = ({
       ref={containerRef}
       className={`relative inline-flex items-center gap-1 align-baseline ${className}`}
       onMouseEnter={() => setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
+      onMouseLeave={() => { if (!pinned.current && !containerRef.current?.matches(':focus-within')) close(); }}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}
     >
       {/* Trigger */}
       {children ? (
         <span
-          className="inline-flex items-center gap-1 border-b border-dotted border-slate-400 dark:border-slate-500 cursor-help"
+          className="inline-flex max-md:min-h-11 max-md:min-w-11 items-center gap-1 border-b border-dotted border-slate-400 dark:border-slate-500 cursor-help"
           tabIndex={0}
           role="button"
           aria-haspopup="true"
           aria-expanded={isOpen}
           aria-describedby={isOpen ? tooltipId : undefined}
           onFocus={() => setIsOpen(true)}
-          onBlur={() => setIsOpen(false)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               e.stopPropagation();
-              setIsOpen((prev) => !prev);
+              toggle();
             }
           }}
           onClick={(e) => {
             e.stopPropagation();
-            setIsOpen((prev) => !prev);
+            toggle();
           }}
         >
           {children}
@@ -215,11 +251,10 @@ export const TermHelp: React.FC<TermHelpProps> = ({
           aria-label={`Entender ${title}`}
           onClick={(e) => {
             e.stopPropagation();
-            setIsOpen((prev) => !prev);
+            toggle();
           }}
           onFocus={() => setIsOpen(true)}
-          onBlur={() => setIsOpen(false)}
-          className="p-0.5 rounded-full text-content-secondary hover:text-action-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-help focus-visible:ring-2 focus-visible:ring-cyan-500"
+          className="inline-flex items-center justify-center max-md:min-h-11 max-md:min-w-11 p-0.5 rounded-full text-content-secondary hover:text-action-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-help focus-visible:ring-2 focus-visible:ring-cyan-500"
         >
           <HelpCircle className="h-3.5 w-3.5" />
         </button>
@@ -230,7 +265,7 @@ export const TermHelp: React.FC<TermHelpProps> = ({
         <div
           id={tooltipId}
           role="tooltip"
-          className={`absolute z-50 w-72 max-w-[calc(100vw-32px)] p-3.5 rounded-radius-lg shadow-dialog border border-border-default bg-surface-elevated text-left text-xs transition-all pointer-events-auto ${
+          className={`absolute z-50 w-72 max-h-[60dvh] transition-none overflow-y-auto max-w-[calc(100vw-32px)] p-3.5 rounded-radius-lg shadow-dialog border border-border-default bg-surface-elevated text-left text-xs pointer-events-auto ${
             placement === 'top'
               ? 'bottom-full mb-2 left-1/2 -translate-x-1/2'
               : 'top-full mt-2 left-1/2 -translate-x-1/2'
@@ -245,8 +280,11 @@ export const TermHelp: React.FC<TermHelpProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-radius-sm"
+              onClick={() => {
+                containerRef.current?.querySelector<HTMLElement>('[aria-expanded]')?.focus();
+                close();
+              }}
+              className="max-md:min-h-11 max-md:min-w-11 inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-radius-sm"
               aria-label="Fechar ajuda"
             >
               <X className="h-3 w-3" />

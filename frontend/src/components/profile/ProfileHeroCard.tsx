@@ -1,4 +1,5 @@
 import React from 'react';
+import { profileDateKey } from '../../lib/profileDate';
 import {
   Edit3,
   Flame,
@@ -36,11 +37,14 @@ export const ProfileHeroCard: React.FC<ProfileHeroCardProps> = ({
   onOpenDoctorBriefing,
 }) => {
   const protocol = profile.protocol || {
-    status: 'Protocolo Ativo',
+    status: '',
+    start_date: profile.protocol_start_date,
     streak_days: null,
     longevity_goals: profile.longevity_goals || [],
   };
 
+  const start = protocol.start_date?.slice(0, 10);
+  const started = Boolean(start && start <= profileDateKey(profile.timezone) && protocol.streak_days != null && protocol.streak_days >= 0);
   const initial = profile.name ? profile.name[0].toUpperCase() : 'P';
   const goals = protocol.longevity_goals && protocol.longevity_goals.length > 0
     ? protocol.longevity_goals
@@ -74,14 +78,14 @@ export const ProfileHeroCard: React.FC<ProfileHeroCardProps> = ({
               <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                 {profile.name}
               </h2>
-              <StatusBadge variant="success" dot>
-                {protocol.status || 'Protocolo Ativo'}
+              <StatusBadge variant={started ? "success" : "neutral"} dot>
+                {started ? protocol.status || 'Protocolo iniciado' : protocol.start_date ? 'Início não confirmado' : 'Protocolo sem data de início'}
               </StatusBadge>
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {profile.email || 'Sem e-mail'} • Perfil do Longevidade Hub
-              {protocol.streak_days !== undefined && protocol.streak_days !== null && protocol.streak_days > 0 && (
+              {started && protocol.streak_days !== undefined && protocol.streak_days !== null && protocol.streak_days > 0 && (
                 <span className="ml-2 font-medium text-emerald-600 dark:text-emerald-400">
                   • Dia {protocol.streak_days} contínuo
                 </span>

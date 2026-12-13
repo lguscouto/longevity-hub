@@ -4,6 +4,12 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SyncStatusBadge, SyncState } from './SyncStatusBadge';
 
 describe('SyncStatusBadge Component', () => {
+  it('mantém a falha visível mesmo com sucesso anterior', () => {
+    render(<SyncStatusBadge state="error" lastSyncTime="08:45" />);
+    expect(screen.getByText('Falha na sincronização')).toBeInTheDocument();
+    expect(screen.queryByText(/sincronizado 08:45/i)).toBeNull();
+  });
+
   const ALL_STATES: SyncState[] = [
     'never',
     'syncing',

@@ -118,7 +118,7 @@ export function TimeRangeControl<T extends string | number = string | number>({
               }
             }}
             onKeyDown={e => handleKeyDown(e, idx)}
-            className={`rounded-radius-sm transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-950 ${sizeClasses} ${
+            className={`max-md:min-h-11 max-md:min-w-11 rounded-radius-sm transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-950 ${sizeClasses} ${
               isSelected ? activeStyle : inactiveStyle
             } ${opt.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
           >

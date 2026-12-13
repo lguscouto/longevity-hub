@@ -15,8 +15,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs min-h-[36px] rounded-radius-md gap-1.5 after:absolute after:-inset-y-1 md:after:hidden',
-  md: 'px-4 py-2 text-xs sm:text-sm min-h-[40px] rounded-radius-md gap-2 after:absolute after:-inset-y-0.5 md:after:hidden',
+  sm: 'px-3 py-1.5 text-xs min-h-[36px] rounded-radius-md gap-1.5',
+  md: 'px-4 py-2 text-xs sm:text-sm min-h-[40px] rounded-radius-md gap-2',
   lg: 'px-5 py-2.5 text-sm sm:text-base min-h-[48px] rounded-radius-md gap-2.5',
 };
 
@@ -42,7 +42,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={isDisabled}
-        className={`relative inline-flex font-bold items-center justify-center transition-colors select-none shrink-0 ${
+        className={`relative inline-flex max-md:min-h-11 max-md:min-w-11 font-bold items-center justify-center transition-colors select-none shrink-0 ${
           variantClasses[variant]
         } ${sizeClasses[size]} ${
           isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'

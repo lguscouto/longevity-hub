@@ -57,6 +57,8 @@ import {
   type MetricProvenanceEntry,
 } from './lib/dataSemantics'
 import type { PipelineRun } from './components/PipelineStatusPanel'
+import { evaluateSyncStale } from './lib/dataSemantics'
+import type { TimelineFilters } from './components/timeline/TimelineView'
 import type { SyncState } from './components/ui/SyncStatusBadge'
 import type { SyncProgress, SyncResult } from './components/SyncProgressModal'
 import { DashboardEditor } from './components/dashboard/DashboardEditor'
@@ -216,6 +218,7 @@ export default function App({
   const [activeTab, setActiveTab] = useState<Tab>(getInitialTab)
   const [historyDate, setHistoryDate] = useState<string | null>(null)
   const [civilClock, setCivilClock] = useState(() => new Date())
+  const [timelineFilters, setTimelineFilters] = useState<TimelineFilters>()
   const [daysRange, setDaysRange] = useState<number>(30)
   const [dashboardPreferences, setDashboardPreferences] = useState<DashboardPreferences>(readDashboardPreferences)
   const [isDashboardEditorOpen, setIsDashboardEditorOpen] = useState(false)
@@ -636,11 +639,13 @@ export default function App({
       if (syncStatus?.last_sync) {
         const timestamp = syncStatus.last_sync.replace(' ', 'T')
         setLastSyncAt(/(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp) ? timestamp : `${timestamp}Z`)
-      }
+      } else setLastSyncAt(null)
       if (syncStatus?.last_status === 'success' || syncStatus?.last_status === 'ok') setSyncState('success')
       else if (syncStatus?.last_status === 'partial') setSyncState('partial')
       else if (syncStatus?.last_status === 'error' || syncStatus?.last_status === 'interrupted') setSyncState('error')
       else if (syncStatus?.last_status === 'not_configured') setSyncState('disconnected')
+      else if (syncStatus?.last_status === 'running') setSyncState('syncing')
+      else if (syncStatus) setSyncState('never')
 
 
       const normalizedPhenoHistory = Array.isArray(nextPhenoHistory) ? nextPhenoHistory : []
@@ -757,7 +762,7 @@ export default function App({
       const coveredUntil =
         result.data_covered_until ||
         (typeof result.zepp === 'object' ? result.zepp.data_covered_until : undefined)
-      if (coveredUntil) setDataCoveredUntil(coveredUntil)
+      setDataCoveredUntil(coveredUntil ?? null)
 
       if (result.status === 'ok' || result.status === 'partial') {
         if (result.status === 'partial' || unprocessable > 0 || warningsList.length > 0) {
@@ -1238,9 +1243,10 @@ export default function App({
           isSyncing={isSyncing}
           isSyncingGoogle={isSyncingGoogle}
           lastSyncTime={lastSyncTime}
-          syncState={moduleErrors['Sincronização'] ? 'unavailable' : syncState}
+          syncState={moduleErrors['Sincronização'] ? 'unavailable' :
+            syncState === 'success' && evaluateSyncStale(lastSyncAt) ? 'stale' : syncState}
           dataCoveredUntil={dataCoveredUntil}
-          onOpenSyncStatus={() => setIsSyncModalOpen(true)}
+          onOpenSyncStatus={() => isSyncing || isSyncingGoogle ? setIsSyncModalOpen(true) : handleSelectTab('integrations')}
         />
       )}
 
@@ -1303,6 +1309,7 @@ export default function App({
             {activeTab === 'overview' && dashboardPreferences.active === 'classic' && (
               <>
                 <DateNavigator
+                  showRange={false}
                   selectedDate={selectedDate}
                   todayDate={todayDate}
                   onDateChange={setSelectedDate}
@@ -1557,7 +1564,12 @@ export default function App({
 
             {activeTab === 'timeline' && (
               <Suspense fallback={<div className="py-12 flex justify-center"><LoadingIndicator label="Carregando Linha do Tempo..." size="md" /></div>}>
-                <TimelineView />
+                <TimelineView
+                  filters={timelineFilters}
+                  onFilterChange={setTimelineFilters}
+                  selectedDate={selectedDate}
+                  onOpenDay={day => { setSelectedDate(day); handleSelectTab('overview') }}
+                />
               </Suspense>
             )}
 

@@ -150,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
       ref={isActive ? activeSubNavRef : undefined}
       onClick={() => handleTabClick(id)}
       aria-current={isActive ? 'page' : undefined}
-      className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-radius-md text-xs transition-colors shrink-0 whitespace-nowrap ${
+      className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-md:min-h-11 rounded-radius-md text-xs transition-colors shrink-0 whitespace-nowrap ${
         isActive ? activeSubClass : inactiveSubClass
       }`}
     >

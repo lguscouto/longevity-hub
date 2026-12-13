@@ -26,6 +26,18 @@ export const ProfileSystemSection: React.FC<ProfileSystemSectionProps> = ({
 }) => {
   return (
     <div className="space-y-6 animate-fadeIn" role="region" aria-label="Diagnóstico e Sistema">
+      <section className="space-y-3 rounded-radius-xl border border-border-default bg-surface-card p-5">
+        <h3 className="text-base font-bold">Privacidade e cópias de segurança</h3>
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          <div><dt className="font-semibold">Exportação</dt><dd className="text-content-secondary">O resumo para consulta e o relatório semanal contêm informações pessoais. Guarde o arquivo em local privado. Ele não restaura o sistema.</dd></div>
+          <div><dt className="font-semibold">Backup</dt><dd className="text-content-secondary">O ZIP local inclui o banco, fotos disponíveis e manifesto. Não é criptografado e não inclui as credenciais do cofre. Proteja e verifique a cópia.</dd></div>
+          <div><dt className="font-semibold">Restauração</dt><dd className="text-content-secondary">Restaure primeiro em uma pasta isolada. Substituir a base em uso pode apagar registros posteriores à cópia.</dd></div>
+        </dl>
+        <details className="text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold text-action-primary">Onde consultar o procedimento</summary>
+          No projeto, abra <code className="break-all">docs/operacao-backup-e-fontes.md</code>. A criação, a verificação e a restauração são manuais. Esta tela não executa essas operações.
+        </details>
+      </section>
       {/* Card de Infraestrutura Local-First */}
       <div className="p-5 rounded-radius-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -34,7 +46,7 @@ export const ProfileSystemSection: React.FC<ProfileSystemSectionProps> = ({
               <Database className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">Armazenamento local</h4>
                 <StatusBadge variant="success">Armazenamento local ativo</StatusBadge>
               </div>

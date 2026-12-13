@@ -40,16 +40,16 @@ describe('Button Primitive', () => {
     expect(btn.querySelector('svg')).toBeInTheDocument();
   });
 
-  it('includes pseudo-element hitbox expansion classes to guarantee >=44px vertical target on mobile', () => {
+  it('reserves layout space to guarantee >=44px vertical target on mobile', () => {
     const { rerender } = render(<Button size="sm">Pequeno</Button>);
     let btn = screen.getByRole('button', { name: /pequeno/i });
     expect(btn).toHaveClass('relative');
-    expect(btn).toHaveClass('after:-inset-y-1');
-    expect(btn).toHaveClass('md:after:hidden');
+    expect(btn).toHaveClass('max-md:min-h-11');
+    expect(btn).toHaveClass('max-md:min-w-11');
 
     rerender(<Button size="md">Médio</Button>);
     btn = screen.getByRole('button', { name: /médio/i });
-    expect(btn).toHaveClass('after:-inset-y-0.5');
-    expect(btn).toHaveClass('md:after:hidden');
+    expect(btn).toHaveClass('max-md:min-h-11');
+    expect(btn).toHaveClass('max-md:min-w-11');
   });
 });

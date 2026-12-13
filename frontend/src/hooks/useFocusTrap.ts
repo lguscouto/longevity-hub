@@ -25,7 +25,9 @@ export const FOCUSABLE_SELECTOR = [
 ].join(', ')
 
 function isVisible(el: HTMLElement): boolean {
-  if (el.hasAttribute('hidden')) return false
+  if (el.closest('[hidden], [inert]')) return false
+  // Um botão pode estar visível no próprio CSS dentro de um grupo oculto.
+  if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) return false
   if (el.style.display === 'none' || el.style.visibility === 'hidden') return false
   if (typeof window !== 'undefined' && window.getComputedStyle) {
     const style = window.getComputedStyle(el)

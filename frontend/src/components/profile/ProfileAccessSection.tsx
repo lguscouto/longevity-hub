@@ -84,6 +84,7 @@ export const ProfileAccessSection: React.FC<ProfileAccessSectionProps> = ({ publ
   const [resetError, setResetError] = useState<string | null>(null);
 
   // Confirmação de exclusão e estado de ação em linha
+  const [toggleTarget, setToggleTarget] = useState<TrainerAccount | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TrainerAccount | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [togglingUser, setTogglingUser] = useState<string | null>(null);
@@ -215,6 +216,7 @@ export const ProfileAccessSection: React.FC<ProfileAccessSectionProps> = ({ publ
       });
     } finally {
       setTogglingUser(null);
+      setToggleTarget(null);
     }
   };
 
@@ -282,6 +284,11 @@ export const ProfileAccessSection: React.FC<ProfileAccessSectionProps> = ({ publ
 
   return (
     <div className="space-y-6 animate-fadeIn" role="region" aria-label="Gestão de Acessos e Personal">
+      <section className="space-y-2 rounded-radius-xl border border-border-default p-4 text-sm">
+        <h3 className="font-bold">Permissões e privacidade</h3>
+        <p>O proprietário gerencia o Hub. O Personal pode consultar exames e avaliações físicas e baixar fotos e arquivos ZIP. O portal não permite editar a base.</p>
+        <p>Revogar o acesso não apaga cópias baixadas. Metas e pareceres locais ficam no perfil do navegador e podem ser vistos por outras contas nesse perfil. Em dispositivos compartilhados, use perfis separados.</p>
+      </section>
       {/* Card de URL Compartilhável */}
       <Card surface="default">
         <CardHeader>
@@ -415,7 +422,7 @@ export const ProfileAccessSection: React.FC<ProfileAccessSectionProps> = ({ publ
                       size="sm"
                       leftIcon={account.is_active ? UserX : UserCheck}
                       loading={togglingUser === account.username}
-                      onClick={() => void handleToggleActive(account)}
+                      onClick={() => setToggleTarget(account)}
                     >
                       {account.is_active ? 'Desativar' : 'Reativar'}
                     </Button>
@@ -615,6 +622,18 @@ export const ProfileAccessSection: React.FC<ProfileAccessSectionProps> = ({ publ
         </form>
       </Modal>
 
+      <ConfirmDialog
+        isOpen={Boolean(toggleTarget)}
+        title={`${toggleTarget?.is_active ? 'Desativar' : 'Reativar'} acesso de ${toggleTarget?.name}?`}
+        description={toggleTarget?.is_active
+          ? 'Encerra as sessões deste Personal imediatamente. A conta pode ser reativada, mas será necessário entrar novamente.'
+          : 'Permite voltar a consultar exames, avaliações e fotos. Você pode desativar o acesso novamente.'}
+        confirmLabel={toggleTarget?.is_active ? 'Confirmar desativação' : 'Confirmar reativação'}
+        isDestructive={toggleTarget?.is_active}
+        loading={Boolean(togglingUser)}
+        onConfirm={() => { if (toggleTarget) void handleToggleActive(toggleTarget); }}
+        onClose={() => setToggleTarget(null)}
+      />
       {/* Confirmação de Exclusão */}
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

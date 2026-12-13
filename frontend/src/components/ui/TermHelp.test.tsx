@@ -41,6 +41,18 @@ describe('TermHelp', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it('mantém a ajuda no primeiro clique depois de hover e foco e fecha no segundo', () => {
+    render(<TermHelp termKey="apob" />);
+    const button = screen.getByRole('button');
+    fireEvent.mouseEnter(button.parentElement!);
+    fireEvent.focus(button);
+    fireEvent.click(button);
+    fireEvent.mouseLeave(button.parentElement!);
+    expect(screen.getByRole('tooltip')).toBeVisible();
+    fireEvent.click(button);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('toggles on click and closes when Escape is pressed', () => {
     render(<TermHelp termKey="apob" />);
     const button = screen.getByRole('button', { name: /entender apob/i });
