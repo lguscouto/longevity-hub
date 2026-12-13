@@ -1079,9 +1079,9 @@ export default function App({
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Idades biológicas e medidas relacionadas são exibidas separadamente, com método e data disponíveis.</p>
             </header>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Idade cronológica</p><p className="mt-1 font-semibold tabular-nums">{profile.chronological_age != null ? `${formatDecimal(profile.chronological_age)} anos` : 'Não informada'}</p></div>
-              <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">VO₂ máximo · {customActiveMetric?.vo2_max_measured_at ?? 'data não informada'}</p><p className="mt-1 font-semibold tabular-nums">{customActiveMetric?.vo2_max != null ? `${formatDecimal(customActiveMetric.vo2_max)} mL/kg/min` : 'Sem registro nesta data'}</p></div>
-              <div className="rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-slate-500">Estimativas biológicas</p><p className="mt-1 text-sm text-slate-700 dark:text-slate-300">PhenoAge e KDM têm metodologias e limitações distintas.</p></div>
+              <div className="rounded-radius-md bg-surface-canvas p-3"><p className="text-xs text-content-secondary">Idade cronológica</p><p className="mt-1 font-semibold tabular-nums">{profile.chronological_age != null ? `${formatDecimal(profile.chronological_age)} anos` : 'Não informada'}</p></div>
+              <div className="rounded-radius-md bg-surface-canvas p-3"><p className="text-xs text-content-secondary">VO₂ máximo · {customActiveMetric?.vo2_max_measured_at ?? 'data não informada'}</p><p className="mt-1 font-semibold tabular-nums">{customActiveMetric?.vo2_max != null ? `${formatDecimal(customActiveMetric.vo2_max)} mL/kg/min` : 'Sem registro nesta data'}</p></div>
+              <div className="rounded-radius-md bg-surface-canvas p-3"><p className="text-xs text-content-secondary">Estimativas biológicas</p><p className="mt-1 text-sm text-slate-700 dark:text-slate-300">PhenoAge e KDM têm metodologias e limitações distintas.</p></div>
             </div>
             {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <>{historicalAgeNotice}<PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} /></>}
           </section>

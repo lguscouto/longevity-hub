@@ -41,7 +41,8 @@ describe('Header & Navigation Second Pass (UX_UI_55)', () => {
   });
   it('renders branding and primary navigation tabs', () => {
     renderHeader();
-    expect(screen.getByText('LONGEVIDADE')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Longevidade Hub' })).toBeVisible();
+    expect(document.querySelector('header img')).toHaveAttribute('src', '/longevidade-icon.svg');
     expect(screen.getByRole('button', { name: /Hoje/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Saúde/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Treinos/i })).toBeInTheDocument();

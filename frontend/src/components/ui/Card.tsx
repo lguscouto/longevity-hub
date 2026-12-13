@@ -5,9 +5,9 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const surfaceClasses = {
-  default: 'bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 shadow-card',
-  raised: 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-dialog',
-  highlight: 'bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-subtle',
+  default: 'bg-surface-card border border-border-default shadow-none',
+  raised: 'bg-surface-elevated border border-border-default shadow-dialog',
+  highlight: 'bg-surface-canvas border border-border-default shadow-none',
 };
 
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
@@ -31,7 +31,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    className={`p-5 pb-3 border-b border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${className}`}
+    className={`p-5 pb-3 border-b border-border-default flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${className}`}
     {...props}
   >
     {children}
@@ -74,7 +74,7 @@ export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    className={`p-5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3 ${className}`}
+    className={`p-5 pt-3 border-t border-border-default flex items-center justify-between gap-3 ${className}`}
     {...props}
   >
     {children}

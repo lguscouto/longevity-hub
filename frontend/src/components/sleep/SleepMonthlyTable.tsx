@@ -415,7 +415,7 @@ export const SleepMonthlyTable: React.FC<SleepMonthlyTableProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-cyan-500" />
+                <Calendar className="h-4 w-4 text-data-derived" />
                 Médias de Sono de Cada Mês
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -444,7 +444,7 @@ export const SleepMonthlyTable: React.FC<SleepMonthlyTableProps> = ({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-cyan-500" />
+              <Calendar className="h-5 w-5 text-data-derived" />
               {selectedMonth !== 'all'
                 ? `Histórico de sono — ${selectedLabel} (${tableData.length})`
                 : `Histórico de sono (${tableData.length})`}
@@ -464,7 +464,7 @@ export const SleepMonthlyTable: React.FC<SleepMonthlyTableProps> = ({
                 placeholder="Filtrar por data..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                leftIcon={<Search className="h-4 w-4 text-slate-400" />}
+                leftIcon={<Search className="h-4 w-4 text-content-secondary" />}
               />
             </div>
 

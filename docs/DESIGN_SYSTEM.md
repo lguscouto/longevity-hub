@@ -25,11 +25,12 @@ Usar sempre os tokens CSS/Tailwind definidos em `index.css` e `tailwind.config.j
 
 | Grupo | Classes Tailwind | Variáveis CSS (`light` / `dark`) | Uso |
 | :--- | :--- | :--- | :--- |
-| **Superfícies** | `bg-surface-canvas`, `bg-surface-panel`, `bg-surface-card`, `bg-surface-elevated`, `bg-surface-overlay` | `--surface-canvas` (`#f8fafc` / `#0B0F17`), `--surface-panel` (`#ffffff` / `#0F172A`), `--surface-card` (`#ffffff` / `#131C2E`), `--surface-elevated` (`#ffffff` / `#1E293B`), `--surface-overlay` | Fundo raiz, barras/painéis, cards, popovers/tooltips e backdrops modais |
-| **Bordas** | `border-border-subtle`, `border-border-default`, `border-border-strong`, `border-border-focus`, `border-border-danger` | `--border-subtle`, `--border-default`, `--border-strong`, `--border-focus` (`#10b981` / `#34d399`), `--border-danger` (`#f43f5e` / `#fb7185`) | Divisores, contornos de cards/inputs, foco e erro |
-| **Texto** | `text-content-primary`, `text-content-secondary`, `text-content-tertiary`, `text-content-disabled`, `text-content-inverse` | `--text-primary` (`#0f172a` / `#f8fafc`), `--text-secondary` (`#475569` / `#cbd5e1`), `--text-tertiary` (`#64748b` / `#94a3b8`), `--text-disabled`, `--text-inverse` | Hierarquia textual com contraste mínimo **4.5:1** (texto normal) e **3:1** (grande) |
-| **Semântica de dados** | `data-observed`, `data-derived`, `data-model`, `data-inference`, `data-reference` | `--data-observed` (`#10b981`/`#34d399`), `--data-derived` (`#06b6d4`/`#22d3ee`), `--data-model` (`#8b5cf6`/`#a78bfa`), `--data-inference` (`#f59e0b`/`#fbbf24`), `--data-reference` (`#64748b`/`#94a3b8`) | Natureza epistemológica das métricas e análises |
-| **Estados clínicos** | `emerald` (ótimo/observado), `cyan`/`sky` (clínico/derivado), `indigo`/`violet` (IA/modelos), `amber` (atenção/pendente), `rose` (alerta/erro/destrutivo) | Paleta Tailwind semântica | Badges, status de exames, alertas e ações destrutivas |
+| **Superfícies** | `bg-surface-canvas`, `bg-surface-panel`, `bg-surface-card`, `bg-surface-elevated`, `bg-surface-overlay` | Fundo `#F4F8F7` / `#0B171C`, painel e cartão `#FFFFFF` / `#11242A` | A elevação de elementos flutuantes usa sombra. `glass-panel` e `glass-card` são aliases opacos |
+| **Bordas** | `border-border-default`, `border-border-strong`, `border-border-focus`, `border-border-danger` | Divisor `#CEDFDC` / `#2B454A`, contorno forte `#67807D` / `#729692` | Divisores agrupam conteúdo. Usar o contorno forte nos campos e o token de foco na navegação por teclado |
+| **Texto** | `text-content-primary`, `text-content-secondary`, `text-content-tertiary`, `text-content-disabled`, `text-content-inverse` | Principal `#112E32` / `#EEF8F6`, secundário `#435E62` / `#B0C9C7` | Contraste mínimo de 4,5 para texto normal e 3 para texto grande |
+| **Semântica de dados** | `data-observed`, `data-derived`, `data-model`, `data-inference`, `data-reference` | `#007564` / `#68DEC9`, `#156283` / `#89CFF4`, `#5A45AC` / `#C2B5FF`, `#923C70` / `#FFB8DE`, `#435E62` / `#B0C9C7` | Observação, cálculo, modelo, inferência e referência, sempre com identificação textual |
+| **Estados** | `state-favorable`, `state-attention`, `state-alert`, `state-missing` | `#146343` / `#80E3B2`, `#874407` / `#FFD08A`, `#A01C36` / `#FF9BAA`, `#435E62` / `#B0C9C7` | Favorável, atenção, alerta e indisponível. `state-caution` preserva a faixa intermediária inferior na prontidão |
+| **Marca e ação** | `text-brand`, `bg-action-primary`, `hover:bg-action-hover`, `active:bg-action-pressed` | `#006B5B` / `#5ADBC3` | Canais independentes. Usar `text-content-inverse` sobre a ação primária |
 
 ---
 
@@ -60,7 +61,7 @@ Fontes empacotadas localmente via Fontsource em `tailwind.config.js`:
   - `rounded-surface-lg` / `rounded-radius-xl` / `rounded-dialog` = `1rem` (`16px`): modais e drawers.
   - `rounded-pill` / `rounded-radius-full` = `9999px`: pílulas, avatares, toggles.
   - **Proibidos:** `rounded-3xl` e valores arbitrários `rounded-[...]` (`FAIL`). Evitar classes Tailwind padrão (`rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl`) em favor dos tokens `rounded-radius-*` / `rounded-surface-*`.
-- **Sombras (`tailwind.config.js`):** `shadow-subtle`, `shadow-card`, `shadow-dialog`, `shadow-elevation-1`, `shadow-elevation-2`, `shadow-elevation-3`. Sombras arbitrárias `shadow-[...]` são proibidas.
+- `shadow-subtle` e `shadow-card` são compatibilidade sem sombra. Painéis comuns usam borda, agrupamentos usam espaço e divisores. Reservar `shadow-dialog` e elevação para conteúdo flutuante. Sombras arbitrárias continuam proibidas.
 - **Camadas `z-index`:** `base (0)` < `sticky (20)` < `dropdown (30)` < `drawer (40)` < `modal (50)` < `confirm (60)` < `toast (70)`.
 
 ---
@@ -69,7 +70,7 @@ Fontes empacotadas localmente via Fontsource em `tailwind.config.js`:
 
 Antes de criar controles nativos (`<button>`, `<input>`, `<select>`, `<textarea>`) ou cartões manuais, reutilize os primitives exportados em [index.ts](file:///e:/hermes/longevidade/frontend/src/components/ui/index.ts):
 
-- **Ações:** `Button` (`primary`, `secondary`, `outline`, `ghost`, `danger`; tamanhos `sm`/`md`/`lg`), `IconButton` (exige `aria-label` e alvo mínimo `44×44px` em mobile), `TimeRangeControl`.
+- **Ações:** `Button` (`primary`, `secondary`, `outline`, `ghost`, `destructive`; tamanhos `sm`/`md`/`lg`), `IconButton` (exige `aria-label` e alvo mínimo `44×44px` em mobile), `TimeRangeControl`.
 - **Formulários:** `FormField`, `Input`, `Checkbox`, `Select`, `Textarea`, `CompoundCombobox`.
 - **Contêineres e Feedback:** `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`), `Modal`, `Drawer`, `ConfirmDialog`, `Toast` (`useToast`).
 - **Estados e Dados:** `EmptyState` (o que falta + próxima ação), `LoadingIndicator` (`role="status"` + respeito a `prefers-reduced-motion`), `ErrorState` (erro explícito + ação de recuperação), `StatusBadge`, `SyncStatusBadge` (8 estados: `never`, `syncing`, `success`, `partial`, `error`, `expired`, `disconnected`, `stale`), `SourceTag`, `TermHelp`, `ResponsiveDataTable`.
@@ -111,17 +112,26 @@ npm run audit:design-system
 
 - **16 regras em 7 categorias:** Tipografia, Raio (`radius.*`), Gradientes (`gradients.bg`), Efeitos (`effects.glow`, `effects.backdrop-blur`, `effects.arbitrary-shadow`), Foco (`focus.outline-none`), Movimento (`motion.decorative`) e Controles nativos (`native.*` fora de `components/ui/`).
 - **Estados:** `PASS` (0 abertos) | `EXCEPTION` (marcado com `ds-exception: DSX-NNN` e registrado em `DESIGN_SYSTEM_EXCEPTIONS.md`) | `WARN` (dívida legada ≤ `audit-baseline.json`) | `FAIL` (regressão acima do baseline ou exceção órfã — bloqueia CI).
-- **Baseline atual registrado (`frontend/audit-baseline.json`, gerado em 2026-11-24):**
-  - Teto máximo aberto permitido: `radius.non-token: 319`, `native.button: 117`, `native.input: 6` (0 nas demais regras; dívida aberta atual observada já em queda).
-  - Exceções formais registradas: `DSX-001` a `DSX-021` em [DESIGN_SYSTEM_EXCEPTIONS.md](file:///e:/hermes/longevidade/docs/DESIGN_SYSTEM_EXCEPTIONS.md).
+- **Teto de dívida técnica** em `frontend/audit-baseline.json`, reduzido em 13/12/2026
+  - `radius.non-token` 303, `native.button` 112, `native.input` 6 e demais regras em zero.
+  - Registro em [DESIGN_SYSTEM_EXCEPTIONS.md](DESIGN_SYSTEM_EXCEPTIONS.md). Permanecem dez ocorrências justificadas.
   - Nunca aumentar `audit-baseline.json` manualmente; após reduzir ocorrências, executar `npm run audit:design-system:baseline` (*ratchet down*).
 
 ## Confiabilidade da apresentação · revisão 01
 
-- Em `Button` primário, aplicar texto branco sobre `emerald-700`, com `emerald-800` no hover e `emerald-900` no pressionamento. Na navegação principal selecionada, usar branco sobre `emerald-700` no claro e `slate-950` sobre `emerald-500` no escuro. Confirmar a combinação na superfície real. Manter fórmulas, datas e ausências legíveis, inclusive o traço com `text-content-secondary`.
+- A ação primária usa o par `bg-action-primary` e `text-content-inverse`. Na navegação selecionada, combinar destaque cromático com peso e sublinhado no desktop e fundo tonal no celular. Verificar a superfície efetiva também para fórmulas, datas e sinais ausentes.
 - O nome acessível começa pelo rótulo visível. Usar **Rotina** nos dois formatos e anunciar a seção ativa por `aria-current="page"`. Em uma nova tentativa, manter o foco em uma região identificada que permaneça montada.
 - Aguardar a resposta válida antes de anunciar vazio. Distinguir carga inicial, atualização, erro por fonte e recuperação. Em resumos, contar somente valores disponíveis, conservar zero medido e indicar data, unidade e origem quando conhecidas. Preservar o nome do marcador e permitir quebra de linha.
 - Informar a cobertura de cada indicador. Lacunas interrompem linhas e pontos isolados permanecem visíveis. Exibir kg e percentual em planos separados. Manter as referências identificadas. Uma estimativa isolada deve identificar modelo, data e referência disponível, sem sugerir trajetória.
 - Distinguir síntese gerada de observação documentada. Sem evidência estruturada, explicitar a ausência de fontes. Mostrar andamento indeterminado quando apenas início e fim são confirmados.
 
 [Relatório e limites da validação](PLANS/UX_REAUDIT/01_CONFIABILIDADE.md) · [Comparador local](PLANS/UX_REAUDIT/evidencias/01/index.html)
+
+## Proposta C · identidade aprovada e aplicada
+
+A assinatura combina o símbolo de pulso em campo sólido com o nome Longevidade Hub. [Brand e PulseMark](../frontend/src/components/ui/Brand.tsx) compartilham o [mesmo SVG do favicon](../frontend/public/longevidade-icon.svg). A marca possui traço de 1,25 px a 16 px e 2,5 px a 32 px. A linha vertical do cartão de prontidão identifica a marca, independentemente da faixa da nota.
+
+- Adotar incrementos de 4, 8, 12, 16, 24, 32 e 48 px. A fonte de leitura permanece Plus Jakarta Sans Variable. Usar algarismos tabulares e reservar JetBrains Mono Variable para medidas alinhadas, eixos e dados técnicos.
+- Button e IconButton consomem [as cinco variantes compartilhadas](../frontend/src/components/ui/buttonVariants.ts). Preservar os nomes de tamanho e a semântica de ativação. No controle por ícone, manter nome acessível.
+- [A verificação em Chromium](../frontend/e2e/design-system-rendered.spec.ts) cobre cores efetivas nos dois temas, geometria e traço de SVG, foco, favicon e largura. A auditoria de código permanece independente.
+- [Protótipo histórico](PLANS/UX_REAUDIT/evidencias/02/index.html) · [Comparação do produto](PLANS/UX_REAUDIT/evidencias/02/aplicacao/index.html) · [Relatório](PLANS/UX_REAUDIT/02_DESIGN_SYSTEM.md). O protótipo contém dados sintéticos. A estrutura de navegação e o painel padrão continuam os da aplicação.

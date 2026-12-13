@@ -24,7 +24,7 @@ export const SleepFilters: React.FC<SleepFiltersProps> = ({
     <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-xs uppercase tracking-wider">
-          <Filter className="h-4 w-4 text-cyan-500" />
+          <Filter className="h-4 w-4 text-data-derived" />
           <span>Filtrar por Mês:</span>
         </div>
 

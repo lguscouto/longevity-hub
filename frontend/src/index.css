@@ -2,95 +2,114 @@
 @config "../tailwind.config.js";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Proposta C. A escala neutra também cobre os utilitários legados. */
+@theme {
+  --color-slate-50: #F4F8F7;
+  --color-slate-100: #E8F1EF;
+  --color-slate-200: #CEDFDC;
+  --color-slate-300: #B0C9C7;
+  --color-slate-400: #99B5B4;
+  --color-slate-500: #536D70;
+  --color-slate-600: #435E62;
+  --color-slate-700: #324F53;
+  --color-slate-800: #203B41;
+  --color-slate-900: #11242A;
+  --color-slate-950: #0B171C;
+  --color-emerald-700: #006B5B;
+  --color-emerald-800: #00574A;
+  --color-emerald-900: #00483E;
+}
+
 @layer base {
   :root {
-    --bg-main: #f8fafc;
-    --text-main: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --glass-panel-bg: #ffffff;
-    --glass-panel-border: #dbe3ee;
-    --glass-card-bg: #ffffff;
-    --glass-card-border: #e2e8f0;
-    --focus-ring: #10b981;
-
-    /* Canonical Semantic Surfaces (UX_UI_48) */
-    --surface-canvas: #f8fafc;
-    --surface-panel: #ffffff;
-    --surface-card: #ffffff;
-    --surface-elevated: #ffffff;
-    --surface-overlay: rgba(15, 23, 42, 0.7);
-
-    /* Canonical Semantic Borders (UX_UI_48) */
-    --border-subtle: #f1f5f9;
-    --border-default: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --border-focus: #10b981;
-    --border-danger: #f43f5e;
-
-    /* Canonical Semantic Text (UX_UI_48) */
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-tertiary: #64748b;
-    --text-disabled: #94a3b8;
-    --text-inverse: #ffffff;
-
-    /* Canonical Semantic Data Colors (UX_UI_48) */
-    --data-observed: #10b981;
-    --data-derived: #06b6d4;
-    --data-model: #8b5cf6;
-    --data-inference: #f59e0b;
-    --data-reference: #64748b;
-
+    --surface-canvas: #F4F8F7;
+    --surface-panel: #FFFFFF;
+    --surface-muted: #E3EFEB;
+    --surface-tint: #E1F3EE;
+    --surface-overlay: rgb(7 24 31 / 58%);
+    --border-default: #CEDFDC;
+    --border-strong: #67807D;
+    --text-primary: #112E32;
+    --text-secondary: #435E62;
+    --text-tertiary: #536D70;
+    --text-inverse: #FFFFFF;
+    --brand-pulse: #006B5B;
+    --action-primary: #006B5B;
+    --action-hover: #00574A;
+    --action-pressed: #00483E;
+    --state-favorable: #146343;
+    --state-attention: #874407;
+    --state-caution: #A95107;
+    --state-alert: #A01C36;
+    --state-missing: #435E62;
+    --data-observed: #007564;
+    --data-derived: #156283;
+    --data-model: #5A45AC;
+    --data-inference: #923C70;
+    --data-reference: #435E62;
     color-scheme: light;
   }
 
   .dark {
-    --bg-main: #0B0F17;
-    --text-main: #F1F5F9;
-    --text-secondary: #CBD5E1;
-    --text-muted: #94A3B8;
-    --glass-panel-bg: rgba(19, 27, 41, 0.85);
-    --glass-panel-border: rgba(255, 255, 255, 0.08);
-    --glass-card-bg: #131C2E;
-    --glass-card-border: rgba(255, 255, 255, 0.08);
-    --focus-ring: #34d399;
-
-    /* Canonical Semantic Surfaces (UX_UI_48) */
-    --surface-canvas: #0B0F17;
-    --surface-panel: #0F172A;
-    --surface-card: #131C2E;
-    --surface-elevated: #1E293B;
-    --surface-overlay: rgba(2, 6, 23, 0.85);
-
-    /* Canonical Semantic Borders (UX_UI_48) */
-    --border-subtle: #1e293b;
-    --border-default: #334155;
-    --border-strong: #475569;
-    --border-focus: #34d399;
-    --border-danger: #fb7185;
-
-    /* Canonical Semantic Text (UX_UI_48) */
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-tertiary: #94a3b8;
-    --text-disabled: #64748b;
-    --text-inverse: #0f172a;
-
-    /* Canonical Semantic Data Colors (UX_UI_48) */
-    --data-observed: #34d399;
-    --data-derived: #22d3ee;
-    --data-model: #a78bfa;
-    --data-inference: #fbbf24;
-    --data-reference: #94a3b8;
-
+    --surface-canvas: #0B171C;
+    --surface-panel: #11242A;
+    --surface-muted: #2C4247;
+    --surface-tint: #173E3E;
+    --surface-overlay: rgb(3 12 16 / 78%);
+    --border-default: #2B454A;
+    --border-strong: #729692;
+    --text-primary: #EEF8F6;
+    --text-secondary: #B0C9C7;
+    --text-tertiary: #99B5B4;
+    --text-inverse: #0B171C;
+    --brand-pulse: #5ADBC3;
+    --action-primary: #5ADBC3;
+    --action-hover: #89ECD9;
+    --action-pressed: #40CAB2;
+    --state-favorable: #80E3B2;
+    --state-attention: #FFD08A;
+    --state-caution: #FFC57A;
+    --state-alert: #FF9BAA;
+    --state-missing: #B0C9C7;
+    --data-observed: #68DEC9;
+    --data-derived: #89CFF4;
+    --data-model: #C2B5FF;
+    --data-inference: #FFB8DE;
+    --data-reference: #B0C9C7;
     color-scheme: dark;
   }
 
+  :root, .dark {
+    --surface-card: var(--surface-panel);
+    --surface-elevated: var(--surface-panel);
+    --border-subtle: var(--border-default);
+    --border-focus: var(--action-primary);
+    --border-danger: var(--state-alert);
+    --text-disabled: var(--text-tertiary);
+    --focus-ring: var(--border-focus);
+    --bg-main: var(--surface-canvas);
+    --text-main: var(--text-primary);
+    --text-muted: var(--text-tertiary);
+    --glass-panel-bg: var(--surface-panel);
+    --glass-card-bg: var(--surface-card);
+    --glass-panel-border: var(--border-default);
+    --glass-card-border: var(--border-default);
+  }
+
   body {
+    font-variant-numeric: tabular-nums;
     background-color: var(--bg-main);
     color: var(--text-main);
     transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .lucide {
+    stroke-width: 1.85;
   }
 
   /* Foco visível acessível por teclado */
@@ -101,6 +120,15 @@
 }
 
 /* Canonical Semantic Surfaces (UX_UI_60) */
+.brand-mark {
+  border-radius: 28.125%;
+}
+
+.dark .brand-mark {
+  outline: 1px solid var(--brand-pulse);
+  outline-offset: -1px;
+}
+
 .surface-panel {
   background-color: var(--surface-panel);
   border: 1px solid var(--border-default);
@@ -117,44 +145,8 @@
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
 }
 
-/* Modelos de painel alinhados à sobriedade clínica do Design System */
-.dashboard-theme-day {
-  background-color: var(--surface-panel);
-  border-color: var(--border-default);
-}
-
-.dark .dashboard-theme-day {
-  background-color: var(--surface-panel);
-  border-color: #1e3a32;
-}
-
-.dashboard-theme-trends {
-  background-color: var(--surface-panel);
-  border-color: var(--border-default);
-}
-
-.dark .dashboard-theme-trends {
-  background-color: var(--surface-panel);
-  border-color: #1e2f46;
-}
-
-.dashboard-theme-modular {
-  background-color: var(--surface-panel);
-  border-color: var(--border-default);
-}
-
-.dark .dashboard-theme-modular {
-  background-color: var(--surface-panel);
-  border-color: #2e2652;
-}
-
 .dashboard-trend-card {
-  background-color: var(--surface-card);
-  border-color: var(--border-default);
-}
-
-.dark .dashboard-trend-card {
-  background-color: var(--surface-card);
+  background-color: var(--surface-panel);
   border-color: var(--border-default);
 }
 
@@ -163,19 +155,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Moderação de Glassmorphism e Superfícies (Legado Controlado U22-P2-01) */
-.glass-panel {
-  background: var(--glass-panel-bg);
-  /* ds-exception: DSX-011 */
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-panel-border);
-}
-
+/* Compatibilidade com painéis legados, sem desfoque em superfícies opacas. */
+.glass-panel,
 .glass-card {
-  background: var(--glass-card-bg);
-  border: 1px solid var(--glass-card-border);
+  background: var(--surface-panel);
+  border: 1px solid var(--border-default);
 }
-
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;

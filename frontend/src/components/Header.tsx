@@ -1,3 +1,4 @@
+import { Brand } from './ui/Brand';
 import React from 'react';
 import {
   Activity,
@@ -131,19 +132,12 @@ export const Header: React.FC<HeaderProps> = ({
     block: 'nearest',
   });
 
-  // Botões inativos com contraste acessível e transição suave
   const inactivePrimaryClass =
-    'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-800/60 transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
-
-  // Botão ativo com contraste sólido e sem arco-íris de gradientes
+    'text-content-secondary hover:bg-surface-tint hover:text-action-primary';
   const activePrimaryClass =
-    'bg-emerald-700 dark:bg-emerald-500 text-white dark:text-slate-950 font-bold shadow-sm focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
-
-  const inactiveSubClass =
-    'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-800/40 transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
-
-  const activeSubClass =
-    'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs border border-slate-200 dark:border-slate-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none';
+    'text-action-primary font-bold bg-surface-tint sm:bg-transparent sm:border-b-2 sm:border-action-primary';
+  const inactiveSubClass = inactivePrimaryClass;
+  const activeSubClass = 'bg-surface-tint text-action-primary font-bold';
 
   const renderSubNavButton = (
     id: string,
@@ -156,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
       ref={isActive ? activeSubNavRef : undefined}
       onClick={() => handleTabClick(id)}
       aria-current={isActive ? 'page' : undefined}
-      className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-radius-md text-xs font-medium transition shrink-0 whitespace-nowrap ${
+      className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-radius-md text-xs transition-colors shrink-0 whitespace-nowrap ${
         isActive ? activeSubClass : inactiveSubClass
       }`}
     >
@@ -170,27 +164,14 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Camada de fundo isolada para não criar containing-block no mobile para a Bottom Nav fixa */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 glass-panel border-b border-slate-200/80 dark:border-slate-800 pointer-events-none"
+        className="absolute inset-0 -z-10 bg-surface-panel border-b border-border-default pointer-events-none"
       />
       {/* Linha Superior: Marca e Ações (Separadas entre Clínicas e Infraestrutura) */}
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-3">
         {/* Marca / Identidade */}
-        <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto justify-between md:justify-start min-w-0">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            {/* ds-exception: DSX-003 */}
-            <div className="h-7 w-7 sm:h-10 sm:w-10 rounded-radius-lg bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-white shrink-0">
-              <Activity className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              {/* ds-exception: DSX-004 */}
-              <h1 className="text-sm sm:text-lg font-bold tracking-tight bg-gradient-to-r from-slate-900 via-slate-700 to-emerald-600 dark:from-white dark:via-slate-200 dark:to-emerald-400 bg-clip-text text-transparent flex items-center gap-1.5 truncate">
-                LONGEVIDADE <span className="text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-radius-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">HUB</span>
-              </h1>
-              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
-                Gestão e acompanhamento pessoal de saúde e longevidade
-              </p>
-            </div>
-          </div>
+        <div className="w-full md:w-auto min-w-0">
+          <Brand heading />
+          <p className="sr-only">Gestão e acompanhamento pessoal de saúde e longevidade</p>
         </div>
 
         {/* Ações Utilitárias Modulares: Clínicas, Infraestrutura e Preferências */}
@@ -212,10 +193,10 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Linha Principal: Bottom Nav no Mobile (< sm) e Barra Consolidada no Desktop (>= sm) */}
-      <div className="max-w-7xl mx-auto sm:py-0.5">
+      <div className="max-w-7xl mx-auto sm:py-0">
         <nav
           aria-label="Navegação Principal"
-          className="fixed bottom-0 inset-x-0 z-sticky grid grid-cols-6 gap-0.5 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 px-1 py-1 shadow-elevation-3 sm:static sm:z-auto sm:gap-1 sm:bg-slate-100/90 dark:sm:bg-slate-900/70 sm:p-1.5 sm:rounded-radius-xl sm:border sm:shadow-none"
+          className="fixed bottom-0 inset-x-0 z-sticky grid grid-cols-6 gap-0.5 bg-surface-panel border-t border-border-default px-1 py-1 sm:static sm:z-auto sm:gap-1 sm:p-0"
         >
           {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive = primaryTab === item.id;
@@ -230,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label={item.label}
                 title={item.id === 'interventions' ? 'Rotina · Intervenções' : undefined}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-0.5 sm:px-3.5 py-1 sm:py-2 min-h-[48px] sm:min-h-[44px] rounded-radius-lg text-xs sm:text-sm font-medium transition-all overflow-hidden ${
+                className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-0.5 sm:px-3.5 py-1 sm:py-2 min-h-[48px] sm:min-h-[44px] rounded-radius-md sm:rounded-none text-xs sm:text-sm transition-colors overflow-hidden focus-visible:-outline-offset-2 ${
                   isActive ? activePrimaryClass : inactivePrimaryClass
                 }`}
               >
@@ -247,7 +228,7 @@ export const Header: React.FC<HeaderProps> = ({
       {primaryTab === 'health' && (
         <div className="max-w-7xl mx-auto pt-0.5 animate-fadeIn">
           <div className="relative">
-            <nav aria-label="Sub-navegação de Saúde" className="flex items-center gap-1 sm:gap-1.5 bg-slate-200/50 dark:bg-slate-950/40 p-1 rounded-radius-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto no-scrollbar">
+            <nav aria-label="Sub-navegação de Saúde" className="flex items-center gap-1 sm:gap-1.5 p-1 border-t border-border-default overflow-x-auto no-scrollbar">
               {renderSubNavButton('labs', 'Exames', Dna, activeTab === 'labs')}
               {renderSubNavButton('biomarkers', 'Biomarcadores', Activity, activeTab === 'biomarkers')}
               {renderSubNavButton('steps', 'Passos Diários', Footprints, activeTab === 'steps')}
@@ -256,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
               {renderSubNavButton('physical-assessments', 'Avaliações Físicas', Camera, activeTab === 'physical-assessments')}
             </nav>
             {/* ds-exception: DSX-005 */}
-            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-200/90 dark:from-slate-950/90 to-transparent pointer-events-none rounded-r-radius-lg sm:hidden" />
+            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface-panel to-transparent pointer-events-none rounded-r-radius-lg sm:hidden" />
           </div>
         </div>
       )}
@@ -264,7 +245,7 @@ export const Header: React.FC<HeaderProps> = ({
       {primaryTab === 'workouts' && (
         <div className="max-w-7xl mx-auto pt-0.5 animate-fadeIn">
           <div className="relative">
-            <nav aria-label="Sub-navegação de Treinos" className="flex items-center gap-1 sm:gap-1.5 bg-slate-200/50 dark:bg-slate-950/40 p-1 rounded-radius-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto no-scrollbar">
+            <nav aria-label="Sub-navegação de Treinos" className="flex items-center gap-1 sm:gap-1.5 p-1 border-t border-border-default overflow-x-auto no-scrollbar">
               {renderSubNavButton('workouts', 'Sessões de Treino', Dumbbell, activeTab === 'workouts')}
               {renderSubNavButton('personal', 'Portal do Personal', UserCheck, activeTab === 'personal')}
             </nav>
@@ -275,12 +256,12 @@ export const Header: React.FC<HeaderProps> = ({
       {primaryTab === 'interventions' && (
         <div className="max-w-7xl mx-auto pt-0.5 animate-fadeIn">
           <div className="relative">
-            <nav aria-label="Sub-navegação de Intervenções" className="flex items-center gap-1 sm:gap-1.5 bg-slate-200/50 dark:bg-slate-950/40 p-1 rounded-radius-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto no-scrollbar">
+            <nav aria-label="Sub-navegação de Intervenções" className="flex items-center gap-1 sm:gap-1.5 p-1 border-t border-border-default overflow-x-auto no-scrollbar">
               {renderSubNavButton('supplements', 'Suplementos e Hormônios', Pill, activeTab === 'supplements')}
               {renderSubNavButton('n-of-1', 'Experimentos pessoais', FlaskConical, activeTab === 'n-of-1')}
             </nav>
             {/* ds-exception: DSX-006 */}
-            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-200/90 dark:from-slate-950/90 to-transparent pointer-events-none rounded-r-radius-lg sm:hidden" />
+            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface-panel to-transparent pointer-events-none rounded-r-radius-lg sm:hidden" />
           </div>
         </div>
       )}
@@ -288,14 +269,14 @@ export const Header: React.FC<HeaderProps> = ({
       {primaryTab === 'profile' && (
         <div className="max-w-7xl mx-auto pt-0.5 animate-fadeIn">
           <div className="relative">
-            <nav aria-label="Sub-navegação de Perfil" className="flex items-center gap-1 sm:gap-1.5 bg-slate-200/50 dark:bg-slate-950/40 p-1 rounded-radius-lg border border-slate-200/80 dark:border-slate-800/80 overflow-x-auto no-scrollbar">
+            <nav aria-label="Sub-navegação de Perfil" className="flex items-center gap-1 sm:gap-1.5 p-1 border-t border-border-default overflow-x-auto no-scrollbar">
               {renderSubNavButton('profile', 'Meu Perfil', User, activeTab === 'profile' || !['integrations', 'system', 'diagnostics', 'access'].includes(activeTab))}
               {renderSubNavButton('integrations', 'Integrações', ShieldCheck, activeTab === 'integrations')}
               {renderSubNavButton('system', 'Diagnóstico e Sistema', Activity, activeTab === 'system' || activeTab === 'diagnostics')}
               {renderSubNavButton('access', 'Acessos', KeyRound, activeTab === 'access')}
             </nav>
             {/* ds-exception: DSX-007 */}
-            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-200/90 dark:from-slate-950/90 to-transparent pointer-events-none rounded-r-radius-lg sm:hidden" />
+            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface-panel to-transparent pointer-events-none rounded-r-radius-lg sm:hidden" />
           </div>
         </div>
       )}

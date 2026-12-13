@@ -54,7 +54,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
           </h3>
           {activeReportMeta?.created_at && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-radius-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300">
-              <Clock className="h-3 w-3 text-cyan-500" aria-hidden="true" />
+              <Clock className="h-3 w-3 text-data-derived" aria-hidden="true" />
               {new Date(activeReportMeta.created_at).toLocaleDateString([], {
                 day: '2-digit',
                 month: '2-digit',
@@ -115,7 +115,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             Fontes não disponibilizadas neste relatório. A janela solicitada não confirma quais medições foram utilizadas.
           </p>
           <div className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5 pt-0.5">
-            <Info className="h-4 w-4 text-amber-500 shrink-0" />
+            <Info className="h-4 w-4 text-state-attention shrink-0" />
             <span>
               Síntese gerada por IA. Confira os resultados nas fontes originais antes de tirar conclusões.
             </span>

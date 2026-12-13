@@ -44,7 +44,12 @@ for (const theme of ['light', 'dark']) {
     await expect(page.getByText('Hemoglobina:', { exact: true }).first()).toBeVisible()
     await expect(page.getByRole('region', { name: 'Resultados dos exames' })).toBeFocused()
     const create = page.getByRole('button', { name: /Novo Painel de Exames/ })
-    await expect(create).toHaveClass(/bg-emerald-700/)
+    await expect(create).toHaveClass(/bg-action-primary/)
+    const dark = theme === 'dark'
+    await expect(create).toHaveCSS('background-color', dark ? 'rgb(90, 219, 195)' : 'rgb(0, 107, 91)')
+    await expect(create).toHaveCSS('color', dark ? 'rgb(11, 23, 28)' : 'rgb(255, 255, 255)')
+    await expect(page.locator('body')).toHaveCSS('background-color', dark ? 'rgb(11, 23, 28)' : 'rgb(244, 248, 247)')
+    await expect(page.locator('header img[src="/longevidade-icon.svg"]').first()).toBeVisible()
     const routine = page.getByRole('button', { name: /^Rotina/ })
     await routine.focus()
     await page.keyboard.press('Enter')

@@ -161,7 +161,7 @@ function DesktopTable<T>({
             {caption}
           </caption>
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase font-semibold tracking-wider text-xs">
+            <tr className="border-b border-border-default text-slate-500 dark:text-slate-400 uppercase font-semibold tracking-wider text-xs">
               {columns.map((col, idx) => (
                 <th
                   key={col.key}
@@ -268,7 +268,7 @@ function RowCards<T>({
                 className={`p-3.5 rounded-radius-md border transition-colors ${
                   selected
                     ? 'border-cyan-500 bg-cyan-500/10 dark:bg-cyan-500/15'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60'
+                    : 'border-border-default bg-surface-card'
                 }`}
               >
                 {onRowClick ? (
@@ -283,7 +283,7 @@ function RowCards<T>({
                         <div key={col.key}>{col.render(row)}</div>
                       ))}
                     </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 mt-0.5" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-content-secondary mt-0.5" aria-hidden="true" />
                   </button>
                 ) : (
                   <div className="flex items-start justify-between gap-2">
@@ -323,7 +323,7 @@ function RowCards<T>({
                 )}
 
                 {actions.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 pt-3 border-t border-border-default flex flex-wrap items-center gap-2">
                     {actions.map((col) => (
                       <React.Fragment key={col.key}>{col.render(row)}</React.Fragment>
                     ))}

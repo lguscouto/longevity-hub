@@ -10,31 +10,16 @@ export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> 
 }
 
 const variantStyles: Record<StatusVariant, { badge: string; dot: string }> = {
-  success: {
-    badge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25',
-    dot: 'bg-emerald-500',
-  },
-  warning: {
-    badge: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25',
-    dot: 'bg-amber-500',
-  },
-  error: {
-    badge: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
-    dot: 'bg-rose-500',
-  },
-  info: {
-    badge: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/25',
-    dot: 'bg-cyan-500',
-  },
-  neutral: {
-    badge: 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
-    dot: 'bg-slate-400',
-  },
+  success: { badge: 'bg-surface-canvas text-state-favorable border-state-favorable/30', dot: 'bg-state-favorable' },
+  warning: { badge: 'bg-surface-canvas text-state-attention border-state-attention/30', dot: 'bg-state-attention' },
+  error: { badge: 'bg-surface-canvas text-state-alert border-state-alert/30', dot: 'bg-state-alert' },
+  info: { badge: 'bg-surface-canvas text-data-derived border-data-derived/30', dot: 'bg-data-derived' },
+  neutral: { badge: 'bg-surface-canvas text-state-missing border-border-default', dot: 'bg-state-missing' },
 };
 
 const sizeStyles = {
-  sm: 'text-xs px-2.5 py-0.5 rounded-full',
-  md: 'text-xs sm:text-sm px-3 py-1 rounded-full font-semibold',
+  sm: 'text-xs px-2.5 py-0.5 rounded-radius-sm',
+  md: 'text-xs sm:text-sm px-3 py-1 rounded-radius-sm font-semibold',
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({

@@ -119,13 +119,13 @@ export const EnergyCircadianWidget: React.FC<EnergyCircadianWidgetProps> = ({ se
           <p className="text-xs text-slate-600 dark:text-slate-300">Despertar: {circadian?.wake_time || '—'} ({circadian?.wake_time_source || 'não informado'}); horário de dormir: {circadian?.target_bedtime || '—'} ({circadian?.target_bedtime_source || 'não informado'}).</p>
 
           <div className="flex items-center gap-2 text-xs">
-            <Sun className="h-4 w-4 text-amber-500 shrink-0" aria-hidden="true" />
+            <Sun className="h-4 w-4 text-state-attention shrink-0" aria-hidden="true" />
             <span className="text-slate-500 dark:text-slate-400">Luz Matinal:</span>
             <span className="font-bold text-slate-900 dark:text-white">{circadian?.morning_sun_window || '—'}</span>
           </div>
 
           <div className="flex items-center gap-2 text-xs">
-            <Coffee className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+            <Coffee className="h-4 w-4 text-state-attention shrink-0" aria-hidden="true" />
             <span className="text-slate-500 dark:text-slate-400">Referência para cafeína (10 h antes):</span>
             <span className="font-bold text-rose-700 dark:text-rose-300">{circadian?.caffeine_cutoff_time || '—'}</span>
           </div>

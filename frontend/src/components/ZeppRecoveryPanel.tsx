@@ -558,7 +558,7 @@ export const ZeppRecoveryPanel: React.FC = () => {
         {capabilities.map((item) => <li key={item.stream} className="flex flex-col sm:flex-row sm:justify-between gap-1 rounded-radius-sm bg-slate-50 dark:bg-slate-800/60 px-3 py-2">
           <span>{item.stream.replace(/_/g, ' ')}</span><span className="text-xs text-slate-500">{streamStatusLabel(item.status)} · recebidos {item.received_count} · aceitos {item.accepted_count} · rejeitados {item.rejected_count} · repetidos {item.duplicate_count}{item.last_success_at ? ` · último sucesso ${item.last_success_at}` : item.error_code ? ` · ${streamErrorLabel(item.error_code)}` : ' · sem sucesso registrado'}</span>
         </li>)}
-      </ul> : <p className="mt-2 text-sm text-slate-500">A sincronização ainda não registrou a cobertura por fluxo.</p>}
+      </ul> : <p className="mt-2 text-sm text-content-secondary">A sincronização ainda não registrou a cobertura por fluxo.</p>}
     </details>
     <details>
       <summary className="cursor-pointer font-semibold text-slate-800 dark:text-slate-200">Alimentação registrada no Zepp</summary>
@@ -575,7 +575,7 @@ export const ZeppRecoveryPanel: React.FC = () => {
           {meal.time != null ? ` · ${String(meal.time)}` : ''}
           {details.length > 0 && <span className="block mt-1 text-xs text-slate-500">{details.join(' · ')}</span>}
         </li>
-      })}</ul> : <p className="mt-2 text-sm text-slate-500">Nenhum registro alimentar disponível nos últimos 30 dias.</p>}
+      })}</ul> : <p className="mt-2 text-sm text-content-secondary">Nenhum registro alimentar disponível nos últimos 30 dias.</p>}
     </details>
     </section>
   </details>

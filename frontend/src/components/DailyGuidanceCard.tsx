@@ -61,10 +61,10 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
     : 'insufficient_data'
 
   const stateColors = {
-    optimal: 'bg-emerald-500/5 dark:bg-emerald-950/20 border-emerald-500/30 text-emerald-600 dark:text-emerald-400',
-    moderate: 'bg-amber-500/5 dark:bg-amber-950/20 border-amber-500/30 text-amber-600 dark:text-amber-400',
-    recover: 'bg-violet-500/5 dark:bg-violet-950/20 border-violet-500/30 text-violet-600 dark:text-violet-400',
-    insufficient_data: 'bg-slate-500/5 dark:bg-slate-900 border-slate-500/30 text-slate-600 dark:text-slate-400',
+    optimal: 'text-state-favorable',
+    moderate: 'text-state-attention',
+    recover: 'text-state-caution',
+    insufficient_data: 'text-state-missing',
   }[stateKey]
 
   const factorsList = Array.isArray(guidance?.factors) ? guidance.factors : []
@@ -107,7 +107,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
           : 'Aguardando histórico contínuo de sono, VFC e recuperação para recomendar intensidade.'
 
     return (
-      <div className="px-4 py-3.5 rounded-radius-xl surface-card border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5">
+      <div className="px-4 py-3.5 rounded-radius-xl surface-card border border-slate-200 dark:border-slate-800 space-y-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
             <div className="p-2 rounded-radius-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 shrink-0">
@@ -161,32 +161,32 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
   }
 
   return (
-    <div className={`p-6 rounded-radius-xl surface-card border ${stateColors} shadow-sm space-y-4`}>
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 rounded-radius-lg border border-border-default border-l-4 border-l-brand bg-surface-card space-y-4">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-radius-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <div className="hidden sm:block text-brand">
             <Compass className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase tracking-wider opacity-75">Como estou hoje?</span>
-              <span className="px-2 py-0.5 rounded-radius-full text-xs font-bold bg-slate-900/10 dark:bg-white/10 uppercase">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-sm font-bold text-content-primary">Como estou hoje?</span>
+              <span className="text-xs font-medium text-content-secondary">
                 {({ high: 'Confiança alta', medium: 'Confiança moderada', low: 'Confiança baixa', unavailable: 'Dados insuficientes' } as Record<string, string>)[guidance?.confidence] || 'Dados insuficientes'}
               </span>
             </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">{guidanceLabel}</h2>
+            <h2 className={`mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight ${stateColors}`}>{guidanceLabel}</h2>
           </div>
         </div>
 
         {guidance?.score != null && (
           <div className="text-right">
-            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{guidance.score}</span>
+          <span className="text-metric text-content-primary">{guidance.score}</span>
             <span className="text-xs font-bold uppercase block text-slate-500 dark:text-slate-400">Score Prontidão</span>
           </div>
         )}
       </div>
 
-      <div className="p-4 rounded-radius-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800/80">
+      <div className="pt-4 border-t border-border-default">
         <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
           Ação Recomendada Hoje
         </span>

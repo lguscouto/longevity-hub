@@ -15,15 +15,15 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         id={id}
         aria-invalid={hasError ? 'true' : undefined}
         aria-describedby={errorId}
-        className={`w-full p-3 rounded-xl text-xs sm:text-sm font-medium transition-all resize-y min-h-[80px]
-          bg-white dark:bg-slate-900 
-          text-slate-900 dark:text-white 
-          placeholder:text-slate-400 dark:placeholder:text-slate-500
+        className={`w-full p-3 rounded-radius-md text-xs sm:text-sm font-medium transition-all resize-y min-h-[80px]
+          bg-surface-panel
+          text-content-primary
+          placeholder:text-content-secondary
           disabled:opacity-60 disabled:cursor-not-allowed
           ${
             hasError
               ? 'border-2 border-rose-500 dark:border-rose-500 focus-visible:ring-2 focus-visible:ring-rose-500/20 focus-visible:outline-none'
-              : 'border border-slate-200 dark:border-slate-800 focus:border-emerald-500 dark:focus:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/20 focus-visible:outline-none'
+              : 'border border-border-strong focus:border-border-focus focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none'
           }
           ${className}`}
         {...props}

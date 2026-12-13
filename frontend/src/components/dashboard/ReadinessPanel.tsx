@@ -86,10 +86,10 @@ const NIGHTLY_KEYS: Record<string, string> = {
 
 function scoreToneClass(score: number | null, kind: 'text' | 'fill' = 'fill'): string {
   if (score == null) return kind === 'text' ? 'text-slate-500 dark:text-slate-400' : 'bg-slate-300 dark:bg-slate-700'
-  if (score >= 75) return kind === 'text' ? 'text-emerald-700 dark:text-emerald-300' : 'bg-emerald-600 dark:bg-emerald-400'
-  if (score >= 60) return kind === 'text' ? 'text-amber-700 dark:text-amber-300' : 'bg-amber-500'
-  if (score >= 40) return kind === 'text' ? 'text-orange-700 dark:text-orange-300' : 'bg-orange-600 dark:bg-orange-400'
-  return kind === 'text' ? 'text-rose-700 dark:text-rose-300' : 'bg-rose-600 dark:bg-rose-400'
+  if (score >= 75) return kind === 'text' ? 'text-state-favorable' : 'bg-state-favorable'
+  if (score >= 60) return kind === 'text' ? 'text-state-attention' : 'bg-state-attention'
+  if (score >= 40) return kind === 'text' ? 'text-state-caution' : 'bg-state-caution'
+  return kind === 'text' ? 'text-state-alert' : 'bg-state-alert'
 }
 
 function formatDelta(value: number | null): string {
@@ -411,7 +411,7 @@ export function ReadinessPanel({
 
   return (
     <section aria-label="Prontidão diária" className="space-y-3">
-      <div className="surface-card rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-6">
+      <div className="bg-surface-card rounded-radius-lg border border-border-default border-l-4 border-l-brand p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-slate-950 dark:text-white">Prontidão diária</h2>
@@ -430,19 +430,19 @@ export function ReadinessPanel({
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-center sm:gap-6">
           <div className="flex justify-center sm:justify-start">
-            <div className="relative h-28 w-28 shrink-0" role="img" aria-label={score == null ? (nightly ? 'Prontidão em calibração' : 'Prontidão sem pontuação: dados insuficientes') : `Prontidão diária ${score} de 100`}>
+            <div className="relative size-28 sm:size-32 shrink-0" role="img" aria-label={score == null ? (nightly ? 'Prontidão em calibração' : 'Prontidão sem pontuação: dados insuficientes') : `Prontidão diária ${score} de 100`}>
               <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="9" className="text-slate-200 dark:text-slate-800" />
-                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} className={ringTone} />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="7" className="text-slate-200 dark:text-slate-800" />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} className={ringTone} />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <strong className="text-3xl font-bold tabular-nums text-slate-950 dark:text-white">{score ?? '—'}</strong>
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">de 100</span>
+                <strong className="text-metric tabular-nums text-content-primary">{score ?? '—'}</strong>
+                <span className="text-xs font-semibold text-content-secondary">de 100</span>
               </div>
             </div>
           </div>
           <div className="min-w-0">
-            <h3 className="text-xl font-bold text-slate-950 dark:text-white sm:text-2xl">
+            <h3 className={`text-xl font-extrabold sm:text-3xl ${ringTone}`}>
               {score == null ? (nightly ? 'Em calibração' : 'Dados insuficientes') : `${payload.classification}${payload.coverage.status === 'partial' ? ' · estimativa parcial' : ''}`}
             </h3>
             {nightly && <p className="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{payload.coverage.objective_components} de 3 sinais objetivos elegíveis</p>}

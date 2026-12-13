@@ -54,29 +54,18 @@ export function CustomDashboard({
     </div>
   ))
 
-  const rootStyle = model === 'day'
-    ? 'dashboard-theme-day'
-    : model === 'trends'
-      ? 'dashboard-theme-trends'
-      : model === 'hub3'
-        ? 'dashboard-theme-day'
-        : 'dashboard-theme-modular'
-  const headingStyle = model === 'day'
-    ? 'text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white'
-    : model === 'trends'
-      ? 'text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50'
-      : 'text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white'
+
 
   return (
     <section
       aria-label={DASHBOARD_MODELS[model]}
       data-testid={`dashboard-${model}`}
-      className={`min-w-0 space-y-5 rounded-radius-xl border p-3 sm:p-5 ${rootStyle}`}
+      className="min-w-0 space-y-6"
     >
-      <div id="dashboard-date-controls" tabIndex={-1} role="group" aria-label="Data dos indicadores" className="focus-visible:outline focus-visible:outline-border-focus flex flex-col gap-3 border-b border-slate-300/70 pb-4 dark:border-slate-700/80 lg:flex-row lg:items-center lg:justify-between">
+      <div id="dashboard-date-controls" tabIndex={-1} role="group" aria-label="Data dos indicadores" className="focus-visible:outline focus-visible:outline-border-focus flex flex-col gap-3 border-b border-border-default pb-4 lg:flex-row lg:items-center lg:justify-between">
         <DateNavigator
           compact
-          rangeAccent={model === 'day' ? 'emerald' : model === 'trends' ? 'cyan' : 'violet'}
+
           selectedDate={selectedDate}
           todayDate={todayDate}
           onDateChange={onDateChange}
@@ -92,16 +81,16 @@ export function CustomDashboard({
               aria-label="Modelo"
               value={model}
               onChange={event => onModelChange(event.target.value as DashboardModel)}
-              className={`min-h-10 ${model === 'modular' ? 'border-violet-300 bg-violet-50 dark:border-violet-900 dark:bg-violet-950/40' : model === 'trends' ? 'border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900' : 'border-emerald-300/80 bg-white dark:border-emerald-900 dark:bg-slate-900'}`}
+
             >
               {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
           </div>
           <Button
-            variant={model === 'trends' ? 'outline' : 'primary'}
+            variant="outline"
             onClick={onCustomize}
             leftIcon={model === 'trends' ? SlidersHorizontal : undefined}
-            className={model === 'modular' ? 'border-violet-700 bg-violet-700 text-white hover:bg-violet-800' : model === 'trends' ? 'border-cyan-600 text-cyan-700 dark:border-cyan-400 dark:text-cyan-300' : ''}
+
           >Personalizar</Button>
         </div>
       </div>
@@ -111,9 +100,9 @@ export function CustomDashboard({
       )}
 
       <header>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{formatDashboardDate(selectedDate)}</p>
-        <h2 className={headingStyle}>{DASHBOARD_MODELS[model]}</h2>
-        <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm font-semibold text-content-secondary">{formatDashboardDate(selectedDate)}</p>
+        <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-content-primary sm:text-metric">{DASHBOARD_MODELS[model]}</h2>
+        <p className="mt-1 max-w-3xl text-sm text-content-secondary">
           {model === 'day' && 'Orientação, sinais do dia e contexto em uma leitura rápida.'}
           {model === 'trends' && 'Compare suas medições no período selecionado; datas sem registro permanecem como lacunas.'}
           {model === 'modular' && 'Indicadores e ferramentas organizados em cartões que você pode ajustar.'}

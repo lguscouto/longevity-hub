@@ -10,13 +10,13 @@ describe('Button Primitive', () => {
     render(<Button>Clique aqui</Button>);
     const btn = screen.getByRole('button', { name: /clique aqui/i });
     expect(btn).toBeInTheDocument();
-    expect(btn).toHaveClass('bg-slate-100');
+    expect(btn).toHaveClass('bg-surface-muted');
   });
 
   it('renders primary variant with emerald styling', () => {
     render(<Button variant="primary">Ação Primária</Button>);
     const btn = screen.getByRole('button', { name: /ação primária/i });
-    expect(btn).toHaveClass('bg-emerald-700', 'hover:bg-emerald-800', 'active:bg-emerald-900');
+    expect(btn).toHaveClass('bg-action-primary', 'text-content-inverse', 'hover:bg-action-hover', 'active:bg-action-pressed');
   });
 
   it('shows spinner and is disabled when loading is true', () => {

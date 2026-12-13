@@ -24,9 +24,9 @@ describe('Card Primitive', () => {
 
   it('applies surface classes appropriately', () => {
     const { rerender } = render(<Card surface="default" data-testid="card">Test</Card>);
-    expect(screen.getByTestId('card')).toHaveClass('bg-white');
+    expect(screen.getByTestId('card')).toHaveClass('bg-surface-card');
 
     rerender(<Card surface="highlight" data-testid="card">Test</Card>);
-    expect(screen.getByTestId('card')).toHaveClass('bg-slate-50');
+    expect(screen.getByTestId('card')).toHaveClass('bg-surface-canvas');
   });
 });

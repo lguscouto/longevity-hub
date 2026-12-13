@@ -1,6 +1,7 @@
+import { Brand, PulseMark } from './ui/Brand';
 import React, { useContext, useEffect, useState } from 'react'
 import {
-  Activity,
+
   AlertCircle,
   ArrowRight,
   Dumbbell,
@@ -104,7 +105,7 @@ export function OwnerAccess() {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-longevity-bg text-slate-900 dark:text-slate-100 font-sans">
+      <div className="min-h-screen flex flex-col bg-surface-canvas text-content-primary font-sans">
         <main className="flex-1 flex items-center justify-center p-6">
           <div className="glass-panel px-6 py-4 rounded-radius-xl border border-slate-200 dark:border-slate-800 shadow-card">
             <LoadingIndicator label="Verificando acesso…" size="md" />
@@ -118,25 +119,15 @@ export function OwnerAccess() {
   if (authenticated) return <App onOwnerLogout={logout} publicUrl={publicUrl} />
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-slate-50 dark:bg-longevity-bg text-slate-900 dark:text-slate-100 font-sans overflow-x-hidden">
+    <div className="relative min-h-screen flex flex-col bg-surface-canvas text-content-primary font-sans overflow-x-hidden">
       <LoginBackgroundAnimation />
 
       {/* Barra superior alinhada ao Portal do Personal e ao Header principal */}
-      <header className="sticky top-0 z-sticky glass-panel border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 py-2.5 sm:py-3">
+      <header className="sticky top-0 z-sticky bg-surface-panel border-b border-border-default px-3 sm:px-6 py-2.5 sm:py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            {/* ds-exception: DSX-018 */}
-            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-radius-lg bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-white shrink-0 shadow-subtle">
-              <Activity className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-            </div>
             <div className="min-w-0">
-              {/* ds-exception: DSX-019 */}
-              <div className="text-sm sm:text-base font-bold tracking-tight bg-gradient-to-r from-slate-900 via-slate-700 to-emerald-600 dark:from-white dark:via-slate-200 dark:to-emerald-400 bg-clip-text text-transparent flex items-center gap-2">
-                <span>LONGEVIDADE</span>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-radius-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                  HUB
-                </span>
-              </div>
+              <Brand />
               <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium truncate">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                 <span className="truncate">Gestão pessoal de saúde e longevidade • Acesso protegido</span>
@@ -169,19 +160,12 @@ export function OwnerAccess() {
       {/* Área central com card de autenticação */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6 animate-fadeIn">
         <div className="w-full max-w-md">
-          <div className="glass-panel p-6 sm:p-8 rounded-radius-xl border border-slate-200 dark:border-slate-800 shadow-dialog relative overflow-hidden">
-            {/* ds-exception: DSX-020 */}
-            <div
-              className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1.5 bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-radius-full"
-              aria-hidden="true"
-            />
+          <div className="bg-surface-panel p-6 sm:p-8 rounded-radius-xl border border-border-default relative overflow-hidden">
+
 
             {/* Cabeçalho do Card */}
             <div className="flex flex-col items-center text-center mb-6">
-              {/* ds-exception: DSX-021 */}
-              <div className="h-14 w-14 rounded-radius-lg bg-gradient-to-tr from-emerald-600 to-cyan-500 flex items-center justify-center text-white shadow-card mb-4 ring-4 ring-emerald-500/10">
-                <Activity className="h-7 w-7" aria-hidden="true" />
-              </div>
+              <PulseMark className="size-14 mb-4" />
 
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-radius-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold tracking-wider uppercase mb-2.5">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -311,7 +295,7 @@ export function OwnerAccess() {
             >
               <Dumbbell className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" aria-hidden="true" />
               <span>Acessar o portal do personal</span>
-              <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 text-content-secondary shrink-0" aria-hidden="true" />
             </a>
           </div>
         </div>

@@ -51,6 +51,20 @@ describe('Design Tokens & Reduced Motion Verification (UX-P2-02, UX-P2-03, UX-P2
     expect(cssContent).toContain('.surface-elevated');
   });
 
+  it('C31 mantém paleta, contraste e semântica nos dois temas', () => {
+    const [light, dark] = cssContent.split('  .dark {')
+    for (const [block, canvas, panel, primary] of [
+      [light, '#F4F8F7', '#FFFFFF', '#006B5B'],
+      [dark, '#0B171C', '#11242A', '#5ADBC3'],
+    ]) {
+      expect(block).toContain('--surface-canvas: ' + canvas)
+      expect(block).toContain('--surface-panel: ' + panel)
+      expect(block).toContain('--action-primary: ' + primary)
+      const values = [...block.matchAll(/--data-(?:observed|derived|model|inference|reference): (#[0-9A-F]{6})/g)]
+      expect(new Set(values.map(value => value[1])).size).toBe(5)
+    }
+  })
+
   it('defines canonical boxShadow elevation tokens in tailwind.config.js', () => {
     const boxShadow = tailwindConfig?.theme?.extend?.boxShadow;
     expect(boxShadow).toBeDefined();
@@ -71,13 +85,13 @@ describe('Design Tokens & Reduced Motion Verification (UX-P2-02, UX-P2-03, UX-P2
 
   it('renders Card with semantic elevation tokens', () => {
     const { container, rerender } = render(<Card surface="default">Conteúdo Padrão</Card>);
-    expect(container.firstChild).toHaveClass('shadow-card');
+    expect(container.firstChild).toHaveClass('bg-surface-card', 'border-border-default', 'shadow-none');
 
     rerender(<Card surface="raised">Conteúdo Elevado</Card>);
     expect(container.firstChild).toHaveClass('shadow-dialog');
 
     rerender(<Card surface="highlight">Conteúdo Destaque</Card>);
-    expect(container.firstChild).toHaveClass('shadow-subtle');
+    expect(container.firstChild).toHaveClass('bg-surface-canvas', 'shadow-none');
   });
 
   it('guarantees MetricCard has no hover:scale class preventing physical jumping on hover', () => {

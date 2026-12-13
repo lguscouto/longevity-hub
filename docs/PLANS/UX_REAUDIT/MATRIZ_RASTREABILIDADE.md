@@ -34,5 +34,7 @@ Commit de referência 0303590837ac69981c083e1dce5c6f02f8a6119f. Cada link leva �
 | C28 | P2 | [Experiência do Copiloto](05_MODULOS_CIENTIFICOS.md#c28) | 05 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C29 | P2 | [Agenda e revisão semanal](03_COMPONENTES_NAVEGACAO.md#c29) | 03 | 09 | AGUARDANDO AUTORIZAÇÃO |
 | C30 | P2 | [Configurações e acesso](03_COMPONENTES_NAVEGACAO.md#c30) | 03 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C31 | P2 | [Consistência do Design System](02_DESIGN_SYSTEM.md#c31) | 02 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C32 | P3 | [Identidade da marca](02_DESIGN_SYSTEM.md#c32) | 02 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C31 | P2 | [Consistência do Design System](02_DESIGN_SYSTEM.md#c31) | 02 | 09 | RESOLVIDO |
+| C32 | P3 | [Identidade da marca](02_DESIGN_SYSTEM.md#c32) | 02 | 09 | RESOLVIDO |
+
+C31 e C32 aplicados sobre `849ba0f` após aprovação visual da proposta C. [Evidências](evidencias/02/aplicacao/index.html). A promoção de referências continua pendente de autorização.

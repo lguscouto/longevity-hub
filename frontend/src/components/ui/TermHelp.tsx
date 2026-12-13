@@ -203,7 +203,7 @@ export const TermHelp: React.FC<TermHelpProps> = ({
         >
           {children}
           {showIcon && (
-            <HelpCircle className="h-3 w-3 text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-400 shrink-0 transition-colors" />
+            <HelpCircle className="h-3 w-3 text-content-secondary hover:text-action-primary shrink-0 transition-colors" />
           )}
         </span>
       ) : (
@@ -219,7 +219,7 @@ export const TermHelp: React.FC<TermHelpProps> = ({
           }}
           onFocus={() => setIsOpen(true)}
           onBlur={() => setIsOpen(false)}
-          className="p-0.5 rounded-full text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-help focus-visible:ring-2 focus-visible:ring-cyan-500"
+          className="p-0.5 rounded-full text-content-secondary hover:text-action-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-help focus-visible:ring-2 focus-visible:ring-cyan-500"
         >
           <HelpCircle className="h-3.5 w-3.5" />
         </button>
@@ -230,7 +230,7 @@ export const TermHelp: React.FC<TermHelpProps> = ({
         <div
           id={tooltipId}
           role="tooltip"
-          className={`absolute z-50 w-72 max-w-[calc(100vw-32px)] p-3.5 rounded-2xl shadow-dialog border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-left text-xs transition-all pointer-events-auto ${
+          className={`absolute z-50 w-72 max-w-[calc(100vw-32px)] p-3.5 rounded-radius-lg shadow-dialog border border-border-default bg-surface-elevated text-left text-xs transition-all pointer-events-auto ${
             placement === 'top'
               ? 'bottom-full mb-2 left-1/2 -translate-x-1/2'
               : 'top-full mt-2 left-1/2 -translate-x-1/2'
@@ -246,7 +246,7 @@ export const TermHelp: React.FC<TermHelpProps> = ({
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-md"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-radius-sm"
               aria-label="Fechar ajuda"
             >
               <X className="h-3 w-3" />

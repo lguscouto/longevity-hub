@@ -36,7 +36,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
 
   if (!hasData) {
     return (
-      <div className="surface-card p-6 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs flex flex-col justify-between">
+      <div className="surface-card p-6 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-4 flex flex-col justify-between">
         <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
           <div className="p-2 rounded-radius-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
             <Dumbbell className="h-5 w-5" aria-hidden="true" />
@@ -52,7 +52,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
         </div>
 
         <div className="py-5 text-center space-y-1.5">
-          <div className="w-10 h-10 rounded-radius-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center mx-auto mb-2">
+          <div className="w-10 h-10 rounded-radius-full bg-slate-100 dark:bg-slate-800 text-content-secondary flex items-center justify-center mx-auto mb-2">
             <Dumbbell className="h-5 w-5" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -106,7 +106,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
   }
 
   return (
-    <div className="surface-card p-6 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
+    <div className="surface-card p-6 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-4">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 flex-wrap gap-2">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-radius-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">

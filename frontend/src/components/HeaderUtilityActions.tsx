@@ -74,29 +74,33 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
         aria-label="Ações do dia"
         className="flex items-center flex-nowrap justify-start gap-1 sm:gap-2 shrink-0"
       >
-        <button
+        <Button
           type="button"
           onClick={onOpenManualEntry}
           title="Registrar medição manual (pressão arterial, peso, dinamometria, VO2 max)"
           aria-label="Registrar medição manual"
-          className="relative flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 min-h-[44px] sm:min-h-[40px] min-w-[36px] rounded-radius-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-xs transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+          variant="primary"
+          size="sm"
+          className="min-h-11 min-w-11 max-sm:px-2"
+          leftIcon={PlusCircle}
         >
-          <PlusCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Registrar medição</span>
-          <span className="hidden min-[400px]:inline sm:hidden font-medium">Registrar</span>
-        </button>
+          <span className="hidden min-[400px]:inline sm:hidden">Registrar</span>
+        </Button>
 
-        <button
+        <Button
           type="button"
           onClick={onOpenDoctorBriefing}
           title="Gerar um resumo dos seus dados para levar à consulta médica"
           aria-label="Resumo para consulta"
-          className="relative flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 min-h-[44px] sm:min-h-[40px] min-w-[36px] rounded-radius-lg text-xs font-semibold bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/60 shadow-xs transition shrink-0 focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:outline-none"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 min-w-11 max-sm:px-2"
+          leftIcon={Stethoscope}
         >
-          <Stethoscope className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Resumo para consulta</span>
-          <span className="hidden min-[400px]:inline sm:hidden font-medium">Resumo</span>
-        </button>
+          <span className="hidden min-[400px]:inline sm:hidden">Resumo</span>
+        </Button>
       </div>
 
       <div
@@ -108,7 +112,7 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
       <div
         role="group"
         aria-label="Controle de sincronização e configurações"
-        className="flex items-center gap-0.5 sm:gap-1.5 bg-slate-100/80 dark:bg-slate-900/60 p-0.5 sm:p-1 rounded-radius-lg border border-slate-200/80 dark:border-slate-800/80 shrink-0"
+        className="flex items-center gap-0.5 sm:gap-1.5 shrink-0"
       >
         <SyncStatusBadge
           state={effectiveSyncState}
@@ -132,10 +136,10 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
               : 'Clique para sincronizar dados de Zepp, Google Health e Hevy.'
           }
           aria-label="Sincronizar"
-          className="relative flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1.5 min-h-[44px] sm:min-h-[36px] min-w-[34px] rounded-radius-md text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-emerald-300 dark:hover:border-emerald-700/80 hover:text-emerald-700 dark:hover:text-emerald-300 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 transition shadow-xs disabled:opacity-50 shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+          className="relative flex items-center justify-center gap-1.5 px-2 min-h-11 rounded-radius-md text-xs font-semibold text-content-secondary hover:text-action-primary hover:bg-surface-tint transition-colors disabled:opacity-50 shrink-0"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 ${
+            className={`h-4 w-4 text-action-primary shrink-0 ${
               isSyncing || isSyncingGoogle ? 'animate-spin' : ''
             }`}
             aria-hidden="true"
@@ -148,7 +152,7 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
         <button
           type="button"
           onClick={onOpenAISettings}
-          className="relative p-1.5 min-h-[44px] min-w-[32px] sm:min-w-[40px] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:min-w-[44px] after:min-h-[44px] md:after:hidden rounded-radius-md hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none flex items-center justify-center cursor-pointer"
+          className="relative p-1.5 min-h-[44px] min-w-[32px] sm:min-w-[40px] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:min-w-[44px] after:min-h-[44px] md:after:hidden rounded-radius-md hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 transition shrink-0 focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none flex items-center justify-center cursor-pointer"
           title="Configurações de IA e Chaves de API"
           aria-label="Configurações de IA e Chaves de API"
         >
@@ -158,7 +162,7 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
         <button
           type="button"
           onClick={toggleTheme}
-          className="relative p-1.5 min-h-[44px] min-w-[32px] sm:min-w-[40px] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:min-w-[44px] after:min-h-[44px] md:after:hidden rounded-radius-md hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none flex items-center justify-center cursor-pointer"
+          className="relative p-1.5 min-h-[44px] min-w-[32px] sm:min-w-[40px] after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:min-w-[44px] after:min-h-[44px] md:after:hidden rounded-radius-md hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 transition shrink-0 focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none flex items-center justify-center cursor-pointer"
           title={
             theme === 'dark'
               ? 'Alternar para tema claro'
@@ -184,7 +188,7 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
             onClick={onOwnerLogout}
             aria-label="Sair da conta do proprietário"
             title="Sair da conta do proprietário"
-            className="min-h-[44px] min-w-[32px] sm:min-w-[44px] !px-1.5 !py-1.5 flex items-center justify-center rounded-radius-md text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+            className="min-h-[44px] min-w-[32px] sm:min-w-[44px] !px-1.5 !py-1.5 flex items-center justify-center rounded-radius-md text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </Button>

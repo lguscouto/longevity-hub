@@ -39,13 +39,13 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
   return (
     <div className={`${compact
       ? 'flex min-w-0 max-w-full flex-wrap items-center justify-between gap-2'
-      : 'surface-card max-w-full min-w-0 rounded-radius-xl border border-slate-200 p-2.5 shadow-sm dark:border-slate-800 sm:p-4 flex flex-col lg:flex-row items-center justify-between gap-3 sm:gap-4'}`}>
+      : 'max-w-full min-w-0 pb-4 border-b border-border-default flex flex-col lg:flex-row items-center justify-between gap-3 sm:gap-4'}`}>
       {/* Esquerda: Seletor de Data & Navegação Dia-a-Dia */}
       <div className={`flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3 ${compact ? 'w-auto max-w-full justify-start' : 'w-full justify-between lg:w-auto lg:justify-start'}`}>
-        <div className="flex items-center gap-0.5 sm:gap-1 bg-slate-100/90 dark:bg-slate-950 p-1 sm:p-1.5 rounded-radius-xl border border-slate-200 dark:border-slate-800 min-w-0">
+        <div className="flex items-center gap-0.5 sm:gap-1 bg-surface-panel p-1 rounded-radius-md border border-border-default min-w-0">
           <button
             onClick={() => onDateChange(shiftCivilDate(selectedDate, -1))}
-            className="p-1.5 sm:p-2 rounded-radius-md hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+            className="p-1.5 sm:p-2 rounded-radius-md hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition shrink-0 focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none"
             title="Dia Anterior"
             aria-label="Dia Anterior"
           >
@@ -60,14 +60,14 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
               max={todayDate}
               aria-label="Data do painel"
               onChange={e => { if (e.target.value && e.target.value <= todayDate) onDateChange(e.target.value) }}
-              className="bg-transparent text-slate-900 dark:text-white font-bold text-xs rounded-radius-sm px-0.5 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-950 focus-visible:outline-none cursor-pointer max-w-[110px] sm:max-w-none"
+              className="bg-transparent text-slate-900 dark:text-white font-bold text-xs rounded-radius-sm px-0.5 focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-950 focus-visible:outline-none cursor-pointer max-w-[110px] sm:max-w-none"
             />
           </div>
 
           <button
             onClick={() => onDateChange(shiftCivilDate(selectedDate, 1))}
             disabled={selectedDate >= todayDate}
-            className="p-1.5 sm:p-2 rounded-radius-md hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none disabled:opacity-50"
+            className="p-1.5 sm:p-2 rounded-radius-md hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition shrink-0 focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none disabled:opacity-50"
             title="Dia Seguinte"
             aria-label="Dia Seguinte"
           >
@@ -77,7 +77,7 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
 
         <button
           onClick={() => onDateChange(todayDate)}
-          className="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-radius-md bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 shadow-sm transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none"
+          className="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-radius-md bg-surface-panel hover:bg-surface-tint text-action-primary text-xs font-semibold border border-border-default transition shrink-0 focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:outline-none"
           title="Ir para o Dia de Hoje"
         >
           <RotateCcw className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />

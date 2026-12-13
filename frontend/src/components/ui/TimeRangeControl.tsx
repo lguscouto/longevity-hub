@@ -20,11 +20,11 @@ export interface TimeRangeControlProps<T extends string | number = string | numb
 }
 
 const ACTIVE_COLOR_STYLES: Record<NonNullable<TimeRangeControlProps['activeColor']>, string> = {
-  emerald: 'bg-emerald-500 text-slate-950 font-black shadow-xs',
-  indigo: 'bg-indigo-600 text-white font-bold shadow-xs',
-  slate: 'bg-slate-800 text-white dark:bg-slate-700 font-bold shadow-xs',
-  cyan: 'bg-cyan-400 text-slate-950 font-black shadow-xs',
-  violet: 'bg-violet-700 text-white font-bold shadow-xs',
+  emerald: 'bg-action-primary text-content-inverse font-bold',
+  indigo: 'bg-indigo-600 text-white font-bold',
+  slate: 'bg-slate-800 text-white dark:bg-slate-700 font-bold',
+  cyan: 'bg-cyan-400 text-slate-950 font-black',
+  violet: 'bg-violet-700 text-white font-bold',
 };
 
 export function TimeRangeControl<T extends string | number = string | number>({
@@ -85,7 +85,7 @@ export function TimeRangeControl<T extends string | number = string | number>({
       id={id}
       role="radiogroup"
       aria-label={label || 'Intervalo de tempo'}
-      className={`inline-flex items-center gap-1 bg-slate-100/90 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-semibold ${className}`}
+      className={`inline-flex items-center gap-1 bg-surface-canvas p-1 rounded-radius-md border border-border-default text-xs font-semibold ${className}`}
     >
       {label && (
         <span className="px-2 text-xs text-content-secondary font-medium hidden sm:inline select-none">
@@ -98,7 +98,7 @@ export function TimeRangeControl<T extends string | number = string | number>({
 
         const activeStyle = ACTIVE_COLOR_STYLES[activeColor] || ACTIVE_COLOR_STYLES.emerald;
         const inactiveStyle =
-          'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-900/60';
+          'text-content-secondary hover:bg-surface-tint hover:text-action-primary';
 
         return (
           <button
@@ -118,7 +118,7 @@ export function TimeRangeControl<T extends string | number = string | number>({
               }
             }}
             onKeyDown={e => handleKeyDown(e, idx)}
-            className={`rounded-xl transition-all select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-950 ${sizeClasses} ${
+            className={`rounded-radius-sm transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-950 ${sizeClasses} ${
               isSelected ? activeStyle : inactiveStyle
             } ${opt.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
           >

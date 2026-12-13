@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fase 02 · Aplicação do Longevidade Hub</title>
+<link rel="icon" href="../pulso.svg">
+<style>
+@font-face{font-family:Jakarta;src:url(../assets/plus-jakarta-sans.woff2)}
+*{box-sizing:border-box}
+body{font:500 14px/1.5 Jakarta,system-ui;color:#112e32;background:#f4f8f7;max-width:1780px;margin:auto;padding:24px}
+header,form,figcaption{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,figcaption{justify-content:space-between}
+h1{font-size:24px;letter-spacing:-.04em;margin:0}p{color:#435e62;margin:8px 0}
+a{color:#006b5b;font-weight:700}
+label{display:grid;gap:4px;font-weight:700}
+select{background:white;color:#112e32;min-height:44px;border:1px solid #67807d;border-radius:12px;font:inherit;padding:0 12px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px auto}
+figure{margin:0;border-radius:16px;border:1px solid #cedfdc;background:white;overflow:hidden}
+figcaption{padding:14px 18px;font-size:15px;font-weight:750;border-bottom:1px solid #cedfdc}
+figure:last-child figcaption{background:#e1f3ee}
+img{display:block;width:100%;aspect-ratio:1280/800;object-fit:cover;object-position:top}
+.mobile{max-width:770px}.mobile img{aspect-ratio:375/667}
+:focus-visible{outline:3px solid #006b5b;outline-offset:3px}
+@media(max-width:750px){body{padding:16px}form{gap:12px}section{grid-template-columns:1fr}.mobile{max-width:375px}}
+</style>
+<header><div><h1>Longevidade Hub · Fase 02</h1><p>Aplicação real com dados sintéticos · Windows</p></div>
+<form><label>Tela<select id="screen"><option value="overview">Visão Geral</option><option value="hub3">Hub 3.0</option><option value="labs">Exames</option><option value="sleep">Sono</option><option value="ai">Copiloto</option><option value="login">Acesso</option></select></label>
+<label>Largura<select id="size"><option>1280</option><option>375</option></select></label>
+<label>Tema<select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option></select></label></form></header>
+<section>
+<figure><figcaption>Antes · 849ba0f<a target="_blank" rel="noopener">Ampliar</a></figcaption><img alt="Interface anterior"></figure>
+<figure><figcaption>Depois · Proposta C<a target="_blank" rel="noopener">Ampliar</a></figcaption><img alt="Aplicação atual"></figure>
+</section>
+<p id="note"></p>
+<p><a href="../index.html">Protótipo aprovado</a> · <a href="medicoes.json">Medições da aplicação</a> · <a href="regressao/index.html">Regressão visual</a></p>
+<script>
+const [view,size,theme]=document.querySelectorAll('select')
+function update(){
+  const name=[view.value,size.value,theme.value].join('-')+'.png'
+  const before=view.value==='login'?'../../../../../auditoria-visual/evidencias/':'../../01/depois/'
+  document.querySelector('section').className=size.value==='375'?'mobile':''
+  document.querySelectorAll('figure').forEach((f,i)=>{
+    const src=(i?'':before)+name
+    f.querySelector('img').src=src
+    f.querySelector('a').href=src
+  })
+  document.querySelector('#note').textContent=view.value==='login'?'O acesso anterior vem da auditoria inicial. O fundo animado pode estar em outro quadro.':'O comparador mostra a primeira tela. A captura anterior de página inteira pode posicionar a barra móvel no fim da página. A navegação inferior foi preservada.'
+}
+document.querySelector('form').onchange=update
+update()
+</script>
+</html>

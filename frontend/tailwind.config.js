@@ -9,16 +9,31 @@ export default {
     extend: {
       colors: {
         longevity: {
-          bg: "#0B0F17",
-          card: "#131B29",
-          border: "#1F2B3E",
+          bg: "var(--surface-canvas)",
+          card: "var(--surface-card)",
+          border: "var(--border-default)",
           emerald: "#10B981",
           cyan: "#06B6D4",
           violet: "#8B5CF6",
           rose: "#F43F5E",
           amber: "#F59E0B",
         },
+        brand: 'var(--brand-pulse)',
+        action: {
+          primary: 'var(--action-primary)',
+          hover: 'var(--action-hover)',
+          pressed: 'var(--action-pressed)',
+        },
+        state: {
+          favorable: 'var(--state-favorable)',
+          attention: 'var(--state-attention)',
+          alert: 'var(--state-alert)',
+          caution: 'var(--state-caution)',
+          missing: 'var(--state-missing)',
+        },
         surface: {
+          muted: 'var(--surface-muted)',
+          tint: 'var(--surface-tint)',
           canvas: 'var(--surface-canvas)',
           panel: 'var(--surface-panel)',
           card: 'var(--surface-card)',
@@ -65,9 +80,9 @@ export default {
         'radius-full': '9999px',   // 9999px - Alias semântico para pill
       },
       boxShadow: {
-        'subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
-        'dialog': '0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.15)',
+        'subtle': 'none',
+        'card': 'none',
+        'dialog': '0 24px 60px rgb(7 24 31 / 22%)',
         'elevation-1': '0 1px 3px rgba(0, 0, 0, 0.08)',
         'elevation-2': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)',
         'elevation-3': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)',

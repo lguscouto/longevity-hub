@@ -82,7 +82,7 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
         <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 text-xs font-semibold">
             <span>Tempo Total Médio</span>
-            <Clock className="h-4 w-4 text-cyan-400" />
+            <Clock className="h-4 w-4 text-data-derived" />
           </div>
           <div className="mt-2">
             <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
@@ -181,7 +181,7 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
         <div className="glass-panel p-4 rounded-2xl border border-amber-500/20 bg-amber-500/5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-amber-800 dark:text-amber-300 text-xs font-semibold">
             <span>Horário médio para acordar</span>
-            <Sun className="h-4 w-4 text-amber-400" />
+            <Sun className="h-4 w-4 text-state-attention" />
           </div>
           <div className="mt-2">
             <span className="text-2xl font-extrabold text-amber-800 dark:text-amber-300 font-mono">
@@ -246,7 +246,7 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
         <div className="glass-panel p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-purple-800 dark:text-purple-300 text-xs font-semibold">
             <span>Regularidade</span>
-            <Sparkles className="h-4 w-4 text-purple-400" />
+            <Sparkles className="h-4 w-4 text-data-model" />
           </div>
           <div className="mt-2">
             <span className="text-2xl font-extrabold text-purple-800 dark:text-purple-300">
@@ -263,7 +263,7 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
         <div className="glass-panel p-4 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-cyan-800 dark:text-cyan-300 text-xs font-semibold">
             <span>Frequência respiratória</span>
-            <Wind className="h-4 w-4 text-cyan-400" />
+            <Wind className="h-4 w-4 text-data-derived" />
           </div>
           <div className="mt-2">
             <span className="text-2xl font-extrabold text-cyan-800 dark:text-cyan-300 font-mono">
