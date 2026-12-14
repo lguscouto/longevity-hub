@@ -55,7 +55,7 @@ def _captured_pdf_text(monkeypatch, repo: LongevityRepository) -> str:
         def __init__(self, buffer, **_kwargs):
             self.buffer = buffer
 
-        def build(self, elements):
+        def build(self, elements, **_callbacks):
             captured.extend(elements)
             self.buffer.write(b"%PDF-1.4 capture")
 

@@ -25,7 +25,7 @@ Commit de referência 0303590837ac69981c083e1dce5c6f02f8a6119f. Cada link leva �
 | C19 | P1 | [Domínio temporal](06_DATA_VISUALIZATION.md#c19) | 06 | 09 | RESOLVIDO |
 | C20 | P1 | [Biomarcadores e contadores](05_MODULOS_CIENTIFICOS.md#c20) | 05 | 09 | RESOLVIDO |
 | C21 | P1 | [Estados de sincronização](03_COMPONENTES_NAVEGACAO.md#c21) | 03 | 09 | RESOLVIDO |
-| C22 | P1 | [PDF e Markdown](08_RELATORIOS_POLIMENTO.md#c22) | 08 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C22 | P1 | [PDF e Markdown](08_RELATORIOS_POLIMENTO.md#c22) | 08 | 09 | RESOLVIDO |
 | C23 | P2 | [Metas e protocolos incompletos](03_COMPONENTES_NAVEGACAO.md#c23) | 03 | 09 | RESOLVIDO |
 | C24 | P2 | [Escalas e eixos](06_DATA_VISUALIZATION.md#c24) | 06 | 09 | RESOLVIDO |
 | C25 | P2 | [Treinos e catálogo](05_MODULOS_CIENTIFICOS.md#c25) | 05 | 09 | RESOLVIDO |
@@ -48,3 +48,7 @@ Fase 05 sobre `f9f155f` · [Comparações](evidencias/05/index.html). C20, C25, 
 Fase 06 · C19 e C24 resolvidos. C08 revalidado sem duplicar a contagem. 29/32 resolvidos, C26 parcial. [Evidências](evidencias/06/index.html).
 
 Fase 07 · C17 resolvido. C14–16 e C18 revisitados. 30/32 resolvidos, C26 parcial e C22 pendente. [Comparações](evidencias/07/index.html).
+
+Fase 08 · C22 resolvido. 31/32 resolvidos, C26 parcial. [Provas de impressão](08_RELATORIOS_POLIMENTO.md#c22).
+
+Fase 09 executada. [Revisão dos 32 itens](evidencias/09/revisao-c01-c32.md). Mantidos 31 resolvidos e C26 parcial. [Homologação pendente](RELATORIO_FINAL.md).

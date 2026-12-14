@@ -30,6 +30,70 @@ def briefing_goals(profile: dict) -> list[str]:
     return [" ".join(goal.split()) for goal in goals if isinstance(goal, str) and goal.strip()]
 
 
+def briefing_metrics(daily_30: list[dict]) -> list[tuple[str, str]]:
+    # Cálculos das métricas dos últimos 30 dias
+    bps_sys = [m["systolic_bp"] for m in daily_30 if m.get("systolic_bp") is not None]
+    bps_dia = [m["diastolic_bp"] for m in daily_30 if m.get("diastolic_bp") is not None]
+    weights = [m["weight_kg"] for m in daily_30 if m.get("weight_kg") is not None]
+    rhrs = [m["rhr_bpm"] for m in daily_30 if m.get("rhr_bpm") is not None]
+    hrvs = [m["hrv_ms"] for m in daily_30 if m.get("hrv_ms") is not None]
+    vo2s = [m["vo2_max"] for m in daily_30 if m.get("vo2_max") is not None]
+    spo2s = [m["spo2_avg_pct"] for m in daily_30 if m.get("spo2_avg_pct") is not None]
+    resps = [m["respiratory_rate_rpm"] for m in daily_30 if m.get("respiratory_rate_rpm") is not None]
+    rems = [m["sleep_rem_min"] for m in daily_30 if m.get("sleep_rem_min") is not None]
+
+    bp_str = f"{np.mean(bps_sys):.0f}/{np.mean(bps_dia):.0f} mmHg" if (bps_sys and bps_dia) else "(Sem dados)"
+    avg_weight = f"{np.mean(weights):.1f} kg" if weights else "(Sem dados)"
+    avg_rhr = f"{np.mean(rhrs):.0f} bpm" if rhrs else "(Sem dados)"
+    avg_hrv = f"{np.mean(hrvs):.0f} ms" if hrvs else "(Sem dados)"
+    avg_vo2 = f"{np.mean(vo2s):.1f} mL/kg/min" if vo2s else "(Sem dados)"
+    max_vo2 = f"{np.max(vo2s):.1f} mL/kg/min" if vo2s else "(Sem dados)"
+    avg_spo2 = f"{np.mean(spo2s):.1f}%" if spo2s else "(Sem dados)"
+    avg_resp = f"{np.mean(resps):.1f} rpm" if resps else "(Sem dados)"
+    avg_rem = f"{np.mean(rems):.0f} min/noite" if rems else "(Sem dados)"
+
+    return [
+        ("Pressão Arterial Média", bp_str),
+        ("Frequência Cardíaca de Repouso (RHR)", avg_rhr),
+        ("Variabilidade da Frequência Cardíaca (HRV)", avg_hrv),
+        ("Saturação de Oxigênio (SpO2)", avg_spo2),
+        ("Frequência Respiratória Média", avg_resp),
+        ("Média de Sono REM (Sonhos)", avg_rem),
+        ("VO2 Max · média no período", avg_vo2),
+        ("VO2 Max · máximo no período", max_vo2),
+        ("Peso Corporal Médio", avg_weight),
+    ]
+
+
+def briefing_lab_row(lab: dict) -> tuple[str, ...]:
+    unit = str(lab.get("unit") or "").strip()
+
+    def quantity(value):
+        return f"{value} {unit}".strip() if value is not None and str(value).strip() else "—"
+
+    low, high = lab.get("ref_min"), lab.get("ref_max")
+    if low is not None and high is not None:
+        reference = f"{low} a {high}"
+    elif low is not None:
+        reference = f"Mínimo: {low}"
+    elif high is not None:
+        reference = f"Máximo: {high}"
+    else:
+        reference = "Não informada"
+
+    code = lab_reference_status(lab)
+    status = {
+        "in_clinical_range": "Na referência",
+        "out_of_range": "Fora da referência",
+        "no_reference": "Sem classificação",
+        "noncanonical_unit": "Unidade não normalizada; sem classificação",
+        "not_eligible": "Origem não verificada",
+    }[code]
+    target = "—" if code == "noncanonical_unit" else quantity(lab.get("optimal_target"))
+    marker = f"{lab.get('metric_name') or 'Sem nome'} ({briefing_lab_evidence(lab)})"
+    return marker, quantity(lab.get("value")), reference, target, status
+
+
 def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None = None, patient_age: float | None = None,
                              *, questions: list[str] | None = None, selected_lab_ids: list[int] | None = None,
                              selected_event_ids: list[str] | None = None) -> str:
@@ -47,33 +111,13 @@ def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None
 
     today_str = today.strftime("%d/%m/%Y")
 
-    # Cálculos das métricas dos últimos 30 dias
-    bps_sys = [m["systolic_bp"] for m in daily_30 if m.get("systolic_bp") is not None]
-    bps_dia = [m["diastolic_bp"] for m in daily_30 if m.get("diastolic_bp") is not None]
-    weights = [m["weight_kg"] for m in daily_30 if m.get("weight_kg") is not None]
-    rhrs = [m["rhr_bpm"] for m in daily_30 if m.get("rhr_bpm") is not None]
-    hrvs = [m["hrv_ms"] for m in daily_30 if m.get("hrv_ms") is not None]
-    vo2s = [m["vo2_max"] for m in daily_30 if m.get("vo2_max") is not None]
-    spo2s = [m["spo2_avg_pct"] for m in daily_30 if m.get("spo2_avg_pct") is not None]
-    resps = [m["respiratory_rate_rpm"] for m in daily_30 if m.get("respiratory_rate_rpm") is not None]
-    rems = [m["sleep_rem_min"] for m in daily_30 if m.get("sleep_rem_min") is not None]
-
-    bp_str = f"`{np.mean(bps_sys):.0f}/{np.mean(bps_dia):.0f} mmHg`" if (bps_sys and bps_dia) else "`(Sem dados)`"
-    avg_weight = f"`{np.mean(weights):.1f} kg`" if weights else "`(Sem dados)`"
-    avg_rhr = f"`{np.mean(rhrs):.0f} bpm`" if rhrs else "`(Sem dados)`"
-    avg_hrv = f"`{np.mean(hrvs):.0f} ms`" if hrvs else "`(Sem dados)`"
-    max_vo2 = f"`{np.max(vo2s):.1f} mL/kg/min`" if vo2s else "`(Sem dados)`"
-    avg_spo2 = f"`{np.mean(spo2s):.1f}%`" if spo2s else "`(Sem dados)`"
-    avg_resp = f"`{np.mean(resps):.1f} rpm`" if resps else "`(Sem dados)`"
-    avg_rem = f"`{np.mean(rems):.0f} min/noite`" if rems else "`(Sem dados)`"
-
     pheno_txt = "(Sem dados)"
     if latest_phenoage:
         p = latest_phenoage
         pheno_txt = f"**{p['pheno_age']} anos** (Idade Cronológica: {p['chronological_age']} | Delta: **{p['age_delta']:+.1f} anos**)"
 
     lines = [
-        f"# 🏥 Relatório Sintético de Longevidade & Saúde (Doctor Briefing)",
+        "# Resumo clínico de longevidade",
         f"**Data de Emissão**: {today_str}",
         f"**Paciente**: {name} ({age_str})",
         f"**Idade Biológica PhenoAge**: {pheno_txt}",
@@ -85,7 +129,7 @@ def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None
     if user_prof.get("allergies"):
         medical_items.append(f"**Alergias**: `{user_prof['allergies']}`")
     if user_prof.get("emergency_contact_name") or user_prof.get("emergency_contact_phone"):
-        ice_contact = f"{user_prof.get('emergency_contact_name', '')} {user_prof.get('emergency_contact_phone', '')}".strip()
+        ice_contact = f"{user_prof.get('emergency_contact_name') or ''} {user_prof.get('emergency_contact_phone') or ''}".strip()
         medical_items.append(f"**ICE**: `{ice_contact}`")
     if user_prof.get("primary_physician"):
         medical_items.append(f"**Médico de Ref.**: `{user_prof['primary_physician']}`")
@@ -99,14 +143,7 @@ def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None
         "",
         "## 1. Resumo Executivo das Métricas Fisiológicas (Últimos 30 Dias)",
         "",
-        f"- **Pressão Arterial Média**: {bp_str}",
-        f"- **Frequência Cardíaca de Repouso (RHR)**: {avg_rhr}",
-        f"- **Variabilidade da Frequência Cardíaca (HRV)**: {avg_hrv}",
-        f"- **Saturação de Oxigênio (SpO2)**: {avg_spo2}",
-        f"- **Frequência Respiratória Média**: {avg_resp}",
-        f"- **Média de Sono REM (Sonhos)**: {avg_rem}",
-        f"- **Capacidade Cardiorrespiratória (VO2 Max)**: {max_vo2}",
-        f"- **Peso Corporal Médio**: {avg_weight}",
+        *(f"- **{label}**: `{value}`" for label, value in briefing_metrics(daily_30)),
         "",
         "---",
         "",
@@ -119,21 +156,10 @@ def generate_doctor_briefing(repo: LongevityRepository, patient_name: str | None
     if not latest_labs:
         lines.append("| (Sem dados laboratoriais registrados) | - | - | - | - |")
     else:
-        for key, lab in latest_labs.items():
-            val = lab["value"]
-            unit = lab.get("unit", "")
-            val_str = f"{val} {unit}".strip()
-            ref_str = f"{lab.get('ref_min') if lab.get('ref_min') is not None else '—'}-{lab.get('ref_max') if lab.get('ref_max') is not None else '—'}"
-            opt = lab.get("optimal_target")
-            opt_str = f"{opt} {unit}".strip() if opt is not None else "-"
-
-            status = {"in_clinical_range": "Na referência", "out_of_range": "Fora da referência",
-                      "no_reference": "Sem classificação", "noncanonical_unit": "Unidade não normalizada; sem classificação",
-                      "not_eligible": "Origem não verificada"}[lab_reference_status(lab)]
-            if lab_reference_status(lab) == "noncanonical_unit":
-                opt_str = "—"
-
-            lines.append(f"| {lab['metric_name']} ({briefing_lab_evidence(lab)}) | **{val_str}** | {ref_str} | {opt_str} | {status} |")
+        for lab in latest_labs.values():
+            cells = [cell.replace("|", r"\|").replace("\n", " ") for cell in briefing_lab_row(lab)]
+            cells[1] = f"**{cells[1]}**"
+            lines.append("| " + " | ".join(cells) + " |")
 
     excluded_count = clinical_snapshot.excluded_lab_results + clinical_snapshot.excluded_phenoage_records
     if excluded_count:

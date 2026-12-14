@@ -1,6 +1,6 @@
 # FASE 08 — RELATÓRIOS CLÍNICOS E ACABAMENTO
 
-**AGUARDANDO AUTORIZAÇÃO** · Referência 0303590837ac69981c083e1dce5c6f02f8a6119f · [Matriz](MATRIZ_RASTREABILIDADE.md)
+**RESOLVIDO** · Referência e2b81cc · [Matriz](MATRIZ_RASTREABILIDADE.md)
 
 C22. DoctorBriefingModal, reports/doctor_briefing.py, doctor_briefing_pdf.py, briefing_context.py e testes de relatório.
 
@@ -20,11 +20,11 @@ C22. DoctorBriefingModal, reports/doctor_briefing.py, doctor_briefing_pdf.py, br
 
 ## C22 · PDF e Markdown
 
-P1 · Fase 08 · AGUARDANDO AUTORIZAÇÃO · 0303590837ac69981c083e1dce5c6f02f8a6119f
+P1 · Fase 08 · RESOLVIDO · e2b81cc
 
 **Descrição e evidência anterior** — [Ver](../../auditoria-visual/evidencias/consulta-1.png) · Glifo quadrado, referência “None - 40” no PDF, “—-40” no Markdown e unidade sem número. [Segunda página](../../auditoria-visual/evidencias/consulta-2.png) sem cabeçalho repetido. Leitura isolada insegura. H2/4/5
 
-**Reprodução e causa** — Registro da auditoria. Reproduzir no checkout da fase e confirmar causa antes de editar.
+**Reprodução e causa** — O PDF concatenava unidades após a ausência, interpolava limites nulos e usava um emoji fora da Helvetica. As tabelas não repetiam o cabeçalho. VO2 Max era média no PDF e máximo no Markdown.
 
 **Arquivos de referência** — `src/longevidade/reports/doctor_briefing_pdf.py:89–195` · `doctor_briefing.py:126` · `briefing_context.py:177–204` (linhas anteriores, caminhos relativos a frontend/src/components, App em frontend/src).
 
@@ -32,11 +32,11 @@ P1 · Fase 08 · AGUARDANDO AUTORIZAÇÃO · 0303590837ac69981c083e1dce5c6f02f8a
 
 **Aceite** — 18 exames e 11 dias quebram em páginas legíveis. Sem None, unidade órfã ou glifo ausente. Mesma informação em tela, Markdown e PDF.
 
-**Solução aplicada** — Nenhuma nesta etapa.
+**Solução aplicada** — As funções briefing_metrics e briefing_lab_row atendem ao Markdown da prévia e ao PDF. Média e máximo de VO2 Max têm linhas distintas. Limites isolados recebem rótulos, zero permanece válido e a ausência de resultado não carrega a unidade. Mantidos os filtros de proveniência e a restrição anterior do PDF que deixa de fora a ficha de contatos do Markdown. Cabeçalhos, emissão, página e ressalva se repetem. Carta segue como padrão. A4 é opção interna do gerador.
 
-**Testes e evidência posterior** — Aguardam execução da fase.
+**Testes e evidência posterior** — [Markdown sintético](evidencias/08/consulta.md) · [A4 em cinza](evidencias/08/a4.png) · [Carta em cinza](evidencias/08/carta.png). Três páginas por formato. Os PDFs de prova ficam locais conforme a regra de privacidade do Git. Extração via PDFium em tests/test_briefing_print.py com 18 exames, 11 dias, pergunta longa, valores ausentes e limites unilaterais. Ruff e 14 testes direcionados aprovados.
 
-**Resultado e pendências** — Sem conclusão técnica nesta etapa. Revalidar em 09.
+**Resultado e pendências** — C22 resolvido nos casos auditados. A prévia já consome Markdown. Sem alteração de interface ou de dados reais. Paridade conferida para métricas, referências e cobertura. Caracteres sem equivalente WinAnsi recebem código Unicode explícito. Revalidar em 09.
 
 **Esforço e risco** — M·M. Dependência — Renderizador e [Markdown](../../auditoria-visual/evidencias/consulta-sintetica.md).
 

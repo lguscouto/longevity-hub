@@ -21,3 +21,9 @@ C31 e C32 concluídos em 13/12/2026. Nova assinatura e favicon, variantes compar
 Fases 05 e 06 registradas no commit local `0d19658`.
 
 [Fase 07](07_MOBILE_ACESSIBILIDADE.md) autorizada. Controles móveis, quebra de ações, ajuda de biomarcadores e foco nos diálogos. C17 resolvido. [Antes e depois](evidencias/07/index.html).
+
+Fase 07 registrada no commit local `e2b81cc`.
+
+[Fase 08](08_RELATORIOS_POLIMENTO.md) autorizada. Formatação compartilhada de métricas e exames, referência unilateral, cabeçalhos repetidos, paginação e provas sintéticas em A4 e Carta.
+
+[Fase 09](09_HOMOLOGACAO_FINAL.md) executada. Revisão de 32 itens e 15 dimensões, matriz responsiva em Windows e Linux, testes integrados e candidatos visuais por plataforma. Reparado o diretório do servidor sintético do Playwright. Porta configurável para execuções locais. Homologação pendente.

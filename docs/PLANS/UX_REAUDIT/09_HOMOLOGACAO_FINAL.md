@@ -1,6 +1,6 @@
 # FASE 09 — VALIDAÇÃO, REGRESSÃO VISUAL E HOMOLOGAÇÃO FINAL
 
-**AGUARDANDO AUTORIZAÇÃO** · Referência 0303590837ac69981c083e1dce5c6f02f8a6119f · [Matriz](MATRIZ_RASTREABILIDADE.md)
+**VALIDAÇÃO EXECUTADA · HOMOLOGAÇÃO PENDENTE** · 14/12/2026 · Referência `e2b81cc` com alterações locais das fases 08 e 09 · [Matriz](MATRIZ_RASTREABILIDADE.md)
 
 frontend/e2e, testes de componentes, scripts/audit-design-system.mjs e docs de validação. Conferir C01–32.
 
@@ -10,7 +10,7 @@ frontend/e2e, testes de componentes, scripts/audit-design-system.mjs e docs de v
 
 **Risco** — Alto. Reverter apenas os arquivos do lote afetado a partir do diff revisado, sem tocar em dados, configurações ou alterações alheias.
 
-## Sequência proposta
+## Protocolo de validação
 
 1. Conferir evidências e riscos de C01 a C32. Repetir análises funcionais, integradas, de segurança, responsividade e acessibilidade com dados isolados. Investigar o encerramento do Playwright no Windows e registrar códigos de saída.
 2. Comparar os temas, tamanhos, estados alternativos e dados incompletos com a referência histórica. Manter candidatos separados por plataforma.
@@ -34,4 +34,8 @@ frontend/e2e, testes de componentes, scripts/audit-design-system.mjs e docs de v
 14. Transparência e confiança;
 15. Qualidade dos relatórios.
 
-**Parada obrigatória** — Encerrar com relatório final e aguardar decisões independentes.
+## Resultado
+
+31 de 32 problemas mantêm a resolução. C26 permanece parcial. A avaliação pela escala original passou de 5,6 para 7,4/10. A validação funcional e integrada foi aprovada. As capturas canônicas divergem das referências históricas no Windows e no Linux. A homologação aguarda revisão visual e aceite.
+
+[Relatório final](RELATORIO_FINAL.md) · [Rastreabilidade dos 32 itens](evidencias/09/revisao-c01-c32.md) · [Galeria por plataforma](evidencias/09/index.html).
