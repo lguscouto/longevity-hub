@@ -138,13 +138,15 @@ O Hub opera em `v4` com o conjunto atual de permissões OAuth. A entrada `heart-
 | `GET`, `POST` | `/api/interventions` | Proprietário | Lista ou cria intervenções longitudinais |
 | `PUT`, `DELETE` | `/api/interventions/{intervention_id}` | Proprietário | Atualiza ou remove intervenção |
 | `GET`, `POST` | `/api/n-of-1` | Proprietário | Lista ou cria experimento N-of-1 com séries, médias observadas, cobertura, aderência e estimativa exploratória quando elegível |
-| `GET`, `POST` | `/api/supplements` | Proprietário | Lista pilha ativa ou cadastra suplemento/hormônio (+ catálogo opcional) |
+| `GET`, `POST` | `/api/supplements` | Proprietário | Lista pilha ativa ou cadastra suplemento/hormônio (+ catálogo opcional). O GET com `date_ref=AAAA-MM-DD` inclui `routine_pause` (nulo ou objeto com `effective_on` e `resume_on`) para aquela data |
 | `POST`, `PUT` | `/api/supplements/update` | Proprietário | Atualiza composto e grava trilha em `supplement_audit_logs` |
-| `GET` | `/api/supplements/audit-logs` | Proprietário | Histórico de alterações na pilha |
+| `POST` | `/api/supplements/{id}/pause` | Proprietário | Pausa a partir de hoje no fuso do perfil. Envie `resume_on` posterior a hoje para retorno automático nessa data ou `null` para retomada manual |
+| `POST` | `/api/supplements/{id}/resume` | Proprietário | Retoma hoje um item pausado, inclusive antes do retorno programado. Pausa duplicada ou retomada de item já ativo retorna 409 |
+| `GET` | `/api/supplements/audit-logs` | Proprietário | Histórico de alterações na pilha. Eventos `PAUSADO` e `RETOMADO` incluem `routine_change` |
 | `GET`, `POST` | `/api/supplements/catalog` | Proprietário | Lista ou cadastra itens personalizados no catálogo |
 | `DELETE` | `/api/supplements/catalog/{item_id}` | Proprietário | Remove item personalizado do catálogo |
 | `GET` | `/api/supplements/logs/{date_str}` | Proprietário | IDs marcados como tomados na data |
-| `POST` | `/api/supplements/toggle` | Proprietário | Alterna tomada diária |
+| `POST` | `/api/supplements/toggle` | Proprietário | Alterna tomada diária. Retorna 409 se o item estiver pausado na data informada |
 | `POST` | `/api/supplements/analyze-ai` | Proprietário | Alias da análise de suplementos, com o mesmo `review_hash` obrigatório |
 | `DELETE` | `/api/supplements/{supplement_id}` \| `POST /api/supplements/delete` | Proprietário | Remove composto com auditoria |
 | `POST` | `/api/compliance` | Proprietário | Registra os 4 pilares diários (`0..100%`) |

@@ -3,6 +3,7 @@ import { Pill, CheckCircle2, Plus, Sparkles, History, Calendar, Layers } from 'l
 import { ApiError, requestJson } from '../lib/api';
 import { formatIsoDatePtBr } from '../lib/formatters';
 import { useToast, Button } from './ui';
+import { RoutinePauseDialog } from './supplements/RoutinePauseDialog';
 import { AIPrivacyDialog } from './ai/AIPrivacyDialog';
 import { useAIContextReview } from './ai/useAIContextReview';
 import {
@@ -34,7 +35,7 @@ const INITIAL_FORM_DATA: SupplementFormData = {
   saveToCatalog: true,
 };
 
-export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }) => {
+export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate, todayDate = selectedDate }) => {
   const { showToast } = useToast();
   const review = useAIContextReview();
   const cancelAnalysisReview = review.cancelReview;
@@ -42,6 +43,11 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
   const [supplements, setSupplements] = useState<Supplement[]>([]);
   const [customCatalogItems, setCustomCatalogItems] = useState<CustomCatalogApiItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [loadedDate, setLoadedDate] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [pauseItem, setPauseItem] = useState<Supplement | null>(null);
+  const [pauseBusy, setPauseBusy] = useState(false);
+  const [pauseError, setPauseError] = useState<string | null>(null);
   const [takenIds, setTakenIds] = useState<number[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -67,27 +73,54 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
     notes: '',
   });
 
-  const loadData = async () => {
-    try {
-      const [resSupps, resLogs, resAudit, resCatalog] = await Promise.all([
-        requestJson<Supplement[]>('/api/supplements'),
-        requestJson<number[]>(`/api/supplements/logs/${selectedDate}`),
-        requestJson<AuditLog[]>('/api/supplements/audit-logs'),
-        requestJson<CustomCatalogApiItem[]>('/api/supplements/catalog').catch(() => []),
-      ]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      requestJson<Supplement[]>(`/api/supplements?date_ref=${encodeURIComponent(selectedDate)}`),
+      requestJson<number[]>(`/api/supplements/logs/${selectedDate}`),
+      requestJson<AuditLog[]>('/api/supplements/audit-logs'),
+      requestJson<CustomCatalogApiItem[]>('/api/supplements/catalog').catch(() => []),
+    ]).then(([resSupps, resLogs, resAudit, resCatalog]) => {
+      if (cancelled) return;
       setSupplements(resSupps || []);
       setTakenIds(resLogs || []);
       setAuditLogs(resAudit || []);
       setCustomCatalogItems(Array.isArray(resCatalog) ? resCatalog : []);
+      setLoadedDate(selectedDate);
       setLoadError(null);
+    }).catch((caught) => {
+      if (!cancelled) {
+        setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível carregar os dados de suplementos.');
+      }
+    });
+    return () => { cancelled = true; };
+  }, [selectedDate, refresh]);
+
+  const refreshRoutine = () => setRefresh((version) => version + 1);
+
+  const handlePauseChange = async (item: Supplement, action: 'pause' | 'resume', resumeOn: string | null = null) => {
+    if (pauseBusy || selectedDate !== todayDate || loadedDate !== selectedDate) return;
+    setPauseBusy(true);
+    setPauseError(null);
+    try {
+      await requestJson(`/api/supplements/${item.id}/${action}`, {
+        method: 'POST',
+        ...(action === 'pause' && {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resume_on: resumeOn }),
+        }),
+      });
+      setPauseItem(null);
+      showToast(action === 'pause' ? 'Item pausado.' : 'Item retomado.', 'success');
+      refreshRoutine();
     } catch (caught) {
-      setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível carregar os dados de suplementos.');
+      const message = caught instanceof ApiError ? caught.message : 'Não foi possível alterar a pausa do item.';
+      if (action === 'pause') setPauseError(message);
+      else setLoadError(message);
+    } finally {
+      setPauseBusy(false);
     }
   };
-
-  useEffect(() => {
-    loadData();
-  }, [selectedDate]);
 
   const handleToggleLog = async (id: number) => {
     const isNowTaken = !takenIds.includes(id);
@@ -105,7 +138,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
       showToast(isNowTaken ? `Dose${name} confirmada!` : `Dose${name} desmarcada!`, 'success');
     } catch (caught) {
       setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível registrar a tomada do item.');
-      await loadData();
+      refreshRoutine();
     }
   };
 
@@ -131,7 +164,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
       setShowAddModal(false);
       setFormData(INITIAL_FORM_DATA);
       showToast('Item adicionado à rotina!', 'success');
-      await loadData();
+      refreshRoutine();
     } catch (caught) {
       setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível adicionar o item.');
     }
@@ -155,7 +188,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
         }),
       });
       setEditingSupp(null);
-      await loadData();
+      refreshRoutine();
     } catch (caught) {
       setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível atualizar o item.');
     }
@@ -170,7 +203,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
         body: JSON.stringify({ supplement_id: deleteConfirmSupp.id }),
       });
       setDeleteConfirmSupp(null);
-      await loadData();
+      refreshRoutine();
     } catch (caught) {
       setLoadError(caught instanceof ApiError ? caught.message : 'Não foi possível remover o item.');
     }
@@ -210,12 +243,16 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
     });
   };
 
-  const registeredIds = supplements.filter(item => takenIds.includes(item.id)).map(item => item.id);
+  const displayedItems = loadedDate === selectedDate ? supplements : [];
+  const activeItems = displayedItems.filter(item => !item.routine_pause);
+  const pausedItems = displayedItems.filter(item => item.routine_pause);
+  const canManagePause = loadedDate === selectedDate && selectedDate === todayDate;
+  const registeredIds = activeItems.filter(item => takenIds.includes(item.id)).map(item => item.id);
   const completionPct =
-    supplements.length > 0 ? Math.round((registeredIds.length / supplements.length) * 100) : 0;
-  const countSuplemento = supplements.filter((s) => s.category !== 'Hormônio' && s.category !== 'Peptídeo').length;
-  const countHormonio = supplements.filter((s) => s.category === 'Hormônio').length;
-  const countPeptideo = supplements.filter((s) => s.category === 'Peptídeo').length;
+    activeItems.length > 0 ? Math.round((registeredIds.length / activeItems.length) * 100) : 0;
+  const countSuplemento = activeItems.filter((s) => s.category !== 'Hormônio' && s.category !== 'Peptídeo').length;
+  const countHormonio = activeItems.filter((s) => s.category === 'Hormônio').length;
+  const countPeptideo = activeItems.filter((s) => s.category === 'Peptídeo').length;
 
   return (
     <div className="space-y-6">
@@ -271,7 +308,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
           <div>
             <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block">Itens ativos</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-slate-900 dark:text-white">{supplements.length}</span>
+              <span className="text-2xl font-black text-slate-900 dark:text-white">{activeItems.length}</span>
               <span className="text-xs text-slate-500 font-medium">
                 {countPeptideo > 0
                   ? `(${countSuplemento} sup., ${countHormonio} horm., ${countPeptideo} pept.)`
@@ -288,8 +325,10 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
           <div>
             <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block">Registros do dia ({formatIsoDatePtBr(selectedDate)})</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{completionPct}%</span>
-              <span className="text-xs text-slate-500 font-medium">({registeredIds.length}/{supplements.length} itens ativos)</span>
+              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                {activeItems.length ? `${completionPct}%` : '—'}
+              </span>
+              <span className="text-xs text-slate-500 font-medium">({registeredIds.length}/{activeItems.length} itens ativos)</span>
             </div>
           </div>
           <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -340,7 +379,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
           }`}
         >
           <Layers className="h-4 w-4" />
-          Minha rotina ({supplements.length})
+          Minha rotina
         </button>
 
         <button
@@ -372,8 +411,10 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
       {activeTab === 'today' && (
         <RoutineTodayView
           selectedDate={selectedDate}
-          supplements={supplements}
+          supplements={activeItems}
+          pausedItems={pausedItems}
           takenIds={registeredIds}
+          allTakenIds={takenIds}
           completionPct={completionPct}
           onToggleLog={handleToggleLog}
           onOpenAddModal={() => setShowAddModal(true)}
@@ -382,7 +423,11 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
 
       {activeTab === 'protocol' && (
         <ProtocolCatalogView
-          supplements={supplements}
+          supplements={displayedItems}
+          canManagePause={canManagePause}
+          pauseBusy={pauseBusy}
+          onPause={(item) => { setPauseError(null); setPauseItem(item); }}
+          onResume={(item) => { void handlePauseChange(item, 'resume'); }}
           onOpenAddModal={() => setShowAddModal(true)}
           onOpenEditModal={openEditModal}
           onConfirmDelete={setDeleteConfirmSupp}
@@ -398,6 +443,18 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
           aiAnalysis={aiAnalysis}
           onAnalyzeWithAI={handleAnalyzeWithAI}
           onHideAnalysis={() => setAiAnalysis(null)}
+        />
+      )}
+
+      {pauseItem && canManagePause && (
+        <RoutinePauseDialog
+          key={pauseItem.id}
+          itemName={pauseItem.name}
+          todayDate={todayDate}
+          saving={pauseBusy}
+          error={pauseError}
+          onClose={() => setPauseItem(null)}
+          onSave={(resumeOn) => { void handlePauseChange(pauseItem, 'pause', resumeOn); }}
         />
       )}
 

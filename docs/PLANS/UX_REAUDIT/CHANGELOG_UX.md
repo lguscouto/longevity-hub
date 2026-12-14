@@ -27,3 +27,5 @@ Fase 07 registrada no commit local `e2b81cc`.
 [Fase 08](08_RELATORIOS_POLIMENTO.md) autorizada. Formatação compartilhada de métricas e exames, referência unilateral, cabeçalhos repetidos, paginação e provas sintéticas em A4 e Carta.
 
 [Fase 09](09_HOMOLOGACAO_FINAL.md) executada. Revisão de 32 itens e 15 dimensões, matriz responsiva em Windows e Linux, testes integrados e candidatos visuais por plataforma. Reparado o diretório do servidor sintético do Playwright. Porta configurável para execuções locais. Homologação pendente.
+
+Complemento da fase 05 · C26 resolvido. A Rotina registra pausas e retomadas na trilha existente, preserva tomadas e exclui pausados da contagem na data selecionada.

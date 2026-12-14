@@ -1,6 +1,6 @@
 # FASE 05 — MÓDULOS CIENTÍFICOS E FISIOLÓGICOS
 
-**PARCIALMENTE RESOLVIDO** · [Antes e depois](evidencias/05/index.html) · Referência `f9f155f` · [Matriz](MATRIZ_RASTREABILIDADE.md)
+**RESOLVIDO** · [Antes e depois](evidencias/05/index.html) · Referência `f9f155f` · [Matriz](MATRIZ_RASTREABILIDADE.md)
 
 C20, C25–28 e revisita dos P0. labs/*, PhenoAgeWidget, EnergyCircadianWidget, TrainingLoadWidget, workouts/*, supplements/*, NOf1Tracker e ai/*.
 
@@ -69,7 +69,7 @@ P2 · Fase 05 · RESOLVIDO · `f9f155f`
 
 ## C26 · Rotina e intervenções
 
-P2 · Fase 05 · PARCIALMENTE RESOLVIDO · `f9f155f`
+P2 · Fase 05 · RESOLVIDO · `f9f155f`
 
 **Descrição e evidência anterior** — [Ver](../../auditoria-visual/evidencias/compostos.png) · Catálogo, frequência planejada e tomada têm muitos campos. Uma frequência cadastrada pode ser lida como adesão ou indicação profissional. Risco de leitura. H5/6
 
@@ -85,7 +85,11 @@ P2 · Fase 05 · PARCIALMENTE RESOLVIDO · `f9f155f`
 
 **Testes e evidência posterior** — SupplementsView.test inclui ID de fora do plano, marcação, edição e histórico. A edição mantém o fluxo existente. Sem mutação de protocolo real.
 
-**Resultado e pendências** — Por decidir — como registrar pausa e retomada. Não inferir pausa de remoção ou ausência de lançamento. Revalidar em 09.
+**Pausa e retomada** — Em Minha rotina, o proprietário pode pausar a partir do dia atual no fuso do perfil e escolher a data do retorno automático ou a retomada manual. A data escolhida é o primeiro dia de volta à contagem. Retomar manualmente também encerra uma pausa programada antes da data.
+
+**Validação da pausa** — API exercitada com pausa por data e por retomada manual, tentativa duplicada, retomada antecipada, leitura histórica e proteção de tomadas registradas. Jornada integrada com FastAPI, navegador e dados sintéticos validou os dois modos e a contagem nos temas claro e escuro a 375 e 1280 px. Suítes completas com 707 testes Python, 584 Vitest e 199 E2E funcionais aprovados. Quatro jornadas integradas aprovadas. Build e verificação de atualização aprovados. As quatro capturas da Rotina continuam divergindo das referências históricas. Referências preservadas.
+
+**Resultado** — Durante a pausa, o item aparece separado na Rotina e fica fora do total de ativos e do percentual de registros. Pausa e retomada manual entram na auditoria existente. As tomadas anteriores são preservadas, inclusive uma tomada registrada no dia em que a pausa começou. Ao consultar datas anteriores, a lista aplica a pausa à data selecionada. O horário real de uso continua fora do escopo do diário por dia. [Contrato da API](../../API.md).
 
 **Esforço e risco** — M·M. Dependência — Status existente e origem declarada.
 

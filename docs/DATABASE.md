@@ -56,7 +56,7 @@
 | `protocol_compliance` | `date_ref` (PK) | 4 pilares booleanos (`sleep_schedule_ok`, `supplements_ok`, `exercise_ok`, `fasting_window_ok`) e `compliance_score`. |
 | `supplement_stack` | `id` (PK) | Pilha ativa/histórica de suplementos e hormônios (`name`, `dosage`, `category`, `frequency`, `timing`, `start_date`, `is_active`). |
 | `supplement_logs` | `id` (PK) | Tomada diária; **FK** `supplement_id → supplement_stack(id) ON DELETE CASCADE`. |
-| `supplement_audit_logs` | `id` (PK) | Trilha de criação, alteração de dose/horário e remoção em `supplement_stack`. |
+| `supplement_audit_logs` | `id` (PK) | Trilha de criação, alterações, remoção, pausa e retomada em `supplement_stack`. Eventos `PAUSADO` e `RETOMADO` usam JSON em `new_value` com `effective_on` e `resume_on`. A leitura encerra a pausa na data de retorno programada ou na retomada manual. Os lançamentos de `supplement_logs` são preservados. |
 | `supplement_catalog_items` | `id` (PK) | Itens personalizados do catálogo (`normalized_name` `UNIQUE`, `common_dosages_json`, `is_custom`). |
 
 ### 2.5 Treinos e Catálogo de Exercícios

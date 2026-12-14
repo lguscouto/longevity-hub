@@ -91,6 +91,10 @@ def normalize_daily_metric_row(row: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+class RoutinePauseConflict(ValueError):
+    """A transição solicitada não é válida para o estado atual da rotina."""
+
+
 class LongevityRepository:
     def __init__(self, db_path: str | Path, secrets_store: AISecretsStore | None = None):
         self.db_path = Path(db_path)
@@ -1745,11 +1749,82 @@ class LongevityRepository:
         sql = "SELECT * FROM supplement_audit_logs ORDER BY id DESC LIMIT ?;"
         with self._get_connection() as conn:
             rows = conn.execute(sql, (limit,)).fetchall()
-            return [dict(r) for r in rows]
+            history = [dict(r) for r in rows]
+        for entry in history:
+            if entry["action_type"] in {"PAUSADO", "RETOMADO"}:
+                entry["routine_change"] = json.loads(entry["new_value"])
+        return history
+
+    @staticmethod
+    def _supplement_pauses(
+        conn: sqlite3.Connection, date_ref: str, supplement_id: int | None = None,
+    ) -> dict[int, dict]:
+        rows = conn.execute(
+            """
+            SELECT supplement_id, action_type, new_value
+            FROM supplement_audit_logs
+            WHERE id IN (
+                SELECT MAX(id)
+                FROM supplement_audit_logs
+                WHERE action_type IN ('PAUSADO', 'RETOMADO')
+                  AND (? IS NULL OR supplement_id = ?)
+                  AND json_extract(new_value, '$.effective_on') <= ?
+                GROUP BY supplement_id
+            );
+            """,
+            (supplement_id, supplement_id, date_ref),
+        )
+        pauses = {}
+        for row in rows:
+            if row["action_type"] == "PAUSADO":
+                pause = json.loads(row["new_value"])
+                if pause["resume_on"] is None or date_ref < pause["resume_on"]:
+                    pauses[row["supplement_id"]] = pause
+        return pauses
+
+    def get_routine_supplements(self, date_ref: str) -> list[dict]:
+        with self._get_connection() as conn:
+            conn.execute("BEGIN")
+            rows = conn.execute("SELECT * FROM supplement_stack WHERE is_active = 1 ORDER BY timing, name;")
+            items = [dict(row) for row in rows]
+            pauses = self._supplement_pauses(conn, date_ref)
+        return [{**item, "routine_pause": pauses.get(item["id"])} for item in items]
+
+    def set_routine_pause(
+        self, supplement_id: int, today: date, *, pause: bool, resume_on: date | None = None,
+    ) -> None:
+        if resume_on is not None and resume_on <= today:
+            raise ValueError("A data de retomada deve ser posterior a hoje.")
+        with self._get_connection() as conn:
+            # Serializa a transição com outras pausas e com o registro de tomada.
+            conn.execute("BEGIN IMMEDIATE")
+            item = conn.execute(
+                "SELECT name, category FROM supplement_stack WHERE id = ? AND is_active = 1;",
+                (supplement_id,),
+            ).fetchone()
+            if item is None:
+                raise LookupError("Item da rotina não encontrado.")
+            effective_on = today.isoformat()
+            paused = supplement_id in self._supplement_pauses(conn, effective_on, supplement_id)
+            if paused == pause:
+                raise RoutinePauseConflict("O item já está pausado." if pause else "O item já está ativo.")
+            change = {"effective_on": effective_on, "resume_on": resume_on.isoformat() if resume_on else None}
+            conn.execute(
+                """
+                INSERT INTO supplement_audit_logs (supplement_id, compound_name, category, action_type, new_value)
+                VALUES (?, ?, ?, ?, ?);
+                """,
+                (supplement_id, item["name"], item["category"], "PAUSADO" if pause else "RETOMADO",
+                 json.dumps(change)),
+            )
+            conn.commit()
 
     def toggle_supplement_log(self, supplement_id: int, taken_at_date: str, status: str = "tomado") -> None:
         sql_check = "SELECT id FROM supplement_logs WHERE supplement_id = ? AND taken_at_date = ?;"
         with self._get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if supplement_id in self._supplement_pauses(conn, taken_at_date, supplement_id):
+                raise RoutinePauseConflict("O item está pausado na data selecionada.")
             row = conn.execute(sql_check, (supplement_id, taken_at_date)).fetchone()
             if row:
                 conn.execute("DELETE FROM supplement_logs WHERE id = ?;", (row["id"],))

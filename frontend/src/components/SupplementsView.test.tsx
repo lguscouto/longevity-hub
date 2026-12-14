@@ -116,7 +116,7 @@ describe('SupplementsView (UX-P1-19)', () => {
     mockFetch.mockImplementation(async (input: string | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString();
 
-      if (url === '/api/supplements' && (!init || init.method === 'GET')) {
+      if (url.startsWith('/api/supplements?date_ref=') && (!init || init.method === 'GET')) {
         return {
           ok: true,
           status: 200,

@@ -1,10 +1,15 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Clock, Edit3, Trash2 } from 'lucide-react';
+import { Search, Clock, Edit3, Pause, Play, Trash2 } from 'lucide-react';
 import { EmptyState, Input, Button, IconButton } from '../ui';
+import { formatIsoDatePtBr } from '../../lib/formatters';
 import { Supplement, getCategoryBadgeClasses } from './types';
 
 export interface ProtocolCatalogViewProps {
   supplements: Supplement[];
+  canManagePause?: boolean;
+  pauseBusy?: boolean;
+  onPause?: (supp: Supplement) => void;
+  onResume?: (supp: Supplement) => void;
   onOpenAddModal: () => void;
   onOpenEditModal: (supp: Supplement) => void;
   onConfirmDelete: (supp: { id: number; name: string }) => void;
@@ -12,6 +17,10 @@ export interface ProtocolCatalogViewProps {
 
 export const ProtocolCatalogView: React.FC<ProtocolCatalogViewProps> = ({
   supplements,
+  canManagePause,
+  pauseBusy,
+  onPause,
+  onResume,
   onOpenAddModal,
   onOpenEditModal,
   onConfirmDelete,
@@ -140,14 +149,34 @@ export const ProtocolCatalogView: React.FC<ProtocolCatalogViewProps> = ({
                     {supp.notes}
                   </p>
                 )}
+                {supp.routine_pause && (
+                  <p className="text-sm text-content-secondary">
+                    <strong className="text-content-primary">Pausado.</strong>{' '}
+                    {supp.routine_pause.resume_on
+                      ? `Retorno em ${formatIsoDatePtBr(supp.routine_pause.resume_on)}.`
+                      : 'Até retomada manual.'}
+                  </p>
+                )}
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800/80 text-xs">
                 <span className="text-slate-500 dark:text-slate-400">
                   Início: {supp.start_date || 'Não informado'}
                 </span>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {canManagePause && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={pauseBusy}
+                      onClick={() => (supp.routine_pause ? onResume : onPause)?.(supp)}
+                      leftIcon={supp.routine_pause ? Play : Pause}
+                      aria-label={`${supp.routine_pause ? 'Retomar' : 'Pausar'} ${supp.name}`}
+                    >
+                      {supp.routine_pause ? 'Retomar' : 'Pausar'}
+                    </Button>
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"

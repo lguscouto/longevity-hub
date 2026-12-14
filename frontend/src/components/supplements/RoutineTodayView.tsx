@@ -7,7 +7,9 @@ import { Supplement, CHRONO_PERIODS, getPeriodForTiming, getCategoryBadgeClasses
 export interface RoutineTodayViewProps {
   selectedDate: string;
   supplements: Supplement[];
+  pausedItems?: Supplement[];
   takenIds: number[];
+  allTakenIds?: number[];
   completionPct: number;
   onToggleLog: (id: number) => void;
   onOpenAddModal: () => void;
@@ -16,7 +18,9 @@ export interface RoutineTodayViewProps {
 export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
   selectedDate,
   supplements,
+  pausedItems = [],
   takenIds,
+  allTakenIds = takenIds,
   completionPct,
   onToggleLog,
   onOpenAddModal,
@@ -32,7 +36,7 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
               Registros de uso em {formatIsoDatePtBr(selectedDate)}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Marque apenas o uso confirmado na data selecionada. Sem registro, o uso é desconhecido. O percentual considera o plano ativo atual, independentemente da frequência prevista.
+              Marque apenas o uso confirmado na data selecionada. Sem registro, o uso é desconhecido. Pausas na data selecionada ficam fora do percentual do plano atual.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -40,7 +44,7 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
               {takenIds.length} de {supplements.length} itens registrados
             </span>
             <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              {completionPct}%
+              {supplements.length ? `${completionPct}%` : '—'}
             </span>
           </div>
         </div>
@@ -54,11 +58,30 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
         </div>
       </div>
 
-      {/* Se não houver suplementos */}
+      {pausedItems.length > 0 && (
+        <section className="rounded-radius-lg border border-border-default bg-surface-panel p-4" aria-labelledby="routine-paused-title">
+          <h3 id="routine-paused-title" className="text-sm font-bold text-content-primary">Itens pausados</h3>
+          <p className="mt-1 text-sm text-content-secondary">Ficam fora da contagem. Para retomar, abra Minha rotina na data de hoje.</p>
+          <ul className="mt-3 space-y-2">
+            {pausedItems.map((item) => (
+              <li key={item.id} className="text-sm text-content-secondary">
+                <strong className="break-words text-content-primary">{item.name}</strong>{' · '}
+                {item.routine_pause?.resume_on
+                  ? `Retorno previsto em ${formatIsoDatePtBr(item.routine_pause.resume_on)}`
+                  : 'Retomada manual'}
+                {allTakenIds.includes(item.id) && ' · Uso registrado nesta data'}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {supplements.length === 0 ? (
         <EmptyState
-          title="Nenhum item cadastrado"
-          description="Adicione seus suplementos, vitaminas e medicamentos para acompanhar sua rotina diária."
+          title={pausedItems.length ? 'Nenhum item ativo nesta data' : 'Nenhum item cadastrado'}
+          description={pausedItems.length
+            ? 'Os itens em pausa continuam disponíveis em Minha rotina.'
+            : 'Adicione seus suplementos, vitaminas e medicamentos para acompanhar sua rotina diária.'}
           action={{
             label: 'Adicionar item',
             onClick: onOpenAddModal,

@@ -93,6 +93,8 @@ A IA **não deve** implementar nenhum item abaixo, mesmo que pareça conveniente
 
 ## 8. Regras de negócio inegociáveis
 
+- Em **Rotina → Minha rotina**, o proprietário pode pausar um item até uma data ou até retomar manualmente. A data escolhida é o primeiro dia de volta à rotina, no fuso do perfil. A contagem exclui o item nos dias de pausa e o histórico conserva as tomadas e alterações do plano.
+
 1. **Fuso horário:** `America/Sao_Paulo` como padrão (`APP_TIMEZONE` / `user_profile.timezone`), sem interpolação silenciosa de lacunas em séries temporais.
 2. **Transparência epistemológica:** distinguir visual e estruturalmente *Dado Observado* vs *Modelo Matemático* vs *Inferência de IA*.
 3. **Ausência ≠ Zero (`no_data` ≠ `0`):** zero real medido é preservado; falta de registro nunca vira `0` nem fallback numérico estático.

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { History, Search, ArrowRight } from 'lucide-react';
 import { EmptyState, Input } from '../ui';
+import { formatIsoDatePtBr } from '../../lib/formatters';
 import { AuditLog } from './types';
 
 export interface AuditHistoryViewProps {
@@ -33,7 +34,7 @@ export const AuditHistoryView: React.FC<AuditHistoryViewProps> = ({ auditLogs })
               Histórico de alterações na rotina
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Este histórico mostra alterações do plano. As tomadas ficam na rotina diária. Remoção encerra o cadastro ativo. Pausas não têm registro próprio.
+              Este histórico mostra alterações do plano, pausas e retomadas manuais. As tomadas ficam na rotina diária.
             </p>
           </div>
 
@@ -51,7 +52,7 @@ export const AuditHistoryView: React.FC<AuditHistoryViewProps> = ({ auditLogs })
         {filteredAuditLogs.length === 0 ? (
           <EmptyState
             title="Nenhuma alteração encontrada"
-            description="Quando você adicionar, editar ou remover itens da sua rotina, o histórico aparecerá aqui."
+            description="Alterações dos itens da sua rotina aparecerão aqui."
           />
         ) : (
           <div className="space-y-3">
@@ -149,6 +150,19 @@ export const AuditHistoryView: React.FC<AuditHistoryViewProps> = ({ auditLogs })
                         <span className="text-slate-500">Último estado registrado: </span>
                         <strong>{log.old_value}</strong>
                       </div>
+                    )}
+
+                    {log.routine_change && (
+                      log.action_type === 'PAUSADO' ? (
+                        <p>
+                          Pausa em {formatIsoDatePtBr(log.routine_change.effective_on)}.{' '}
+                          {log.routine_change.resume_on
+                            ? `Retorno programado para ${formatIsoDatePtBr(log.routine_change.resume_on)}.`
+                            : 'Até retomada manual.'}
+                        </p>
+                      ) : (
+                        <p>Retomada manual em {formatIsoDatePtBr(log.routine_change.effective_on)}.</p>
+                      )
                     )}
                   </div>
                 </div>

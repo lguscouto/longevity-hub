@@ -1,6 +1,6 @@
 # Homologação final · fase 09
 
-**Validação executada. Homologação pendente de revisão visual e aceite.** A auditoria registra 31 de 32 problemas resolvidos (96,88%), com C26 parcial por falta de regra de negócio para pausa de intervenções. Os oito P0 seguem resolvidos nas evidências revisadas. A fase 09 reavalia os itens existentes. [Revisão C01–C32](evidencias/09/revisao-c01-c32.md) · [Matriz](MATRIZ_RASTREABILIDADE.md).
+**Validação executada. Homologação pendente de revisão visual e aceite.** A rodada da fase 09 registrou 31 de 32 problemas resolvidos. O complemento da fase 05 resolveu C26 com a implementação da pausa e retomada na Rotina. O total atual é 32/32. Os oito P0 seguem resolvidos nas evidências revisadas. A fase 09 reavalia os itens existentes. [Revisão C01–C32](evidencias/09/revisao-c01-c32.md) · [Matriz](MATRIZ_RASTREABILIDADE.md).
 
 ## Validação técnica
 
@@ -59,4 +59,4 @@ O clássico abre na ausência de preferência e disponibiliza o check-in no cont
 - Revisar as diferenças visuais por plataforma antes de aceitar novas referências.
 - Validar recortes e teclado em aparelho físico e navegação com NVDA, VoiceOver e TalkBack.
 - Em estudo autorizado, cronometrar identificação de condição, confiança, sinais ausentes e origem. Testar busca de exame, revisão de contexto de IA e exportação para consulta. Registrar acerto, tempo e ajuda por tarefa.
-- Decidir a regra de pausa de intervenções de C26 e manter separadas as decisões de promoção do Hub, versão, commit, publicação e implantação.
+- Tratar separadamente as decisões de promoção do Hub, versão, commit, publicação e implantação.

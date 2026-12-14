@@ -36,6 +36,6 @@ frontend/e2e, testes de componentes, scripts/audit-design-system.mjs e docs de v
 
 ## Resultado
 
-31 de 32 problemas mantêm a resolução. C26 permanece parcial. A avaliação pela escala original passou de 5,6 para 7,4/10. A validação funcional e integrada foi aprovada. As capturas canônicas divergem das referências históricas no Windows e no Linux. A homologação aguarda revisão visual e aceite.
+A rodada da fase 09 registrou 31 de 32 problemas resolvidos. C26 foi concluído no complemento da fase 05. A avaliação pela escala original passou de 5,6 para 7,4/10. A validação funcional e integrada foi aprovada. As capturas canônicas divergem das referências históricas no Windows e no Linux. A homologação aguarda revisão visual e aceite.
 
 [Relatório final](RELATORIO_FINAL.md) · [Rastreabilidade dos 32 itens](evidencias/09/revisao-c01-c32.md) · [Galeria por plataforma](evidencias/09/index.html).

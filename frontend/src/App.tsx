@@ -1593,7 +1593,7 @@ export default function App({
                 )}
               </div>
             )}
-            {activeTab === 'supplements' && <SupplementsView selectedDate={selectedDate} />}
+            {activeTab === 'supplements' && <SupplementsView selectedDate={selectedDate} todayDate={todayDate} />}
             {activeTab === 'sleep' && <SleepView />}
             {activeTab === 'ai' && <AICopilotView onOpenSettings={() => setShowAISettings(true)} chatMessages={aiChatMessages} setChatMessages={setAiChatMessages} />}
             {activeTab === 'n-of-1' && (moduleErrors['Experimentos'] ? <div role="status">Não foi possível carregar os experimentos.</div> : <NOf1Tracker experiments={experiments} onCreateExperiment={handleCreateExperiment} />)}

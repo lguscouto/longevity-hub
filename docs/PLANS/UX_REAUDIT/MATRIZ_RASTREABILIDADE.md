@@ -29,7 +29,7 @@ Commit de referência 0303590837ac69981c083e1dce5c6f02f8a6119f. Cada link leva �
 | C23 | P2 | [Metas e protocolos incompletos](03_COMPONENTES_NAVEGACAO.md#c23) | 03 | 09 | RESOLVIDO |
 | C24 | P2 | [Escalas e eixos](06_DATA_VISUALIZATION.md#c24) | 06 | 09 | RESOLVIDO |
 | C25 | P2 | [Treinos e catálogo](05_MODULOS_CIENTIFICOS.md#c25) | 05 | 09 | RESOLVIDO |
-| C26 | P2 | [Rotina e intervenções](05_MODULOS_CIENTIFICOS.md#c26) | 05 | 09 | PARCIALMENTE RESOLVIDO |
+| C26 | P2 | [Rotina e intervenções](05_MODULOS_CIENTIFICOS.md#c26) | 05 | 09 | RESOLVIDO |
 | C27 | P2 | [Experimentos N-of-1](05_MODULOS_CIENTIFICOS.md#c27) | 05 | 09 | RESOLVIDO |
 | C28 | P2 | [Experiência do Copiloto](05_MODULOS_CIENTIFICOS.md#c28) | 05 | 09 | RESOLVIDO |
 | C29 | P2 | [Agenda e revisão semanal](03_COMPONENTES_NAVEGACAO.md#c29) | 03 | 09 | RESOLVIDO |
@@ -52,3 +52,5 @@ Fase 07 · C17 resolvido. C14–16 e C18 revisitados. 30/32 resolvidos, C26 parc
 Fase 08 · C22 resolvido. 31/32 resolvidos, C26 parcial. [Provas de impressão](08_RELATORIOS_POLIMENTO.md#c22).
 
 Fase 09 executada. [Revisão dos 32 itens](evidencias/09/revisao-c01-c32.md). Mantidos 31 resolvidos e C26 parcial. [Homologação pendente](RELATORIO_FINAL.md).
+
+Complemento da fase 05 · C26 resolvido com pausa programada ou retomada manual. 32/32 itens resolvidos, com a homologação visual em aberto.

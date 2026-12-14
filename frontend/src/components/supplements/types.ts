@@ -1,6 +1,11 @@
 import React from 'react';
 import { Sun, Utensils, Dumbbell, Moon, Clock } from 'lucide-react';
 
+export interface RoutinePause {
+  effective_on: string;
+  resume_on: string | null;
+}
+
 export interface Supplement {
   id: number;
   name: string;
@@ -10,6 +15,7 @@ export interface Supplement {
   timing: string;
   start_date: string;
   notes?: string;
+  routine_pause?: RoutinePause | null;
 }
 
 export interface AuditLog {
@@ -21,10 +27,12 @@ export interface AuditLog {
   old_value?: string;
   new_value?: string;
   created_at: string;
+  routine_change?: RoutinePause;
 }
 
 export interface SupplementsViewProps {
   selectedDate: string;
+  todayDate?: string;
 }
 
 export type SupplementTab = 'today' | 'protocol' | 'audit' | 'analysis';

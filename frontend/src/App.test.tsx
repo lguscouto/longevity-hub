@@ -42,7 +42,7 @@ describe('App', () => {
 
       if (path.startsWith('/api/metrics?')) return []
       if (path === '/api/labs') return []
-      if (path === '/api/supplements') return []
+      if (path.startsWith('/api/supplements?date_ref=')) return []
       if (path.startsWith('/api/supplements/logs/')) return []
       if (path === '/api/supplements/audit-logs') return []
       if (path === '/api/ai/settings') return { active_provider: 'openrouter', selected_model: 'deepseek/deepseek-v4-flash-0731', privacy_mode: 'minimal' }
@@ -406,7 +406,7 @@ describe('App', () => {
       }
       if (path.startsWith('/api/metrics?')) return []
       if (path === '/api/labs') return []
-      if (path === '/api/supplements') return []
+      if (path.startsWith('/api/supplements?date_ref=')) return []
       if (path.startsWith('/api/supplements/logs/')) return []
       if (path === '/api/supplements/audit-logs') return []
       if (path === '/api/ai/settings') return { active_provider: 'openrouter', selected_model: 'deepseek/deepseek-v4-flash-0731', privacy_mode: 'minimal' }

@@ -36,3 +36,5 @@ A revisão cruza as fichas de cada fase com os testes que cobrem o comportamento
 | C30 | P2 | [Configurações e acesso](../../03_COMPONENTES_NAVEGACAO.md#c30) | Vitest de acesso e galeria 03 · Ações sensíveis simuladas e cancelamento sem requisição. | Mantido |
 | C31 | P2 | [Consistência do Design System](../../02_DESIGN_SYSTEM.md#c31) | DesignTokens.test.tsx, design-system-rendered.spec.ts e scanner · Tokens e estados verificados. O scanner ainda aponta dívida de adoção. | Mantido |
 | C32 | P3 | [Identidade da marca](../../02_DESIGN_SYSTEM.md#c32) | DesignTokens.test.tsx e galeria 02 · Identidade aprovada reaparece nos dois temas. Comparações atuais acompanham a marca nas telas. | Mantido |
+
+O complemento posterior da fase 05 resolveu C26. [Pausa e retomada](../../05_MODULOS_CIENTIFICOS.md#c26).

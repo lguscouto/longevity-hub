@@ -139,7 +139,7 @@ const mockApi = async ({ page }) => {
   await page.route('**/api/supplements/audit-logs', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
   })
-  await page.route('**/api/supplements', async (route) => {
+  await page.route(/\/api\/supplements(?:\?.*)?$/, async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
   })
 

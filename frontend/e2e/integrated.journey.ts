@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { profileDateKey, shiftCivilDate } from '../src/lib/profileDate';
 
 async function login(page: Page) {
   await page.goto('/');
@@ -74,6 +75,64 @@ test('baixar PDF do resumo com seleção explícita', async ({ page }) => {
   expect((await requested).postDataJSON()).toMatchObject({ selected_lab_ids: [1], selected_event_ids: [] });
   const file = await download;
   expect((await readFile((await file.path())!)).subarray(0, 4).toString()).toBe('%PDF');
+});
+
+test('pausa da Rotina exclui item da contagem e preserva o registro', async ({ page }) => {
+  test.setTimeout(60_000);
+  const name = 'Item sintético de pausa';
+  const today = profileDateKey('America/Sao_Paulo', new Date());
+  const tomorrow = shiftCivilDate(today, 1);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await login(page);
+  const item = await page.request.post('/api/supplements', { data: { name, dosage: '1 unidade' } });
+  expect(item.ok()).toBeTruthy();
+  const { id } = await item.json();
+  const log = await page.request.post('/api/supplements/toggle', { data: { supplement_id: id, date_ref: today } });
+  expect(log.ok()).toBeTruthy();
+
+  await page.goto('/#supplements');
+  await expect(page.getByText('1 de 1 itens registrados')).toBeVisible();
+  await page.getByRole('button', { name: /Minha rotina/ }).click();
+  await page.getByRole('button', { name: `Pausar ${name}` }).click();
+  const dialog = page.getByRole('dialog', { name: `Pausar ${name}` });
+  await dialog.getByLabel('Quando retomar').selectOption('date');
+  await dialog.getByLabel('Data de retomada').fill(tomorrow);
+  await dialog.getByRole('button', { name: 'Confirmar pausa' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: `Retomar ${name}` })).toBeVisible();
+  await page.getByRole('button', { name: 'Hoje (Rotina)' }).click();
+  await expect(page.getByText('0 de 0 itens registrados')).toBeVisible();
+  await expect(page.getByText(/Uso registrado nesta data/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Marcar dose de/ })).toHaveCount(0);
+
+  const nextDay = await page.request.get(`/api/supplements?date_ref=${tomorrow}`);
+  expect(await nextDay.json()).toEqual(expect.arrayContaining([expect.objectContaining({ id, routine_pause: null })]));
+
+  await page.getByRole('button', { name: /Histórico de alterações/ }).click();
+  await expect(page.getByText(/Retorno programado para/)).toBeVisible();
+  await page.getByRole('button', { name: /Minha rotina/ }).click();
+  await page.getByRole('button', { name: `Retomar ${name}` }).click();
+  await expect(page.getByRole('button', { name: `Pausar ${name}` })).toBeVisible();
+  await page.getByRole('button', { name: `Pausar ${name}` }).click();
+  await dialog.getByRole('button', { name: 'Confirmar pausa' }).click();
+  await expect(page.getByRole('button', { name: `Retomar ${name}` })).toBeVisible();
+  await expect(page.getByText('Até retomada manual.')).toBeVisible();
+
+  for (const [width, theme] of [[375, 'light'], [375, 'dark'], [1280, 'light'], [1280, 'dark']] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate((value) => localStorage.setItem('longevity-hub-theme', value), theme);
+    await page.reload();
+    if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    await expect(page.getByRole('heading', { name: 'Itens pausados' })).toBeVisible();
+    await expect(page.getByText('0 de 0 itens registrados')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole('button', { name: /Minha rotina/ }).click();
+  await page.getByRole('button', { name: `Retomar ${name}` }).click();
+  await expect(page.getByRole('button', { name: `Pausar ${name}` })).toBeVisible();
+  await page.getByRole('button', { name: 'Hoje (Rotina)' }).click();
+  await expect(page.getByText('1 de 1 itens registrados')).toBeVisible();
 });
 
 for (const width of [375, 1280]) {

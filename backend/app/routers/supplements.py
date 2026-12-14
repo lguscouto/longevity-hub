@@ -1,12 +1,13 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
-from datetime import date
+from datetime import date, datetime
 
 from backend.app.config import get_db_path
 from backend.app.routers.ai import AnalyzeSupplementsInput, analyze_supplements
+from longevidade.context.events import get_user_timezone
 from longevidade.db.schema import initialize_db
-from longevidade.db.repository import LongevityRepository
+from longevidade.db.repository import LongevityRepository, RoutinePauseConflict
 
 router = APIRouter(prefix="/api/supplements", tags=["Supplements"])
 
@@ -43,19 +44,50 @@ class SupplementUpdateInput(BaseModel):
 
 class ToggleLogInput(BaseModel):
     supplement_id: int
-    date_ref: Optional[str] = None
+    date_ref: date | None = None
+
+class PauseSupplementInput(BaseModel):
+    resume_on: date | None = None
 
 class DeleteSupplementInput(BaseModel):
     supplement_id: int
 
 @router.get("", response_model=List[Dict[str, Any]])
-def get_supplements():
+def get_supplements(date_ref: date | None = None):
     db_path = get_db_path()
     try:
         repo = LongevityRepository(db_path)
+        if date_ref is not None:
+            return repo.get_routine_supplements(date_ref.isoformat())
         return repo.get_supplements(only_active=True)
     except FileNotFoundError:
         return []
+
+def _routine_today(repo: LongevityRepository) -> date:
+    profile = repo.get_user_profile()
+    return datetime.now(get_user_timezone(profile.get("timezone"))).date()
+
+def _set_pause(
+    supplement_id: int, *, pause: bool, resume_on: date | None = None,
+) -> dict[str, str]:
+    repo = LongevityRepository(get_db_path())
+    try:
+        repo.set_routine_pause(supplement_id, _routine_today(repo), pause=pause, resume_on=resume_on)
+    except (FileNotFoundError, LookupError):
+        raise HTTPException(status_code=404, detail="Item da rotina não encontrado.") from None
+    except RoutinePauseConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": "ok"}
+
+@router.post("/{supplement_id}/pause")
+def pause_supplement(supplement_id: int, input_data: PauseSupplementInput):
+    return _set_pause(supplement_id, pause=True, resume_on=input_data.resume_on)
+
+@router.post("/{supplement_id}/resume")
+def resume_supplement(supplement_id: int):
+    return _set_pause(supplement_id, pause=False)
 
 @router.post("")
 def add_supplement(input_data: SupplementInput):
@@ -160,8 +192,11 @@ def toggle_supplement_log(input_data: ToggleLogInput):
     db_path = get_db_path()
     initialize_db(db_path)
     repo = LongevityRepository(db_path)
-    target_date = input_data.date_ref or date.today().isoformat()
-    repo.toggle_supplement_log(input_data.supplement_id, target_date)
+    target_date = (input_data.date_ref or _routine_today(repo)).isoformat()
+    try:
+        repo.toggle_supplement_log(input_data.supplement_id, target_date)
+    except RoutinePauseConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"status": "ok", "message": "Status do suplemento alterado"}
 
 @router.post("/analyze-ai")
