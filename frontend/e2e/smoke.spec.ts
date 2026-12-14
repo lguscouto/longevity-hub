@@ -234,9 +234,13 @@ test.describe('Smoke – Longevidade Dashboard', () => {
     await page.goto('/')
 
     await expect(page.getByText('8.423')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText('48 bpm')).toBeVisible()
-    await expect(page.getByText('7h 25m')).toBeVisible()
-    await expect(page.getByText('44.2')).toBeVisible()
+    const cards = page.getByRole('region', { name: 'Métricas do Dia' })
+    const signals = page.getByLabel('Sinais principais')
+    for (const reading of ['48 bpm', '7h 25m']) {
+      await expect(cards.getByLabel(reading, { exact: true })).toBeVisible()
+      await expect(signals.getByText(reading, { exact: true })).toBeVisible()
+    }
+    await expect(cards.getByLabel('44,2 mL/kg/min', { exact: true })).toBeVisible()
   })
 
   test('Sync Zepp mostra erro da coleta sem exibir sucesso falso', async ({ page }) => {

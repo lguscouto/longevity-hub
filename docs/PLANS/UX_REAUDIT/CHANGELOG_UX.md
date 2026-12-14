@@ -10,4 +10,6 @@ Planejamento das nove fases, 32 fichas e abertura da fase 01 a partir de 0303590
 
 C31 e C32 concluídos em 13/12/2026. Nova assinatura e favicon, variantes compartilhadas, foco, contrastes, superfícies e verificação de SVG em Chromium. Dívida aberta 434 → 421. [Aplicação](evidencias/02/aplicacao/index.html) e [24 diferenças visuais](evidencias/02/aplicacao/regressao/index.html). Referências de imagem preservadas. Commit local `75cae09`.
 
-[Fase 03](03_COMPONENTES_NAVEGACAO.md) autorizada e implementada sobre `75cae09`. C12, C16, C18, C21, C23, C29 e C30. Períodos vinculados às séries, revisão semanal na linha do tempo, ajuda e foco, controles móveis, estados por fonte, metas e início de protocolo, privacidade e confirmação de acesso. [Galeria](evidencias/03/index.html). Sem troca de referências visuais. Fase 04 aguarda autorização.
+[Fase 03](03_COMPONENTES_NAVEGACAO.md) autorizada e implementada sobre `75cae09`. C12, C16, C18, C21, C23, C29 e C30. Períodos vinculados às séries, revisão semanal na linha do tempo, ajuda e foco, controles móveis, estados por fonte, metas e início de protocolo, privacidade e confirmação de acesso. [Galeria](evidencias/03/index.html). Sem troca de referências visuais. Commit local `d066431`.
+
+[Fase 04](04_HUB_3_REDESIGN.md) autorizada. Portal do check-in ligado na montagem, sinais do dia nos dois painéis, controles compactos, cobertura e confiança diferenciadas, unidades e origem dos indicadores. [44 capturas](evidencias/04/index.html). Hub 3.0 segue experimental e opcional. Fase 05 aguarda autorização.

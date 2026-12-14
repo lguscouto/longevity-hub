@@ -11,6 +11,16 @@ import {
 
 describe('formatters - Semântica de Valores e Nulos vs Zero (UX_UI_32)', () => {
   describe('formatMetricValue & formatMetricValueString', () => {
+    it.each([
+      ['62 bpm', 'bpm', '62 bpm'], ['19 ms', 'ms', '19 ms'],
+      ['14,2 rpm', 'rpm', '14,2 rpm'], ['99%', '%', '99%'],
+      ['0', 'kcal', '0 kcal'], ['6h 30m', undefined, '6h 30m'],
+    ])('exibe apenas uma unidade para %s', (value, unit, expected) => {
+      const formatted = formatMetricValue(value, unit);
+      expect(formatted.formattedString).toBe(expected);
+      expect(formatted.accessibleText).toBe(expected);
+    });
+
     it('distingue explicitamente zero (0) de valor nulo/ausente', () => {
       // Valor zero real medido
       const zeroResult = formatMetricValue(0, 'passos');

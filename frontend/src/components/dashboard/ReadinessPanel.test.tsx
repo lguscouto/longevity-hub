@@ -32,6 +32,7 @@ describe('dashboard Longevidade Hub 3.0', () => {
 
     expect(await screen.findByRole('heading', { name: 'Dados insuficientes' })).toBeInTheDocument()
     expect(screen.getByText('31 ms')).toBeInTheDocument()
+    expect(screen.getByLabelText('Sinais principais')).toHaveTextContent('Sem verificação')
     expect(screen.getByText('Origem ou qualidade não verificável')).toBeInTheDocument()
     expect(screen.queryByText('Não foi possível carregar')).not.toBeInTheDocument()
     expect(screen.getByText(/quality_unverified/)).toBeInTheDocument()

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Compass, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { DailySignals, type DailySignal } from './dashboard/DailySignals'
+import { formatIsoDatePtBr } from '../lib/formatters'
 import { requestJson } from '../lib/api'
 
 interface Factor {
@@ -24,10 +25,11 @@ interface GuidanceResponse {
 interface DailyGuidanceCardProps {
   selectedDate: string
   refreshKey?: number
+  signals?: DailySignal[]
   presentation?: 'default' | 'editorial'
 }
 
-export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDate, refreshKey, presentation = 'default' }) => {
+export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDate, refreshKey, signals, presentation = 'default' }) => {
   const [guidance, setGuidance] = useState<GuidanceResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -98,132 +100,44 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
     )
   }
 
-  if (stateKey === 'insufficient_data') {
-    const reasonText =
-      limitationsList.length > 0
-        ? limitationsList.join(' • ')
-        : guidance?.primary_action && !/^sem dados suficientes/i.test(guidance.primary_action.trim())
-          ? guidance.primary_action
-          : 'Aguardando histórico contínuo de sono, VFC e recuperação para recomendar intensidade.'
-
-    return (
-      <div className="px-4 py-3.5 rounded-radius-xl surface-card border border-slate-200 dark:border-slate-800 space-y-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="p-2 rounded-radius-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 shrink-0">
-              <Compass className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Orientação diária
-                </span>
-                <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">•</span>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                  {guidanceLabel}
-                </h2>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                {reasonText}
-              </p>
-              {coverageText && <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-400">{coverageText}</p>}
-            </div>
-          </div>
-
-          {guidance?.score != null && (
-            <div className="text-left sm:text-right shrink-0">
-              <span className="text-xl font-black text-slate-900 dark:text-white tabular-nums">{guidance.score}</span>
-              <span className="text-xs font-bold uppercase block text-slate-500 dark:text-slate-400">Prontidão</span>
-            </div>
-          )}
-        </div>
-
-        {factorsList.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Fatores Chave:</span>
-            {factorsList.map((factor, idx) => (
-              <span
-                key={idx}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-radius-md text-xs font-bold border ${
-                  factor.impact === 'negative'
-                    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
-                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                }`}
-              >
-                {factor.impact === 'negative' ? <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
-                {factor.label} {typeof factor.change_pct === 'number' && Number.isFinite(factor.change_pct) && factor.change_pct !== 0 && `(${factor.change_pct > 0 ? '+' : ''}${factor.change_pct}%)`}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  }
+  const insufficient = stateKey === 'insufficient_data'
+  const confidence = ({ high: 'alta', medium: 'moderada', low: 'baixa' } as Record<string, string>)[guidance.confidence] ?? 'indisponível'
+  const reason = insufficient && limitationsList.length > 0
+    ? limitationsList.join(' · ')
+    : guidance.primary_action || 'Sem dados suficientes para recomendar intensidade.'
 
   return (
-    <div className="p-4 sm:p-6 rounded-radius-lg border border-border-default border-l-4 border-l-brand bg-surface-card space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:block text-brand">
-            <Compass className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-sm font-bold text-content-primary">Como estou hoje?</span>
-              <span className="text-xs font-medium text-content-secondary">
-                {({ high: 'Confiança alta', medium: 'Confiança moderada', low: 'Confiança baixa', unavailable: 'Dados insuficientes' } as Record<string, string>)[guidance?.confidence] || 'Dados insuficientes'}
-              </span>
-            </div>
-            <h2 className={`mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight ${stateColors}`}>{guidanceLabel}</h2>
-          </div>
+    <section aria-label="Prontidão do dia" className="space-y-3 rounded-radius-lg border border-border-default border-l-4 border-l-brand bg-surface-card p-3 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className={`text-2xl font-extrabold tracking-tight sm:text-3xl ${stateColors}`}>{guidanceLabel}</h2>
+          <p className="mt-1 text-xs text-content-secondary">
+            {formatIsoDatePtBr(selectedDate)} · Confiança do modelo {confidence}
+          </p>
+          {coverageText && <p className="mt-1 text-xs text-content-secondary">{coverageText}</p>}
         </div>
-
-        {guidance?.score != null && (
-          <div className="text-right">
-          <span className="text-metric text-content-primary">{guidance.score}</span>
-            <span className="text-xs font-bold uppercase block text-slate-500 dark:text-slate-400">Score Prontidão</span>
-          </div>
-        )}
-      </div>
-
-      <div className="pt-4 border-t border-border-default">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-          Ação Recomendada Hoje
-        </span>
-        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          {guidance?.primary_action || 'Sem dados suficientes para recomendar intensidade.'}
-        </p>
-      </div>
-
-      {limitationsList.length > 0 && (
-        <div className="p-3 rounded-radius-md bg-slate-500/10 border border-slate-500/20 text-xs text-slate-600 dark:text-slate-400 space-y-1">
-          <span className="font-bold">Limitações de Dados:</span>
-          <ul className="list-disc list-inside">
-            {limitationsList.map((lim, idx) => (
-              <li key={idx}>{lim}</li>
-            ))}
-          </ul>
+        <div className="shrink-0 text-right">
+          <span className="block text-xs font-semibold text-content-secondary">Prontidão</span>
+          <strong className="text-2xl tabular-nums">{guidance.score ?? '—'}</strong>
+          {guidance.score != null && <span className="text-xs text-content-secondary">/100</span>}
         </div>
-      )}
-
+      </div>
       {factorsList.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Fatores Chave:</span>
-          {factorsList.map((factor, idx) => (
-            <span
-              key={idx}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-radius-md text-xs font-bold border ${
-                factor.impact === 'negative'
-                  ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
-                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-              }`}
-            >
-              {factor.impact === 'negative' ? <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
-              {factor.label} {typeof factor.change_pct === 'number' && Number.isFinite(factor.change_pct) && factor.change_pct !== 0 && `(${factor.change_pct > 0 ? '+' : ''}${factor.change_pct}%)`}
-            </span>
+        <ul aria-label="Fatores observados" className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+          {factorsList.map((factor, index) => (
+            <li key={index} className={factor.impact === 'negative' ? 'text-state-attention' : factor.impact === 'positive' ? 'text-state-favorable' : 'text-content-secondary'}>
+              {factor.impact === 'negative' ? 'Atenção · ' : factor.impact === 'positive' ? 'Favorável · ' : ''}
+              {factor.label}
+              {typeof factor.change_pct === 'number' && Number.isFinite(factor.change_pct) && factor.change_pct !== 0 &&
+                ` (${factor.change_pct > 0 ? '+' : ''}${factor.change_pct.toLocaleString('pt-BR')}%)`}
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+      {(insufficient || !factorsList.length) && <p className="text-sm text-content-secondary">{reason}</p>}
+      {signals && <DailySignals signals={signals} />}
+      {!insufficient && factorsList.length > 0 && <p className="text-sm font-medium text-content-primary">{reason}</p>}
+      {!insufficient && limitationsList.length > 0 && <p className="text-xs text-content-secondary">{limitationsList.join(' · ')}</p>}
+    </section>
   )
 }

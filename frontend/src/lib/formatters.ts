@@ -59,6 +59,12 @@ export function formatMetricValue(
   }
 
   if (typeof value === 'string') {
+    // Normalize legacy values that carry the same unit as the dedicated field.
+    const raw = value.trim();
+    if (unit && raw.endsWith(unit)) {
+      const magnitude = raw.slice(0, -unit.length).trimEnd();
+      if (/^[+-]?[\d.,]+$/.test(magnitude)) value = magnitude;
+    }
     const trimmed = value.trim();
     const isPtBrThousands = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(trimmed);
     const num = isPtBrThousands ? NaN : Number(trimmed);

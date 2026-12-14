@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, Suspense, lazy } from 'react'
+import React, { useCallback, useEffect, useRef, useState, Suspense, lazy } from 'react'
 import { createPortal } from 'react-dom'
 import { Activity, ChevronDown, Dna, Flame, Footprints, Heart, Moon, PlusCircle, RefreshCw, Shield, Wind, Zap } from 'lucide-react'
 import { useDashboardRecords } from './lib/useDashboardRecords'
@@ -52,12 +52,13 @@ import type { ManualMetricEntry } from './components/ManualEntryModal'
 import { displayMeasurement, metricSource, pressureRows } from './components/dashboard/dailyMeasurements'
 import {
   isValidSleepRecord,
+  evaluateSyncStale,
+  normalizeProviderLabel,
   resolveDailyMetricPresentation,
   type DailyCardMetricKey,
   type MetricProvenanceEntry,
 } from './lib/dataSemantics'
 import type { PipelineRun } from './components/PipelineStatusPanel'
-import { evaluateSyncStale } from './lib/dataSemantics'
 import type { TimelineFilters } from './components/timeline/TimelineView'
 import type { SyncState } from './components/ui/SyncStatusBadge'
 import type { SyncProgress, SyncResult } from './components/SyncProgressModal'
@@ -229,10 +230,11 @@ export default function App({
   const [customMetricsError, setCustomMetricsError] = useState<string | null>(null)
   const [customMetricsRetry, setCustomMetricsRetry] = useState(0)
   const [checkinPortalContainer] = useState(() => document.createElement('div'))
-  const checkinSlotRef = useRef<HTMLDivElement | null>(null)
+  // Suspense can reveal the slot without another render of App.
   const setCheckinSlot = useCallback((node: HTMLDivElement | null) => {
-    checkinSlotRef.current = node
-  }, [])
+    if (node) node.appendChild(checkinPortalContainer)
+    else checkinPortalContainer.remove()
+  }, [checkinPortalContainer])
 
   useEffect(() => {
     try {
@@ -243,16 +245,6 @@ export default function App({
     }
   }, [dashboardPreferences])
 
-  useLayoutEffect(() => {
-    const slot = checkinSlotRef.current
-    if (slot) {
-      if (checkinPortalContainer.parentElement !== slot) slot.appendChild(checkinPortalContainer)
-    } else {
-      checkinPortalContainer.remove()
-    }
-  })
-
-  useLayoutEffect(() => () => checkinPortalContainer.remove(), [checkinPortalContainer])
 
 
   const handleSelectTab = (targetTab: string) => {
@@ -460,7 +452,14 @@ export default function App({
     })
 
     return {
+      metricKey: config.metricKey,
       title: config.title,
+      recordDate: config.hasValue
+        ? config.metricKey === 'vo2_max' && !config.measuredAtDate
+          ? 'Data da medição indisponível'
+          : formatIsoDatePtBr(config.measuredAtDate || selectedDate)
+        : undefined,
+      provider: normalizeProviderLabel(activeMetric?.metric_provenance?.[config.metricKey]?.source ?? activeMetric?.source),
       value: config.hasValue ? config.value : '—',
       unit: config.hasValue ? config.unit : undefined,
       rangeType: config.hasValue ? config.rangeType : undefined,
@@ -482,8 +481,8 @@ export default function App({
       hasValue: activeMetric?.steps != null,
       value: activeMetric?.steps != null ? activeMetric.steps.toLocaleString('pt-BR') : '—',
       unit: 'passos',
-      rangeType: 'target',
-      rangeValue: '10.000',
+      rangeType: 'reference',
+      rangeValue: '10.000 passos',
       defaultNature: 'observed',
       icon: Footprints,
     }),
@@ -491,9 +490,9 @@ export default function App({
       metricKey: 'rhr_bpm',
       title: 'FC Repouso',
       hasValue: activeMetric?.rhr_bpm != null,
-      value: activeMetric?.rhr_bpm != null ? `${Math.round(activeMetric.rhr_bpm)} bpm` : '—',
+      value: activeMetric?.rhr_bpm != null ? String(Math.round(activeMetric.rhr_bpm)) : '—',
       unit: 'bpm',
-      rangeType: 'optimal',
+      rangeType: 'reference',
       rangeValue: '< 55 bpm',
       defaultNature: 'observed',
       termKey: 'rhr',
@@ -503,9 +502,9 @@ export default function App({
       metricKey: 'hrv_ms',
       title: 'HRV (RMSSD)',
       hasValue: activeMetric?.hrv_ms != null,
-      value: activeMetric?.hrv_ms != null ? `${Math.round(activeMetric.hrv_ms)} ms` : '—',
+      value: activeMetric?.hrv_ms != null ? String(Math.round(activeMetric.hrv_ms)) : '—',
       unit: 'ms',
-      rangeType: 'optimal',
+      rangeType: 'reference',
       rangeValue: '> 50 ms',
       defaultNature: 'observed',
       termKey: 'hrv',
@@ -516,7 +515,7 @@ export default function App({
       title: 'Sono Total',
       hasValue: sleepRecorded,
       value: sleepRecorded ? formatSleepMinutes(activeMetric?.sleep_minutes) : '—',
-      rangeType: 'target',
+      rangeType: 'reference',
       rangeValue: '8h',
       defaultNature: 'observed',
       termKey: 'sleep_efficiency',
@@ -526,10 +525,10 @@ export default function App({
       metricKey: 'vo2_max',
       title: 'VO₂ Máximo',
       hasValue: activeMetric?.vo2_max != null,
-      value: activeMetric?.vo2_max != null ? `${activeMetric.vo2_max.toFixed(1)}` : '—',
-      unit: 'ml/kg/min',
-      rangeType: 'optimal',
-      rangeValue: '> 45',
+      value: activeMetric?.vo2_max != null ? formatDecimal(activeMetric.vo2_max) : '—',
+      unit: 'mL/kg/min',
+      rangeType: 'reference',
+      rangeValue: '> 45 mL/kg/min',
       defaultNature: 'model',
       measuredAtDate: activeMetric?.vo2_max_measured_at,
       termKey: 'vo2max',
@@ -542,7 +541,7 @@ export default function App({
       metricKey: 'calories',
       title: 'Calorias Ativas',
       hasValue: activeMetric?.calories != null,
-      value: activeMetric?.calories != null ? `${Math.round(activeMetric.calories)} kcal` : '—',
+      value: activeMetric?.calories != null ? String(Math.round(activeMetric.calories)) : '—',
       unit: 'kcal',
       defaultNature: 'model',
       defaultSubtitle: 'Estimativa 24h',
@@ -552,10 +551,10 @@ export default function App({
       metricKey: 'respiratory_rate_rpm',
       title: 'Taxa Respiratória',
       hasValue: activeMetric?.respiratory_rate_rpm != null,
-      value: activeMetric?.respiratory_rate_rpm != null ? `${activeMetric.respiratory_rate_rpm.toFixed(1)} rpm` : '—',
+      value: activeMetric?.respiratory_rate_rpm != null ? formatDecimal(activeMetric.respiratory_rate_rpm) : '—',
       unit: 'rpm',
       rangeType: 'reference',
-      rangeValue: '12-20',
+      rangeValue: '12–20 rpm',
       defaultNature: 'observed',
       termKey: 'respiratory_rate',
       icon: Activity,
@@ -564,7 +563,7 @@ export default function App({
       metricKey: 'spo2_avg_pct',
       title: 'SpO₂ Médio',
       hasValue: activeMetric?.spo2_avg_pct != null,
-      value: activeMetric?.spo2_avg_pct != null ? `${activeMetric.spo2_avg_pct.toFixed(0)}%` : '—',
+      value: activeMetric?.spo2_avg_pct != null ? activeMetric.spo2_avg_pct.toFixed(0) : '—',
       unit: '%',
       rangeType: 'reference',
       rangeValue: '≥ 95%',
@@ -1095,12 +1094,17 @@ export default function App({
         return (
           <section aria-label="Indicadores do dia" className="divide-y divide-slate-200 dark:divide-slate-800">
             {[
-              { title: 'Sono', value: isValidSleepRecord(customActiveMetric) ? formatSleepMinutes(customActiveMetric?.sleep_minutes) : null },
-              { title: 'Passos', value: customActiveMetric?.steps != null ? `${customActiveMetric.steps.toLocaleString('pt-BR')}` : null },
-              { title: 'VFC', value: customActiveMetric?.hrv_ms != null ? `${Math.round(customActiveMetric.hrv_ms)} ms` : null },
+              { key: 'sleep_minutes', title: 'Sono', value: isValidSleepRecord(customActiveMetric) ? formatSleepMinutes(customActiveMetric?.sleep_minutes) : null },
+              { key: 'steps', title: 'Passos', value: customActiveMetric?.steps != null ? `${customActiveMetric.steps.toLocaleString('pt-BR')}` : null },
+              { key: 'hrv_ms', title: 'VFC', value: customActiveMetric?.hrv_ms != null ? `${Math.round(customActiveMetric.hrv_ms)} ms` : null },
             ].map(row => (
               <div key={row.title} className="flex min-h-[68px] items-center justify-between gap-4 px-2 py-3 sm:min-h-[78px] sm:px-4">
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 sm:text-lg">{row.title}</h3>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 sm:text-lg">{row.title}</h3>
+                  {row.value != null && customMetricsState === 'loaded' && <p className="text-xs text-content-secondary">
+                    {formatIsoDatePtBr(selectedDate)} · {normalizeProviderLabel(customActiveMetric?.metric_provenance?.[row.key]?.source ?? customActiveMetric?.source) || 'Origem não informada'}
+                  </p>}
+                </div>
                 <p className="text-right text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                   {customMetricsState === 'loading' ? 'Carregando…' : customMetricsState === 'error' ? 'Indisponível' : row.value ?? 'Sem registro'}
                 </p>
@@ -1266,7 +1270,7 @@ export default function App({
             </div>
           }
         >
-          <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-5 sm:space-y-8">
+          <main className={`max-w-7xl mx-auto px-3.5 sm:px-6 ${activeTab === 'overview' ? 'space-y-3 sm:space-y-5' : 'space-y-5 sm:space-y-8'}`}>
             {error && !(activeTab === 'overview' && activeCustomLayout && customMetricsError === error) && (
               <div role="alert" className="rounded-2xl border border-rose-500/50 bg-rose-500/10 dark:bg-rose-950/40 p-4 text-rose-900 dark:text-rose-100">
                 {error}
@@ -1308,21 +1312,19 @@ export default function App({
 
             {activeTab === 'overview' && dashboardPreferences.active === 'classic' && (
               <>
-                <DateNavigator
-                  showRange={false}
-                  selectedDate={selectedDate}
-                  todayDate={todayDate}
-                  onDateChange={setSelectedDate}
-                  daysRange={daysRange}
-                  onDaysRangeChange={setDaysRange}
-                />
+                <section aria-label="Cabeçalho do Dia" className="flex flex-wrap items-center justify-between gap-2">
+                  <DateNavigator
+                    showRange={false}
+                    compact
+                    selectedDate={selectedDate}
+                    todayDate={todayDate}
+                    onDateChange={setSelectedDate}
+                    daysRange={daysRange}
+                    onDaysRangeChange={setDaysRange}
+                  />
 
-                <section aria-label="Cabeçalho do Dia" className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">Visão Geral</h2>
-                    <DataConfidenceBadge selectedDate={selectedDate} />
-                  </div>
-                  <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  <h2 className="sr-only">Visão Geral</h2>
+                  <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-sm:basis-full">
                     <div className="flex-1 sm:flex-initial sm:w-44">
                       <label htmlFor="dashboard-model" className="sr-only">Modelo</label>
                       <Select
@@ -1330,7 +1332,7 @@ export default function App({
                         aria-label="Modelo"
                         value={dashboardPreferences.active}
                         onChange={event => setDashboardPreferences(current => ({ ...current, active: event.target.value as DashboardPreferences['active'] }))}
-                        className="min-h-[40px] py-1.5 text-xs font-semibold"
+                        className="min-h-11 py-1.5 text-xs font-semibold"
                       >
                         {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </Select>
@@ -1339,7 +1341,7 @@ export default function App({
                       type="button"
                       aria-label="Atualizar dados"
                       onClick={() => { void fetchDashboardData(); setCustomMetricsRetry(value => value + 1) }}
-                      className="rounded-radius-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[40px] min-w-[40px] flex items-center justify-center p-2 transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none shrink-0"
+                      className="rounded-radius-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-11 min-w-11 flex items-center justify-center p-2 transition focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none shrink-0"
                     >
                       <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                     </button>
@@ -1349,7 +1351,17 @@ export default function App({
                   )}
                 </section>
 
-                <DailyGuidanceCard selectedDate={selectedDate} refreshKey={guidanceRevision} />
+                <DailyGuidanceCard
+                  selectedDate={selectedDate}
+                  refreshKey={guidanceRevision}
+                  signals={primaryMetricCards.filter(card => ['sleep_minutes', 'hrv_ms', 'rhr_bpm'].includes(card.metricKey))
+                    .reverse().map(card => ({
+                      label: card.title,
+                      value: card.value === '—' ? 'Sem registro' : card.value,
+                      unit: card.unit,
+                    }))}
+                />
+                <DataConfidenceBadge selectedDate={selectedDate} />
 
                 {/* Camada 1: Métricas Vitais de Hoje */}
                 <section aria-label="Métricas do Dia" className="space-y-4">
@@ -1357,23 +1369,9 @@ export default function App({
                     <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2.5">
                       Indicadores Principais
                     </h3>
-                    <div className="grid gap-3.5 sm:gap-4 grid-cols-2 lg:grid-cols-5">
+                    <div className="grid gap-2 sm:gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
                       {primaryMetricCards.map((card) => (
-                        <MetricCard
-                          key={card.title}
-                          title={card.title}
-                          value={card.value}
-                          unit={card.unit}
-                          subtitle={card.subtitle}
-                          rangeType={card.rangeType}
-                          rangeValue={card.rangeValue}
-                          termKey={card.termKey}
-                          sourceKind={card.sourceKind}
-                          sourceLabel={card.sourceLabel}
-                          sourceTooltip={card.sourceTooltip}
-                          icon={card.icon}
-                          color={card.color}
-                        />
+                        <MetricCard key={card.title} {...card} />
                       ))}
                     </div>
                   </div>
@@ -1384,21 +1382,7 @@ export default function App({
                     </h3>
                     <div className="grid gap-3.5 sm:gap-4 grid-cols-1 sm:grid-cols-3">
                       {secondaryMetricCards.map((card) => (
-                        <MetricCard
-                          key={card.title}
-                          title={card.title}
-                          value={card.value}
-                          unit={card.unit}
-                          subtitle={card.subtitle}
-                          rangeType={card.rangeType}
-                          rangeValue={card.rangeValue}
-                          termKey={card.termKey}
-                          sourceKind={card.sourceKind}
-                          sourceLabel={card.sourceLabel}
-                          sourceTooltip={card.sourceTooltip}
-                          icon={card.icon}
-                          color={card.color}
-                        />
+                        <MetricCard key={card.title} {...card} />
                       ))}
                     </div>
                   </div>

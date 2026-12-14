@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Longevidade Hub · Comparação dos painéis</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:clamp(14px,3vw,44px);max-width:1540px;background:#f3f8f7;color:#143338;font:1rem/1.5 system-ui}header{max-width:76ch}b,a{color:#006758}h1{font-size:clamp(26px,4vw,44px);letter-spacing:-.04em;line-height:1.15;margin:.42em 0}form{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:20px 0}label{display:grid;gap:5px;font-size:.88rem;font-weight:600}select{font:inherit;border-radius:10px;border:1px solid #85a6a2;background:white;color:inherit;padding:8px;min-height:44px}a:focus-visible,select:focus-visible{outline:3px solid #007263;outline-offset:4px}section{background:#e0f1ed;border-left:4px solid #006758;border-radius:10px;padding:12px 18px;margin-block:14px}main{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:var(--gallery,850px);margin-inline:auto}figure{margin:0}figcaption{font-weight:700;margin-bottom:10px}img{display:block;max-width:100%;height:auto;border-radius:12px;border:1px solid #aac3bf}footer{margin-top:24px;font-size:.9rem;max-width:84ch}@media(max-width:740px){main{grid-template-columns:1fr}figure{margin:auto}}
+</style>
+<header><b>LONGEVIDADE HUB · FASE 04</b>
+<h1>O que aparece antes de rolar?</h1>
+<p>Compare os painéis com o mesmo dia e os mesmos dados de teste. Cada captura abre no tamanho original. O clássico continua sendo o padrão para quem não escolheu um modelo.</p></header>
+<form>
+<label>Comparação<select id="flow">
+<option value="pair">Clássico e Hub 3.0</option>
+<option value="classic">Antes e depois do clássico</option>
+<option value="hub3">Antes e depois do Hub 3.0</option>
+<option value="detail">Indicadores e origem</option>
+<option value="check">Check-in no clássico</option>
+</select></label>
+<label>Tela<select id="size"></select></label>
+<label>Tema<select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+</form>
+<section aria-live="polite" id="metrics"></section>
+<main></main>
+<footer>Capturas de Chromium com APIs simuladas. Posições em pixels CSS a partir do topo da janela. A medida da condição usa o início do texto “Baixa”. A medida dos sinais usa o fim do conjunto de três valores. A comparação verifica o que foi apresentado nesse cenário, sem avaliar a interpretação de usuários ou a validade clínica dos modelos.</footer>
+<script>
+const rows=[
+ {
+  "width": 320,
+  "theme": "light",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 320,
+  "condition": 291,
+  "confidence": 327,
+  "factor": 371,
+  "signalsBottom": 499,
+  "oldCondition": 584,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 320,
+  "theme": "light",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 320,
+  "condition": 379,
+  "confidence": 339,
+  "factor": 411,
+  "signalsBottom": 535,
+  "oldCondition": 814,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 320,
+  "theme": "dark",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 320,
+  "condition": 291,
+  "confidence": 327,
+  "factor": 371,
+  "signalsBottom": 499,
+  "oldCondition": 584,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 320,
+  "theme": "dark",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 320,
+  "condition": 379,
+  "confidence": 339,
+  "factor": 411,
+  "signalsBottom": 535,
+  "oldCondition": 814,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 375,
+  "theme": "light",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 375,
+  "condition": 243,
+  "confidence": 279,
+  "factor": 323,
+  "signalsBottom": 435,
+  "oldCondition": 446,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 375,
+  "theme": "light",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 375,
+  "condition": 325,
+  "confidence": 291,
+  "factor": 357,
+  "signalsBottom": 455,
+  "oldCondition": 694,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 375,
+  "theme": "dark",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 375,
+  "condition": 243,
+  "confidence": 279,
+  "factor": 323,
+  "signalsBottom": 435,
+  "oldCondition": 446,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 375,
+  "theme": "dark",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 375,
+  "condition": 325,
+  "confidence": 291,
+  "factor": 357,
+  "signalsBottom": 455,
+  "oldCondition": 694,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 390,
+  "theme": "light",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 390,
+  "condition": 243,
+  "confidence": 279,
+  "factor": 307,
+  "signalsBottom": 419,
+  "oldCondition": 446,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 390,
+  "theme": "light",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 390,
+  "condition": 325,
+  "confidence": 291,
+  "factor": 357,
+  "signalsBottom": 455,
+  "oldCondition": 694,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 390,
+  "theme": "dark",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 390,
+  "condition": 243,
+  "confidence": 279,
+  "factor": 307,
+  "signalsBottom": 419,
+  "oldCondition": 446,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 390,
+  "theme": "dark",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 390,
+  "condition": 325,
+  "confidence": 291,
+  "factor": 357,
+  "signalsBottom": 455,
+  "oldCondition": 694,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 1280,
+  "theme": "light",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 1280,
+  "condition": 226,
+  "confidence": 266,
+  "factor": 294,
+  "signalsBottom": 390,
+  "oldCondition": 387,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 1280,
+  "theme": "light",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 1280,
+  "condition": 302,
+  "confidence": 238,
+  "factor": 342,
+  "signalsBottom": 464,
+  "oldCondition": 434.25,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 1280,
+  "theme": "dark",
+  "model": "classic",
+  "inlineCheckins": 1,
+  "scroll": 1280,
+  "condition": 226,
+  "confidence": 266,
+  "factor": 294,
+  "signalsBottom": 390,
+  "oldCondition": 387,
+  "oldInlineCheckins": 0
+ },
+ {
+  "width": 1280,
+  "theme": "dark",
+  "model": "hub3",
+  "inlineCheckins": 0,
+  "scroll": 1280,
+  "condition": 302,
+  "confidence": 238,
+  "factor": 342,
+  "signalsBottom": 464,
+  "oldCondition": 434.25,
+  "oldInlineCheckins": 0
+ }
+]
+const flow=document.querySelector('#flow'), size=document.querySelector('#size'), theme=document.querySelector('#theme'), main=document.querySelector('main')
+function show(){
+ const mode=flow.value, previous=+size.value, palette=theme.value
+ const sizes=['check','detail'].includes(mode)?[375,1280]:[320,375,390,1280]
+ size.replaceChildren(...sizes.map(w=>new Option(w+' × '+(w===1280?800:667),w)))
+ size.value=sizes.includes(previous)?previous:375
+ const width=+size.value
+ main.style.setProperty('--gallery',width===1280?'100%':width*2+20+'px')
+ const models=rows.filter(row=>row.width===width&&row.theme===palette)
+ const [classic,hub]=models
+ const suffix='-'+width+'-'+palette+'.png'
+ main.replaceChildren()
+ function image(title,name){
+  const figure=document.createElement('figure'),caption=document.createElement('figcaption'),a=document.createElement('a'),img=new Image()
+  caption.textContent=title
+  a.href=img.src=name+suffix
+  img.alt=title+' · '+width+' px'
+  a.append(img);figure.append(caption,a);main.append(figure)
+ }
+ let message
+ if(mode==='check'){
+  image('Clássico · abertura','depois-classic');image('Clássico · formulário na mesma página','checkin')
+  message='Formulários no clássico antes e depois da correção, sem trocar de período · '+classic.oldInlineCheckins+' → '+classic.inlineCheckins+'. No Hub 3.0 o formulário abre pelo botão Registrar check-in.'
+ }else if(mode==='detail'){
+  image('Clássico · referências fixas','detalhe-classic');image('Hub 3.0 · leitura e metodologia','detalhe-hub3')
+  message='Confira unidade, data e origem em cada indicador. No Hub, o histórico e a metodologia de cada série ficam no próprio cartão.'
+ }else if(mode==='pair'){
+  image('Visão atual · clássico','depois-classic');image('Longevidade Hub 3.0 · experimental','depois-hub3')
+  message='Mesma prontidão, sono, VFC e frequência cardíaca nos dois painéis. Os sinais terminam a '+classic.signalsBottom+' px no clássico e a '+hub.signalsBottom+' px no Hub.'
+ }else{
+  image('Antes · d066431','antes-'+mode);image('Depois · Fase 04','depois-'+mode)
+  const row=mode==='classic'?classic:hub
+  message='A condição passou de '+Math.round(row.oldCondition)+' para '+Math.round(row.condition)+' px do topo. O primeiro fator aparece a '+Math.round(row.factor)+' px.'
+ }
+ document.querySelector('#metrics').textContent=message
+}
+flow.onchange=size.onchange=theme.onchange=show
+show()
+</script>
+</html>

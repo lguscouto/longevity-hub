@@ -13,10 +13,10 @@ Commit de referência 0303590837ac69981c083e1dce5c6f02f8a6119f. Cada link leva �
 | C07 | P0 | [Linguagem de rejuvenescimento](01_CONFIABILIDADE.md#c07) | 01 | 05 e 09 | RESOLVIDO |
 | C08 | P0 | [Continuidade artificial em gráficos](01_CONFIABILIDADE.md#c08) | 01 | 06 e 09 | RESOLVIDO |
 | C09 | P1 | [Carregamento, vazio e erro](01_CONFIABILIDADE.md#c09) | 01 | 09 | RESOLVIDO |
-| C10 | P1 | [Montagem do check-in](04_HUB_3_REDESIGN.md#c10) | 04 | 09 | AGUARDANDO AUTORIZAÇÃO |
-| C11 | P1 | [Hierarquia da Visão Geral](04_HUB_3_REDESIGN.md#c11) | 04 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C10 | P1 | [Montagem do check-in](04_HUB_3_REDESIGN.md#c10) | 04 | 09 | RESOLVIDO |
+| C11 | P1 | [Hierarquia da Visão Geral](04_HUB_3_REDESIGN.md#c11) | 04 | 09 | RESOLVIDO |
 | C12 | P1 | [Escopo temporal](03_COMPONENTES_NAVEGACAO.md#c12) | 03 | 04 e 09 | RESOLVIDO |
-| C13 | P1 | [Unidades e confiança](04_HUB_3_REDESIGN.md#c13) | 04 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C13 | P1 | [Unidades e confiança](04_HUB_3_REDESIGN.md#c13) | 04 | 09 | RESOLVIDO |
 | C14 | P1 | [Contraste](01_CONFIABILIDADE.md#c14) | 01 | 07 e 09 | RESOLVIDO |
 | C15 | P1 | [Nome acessível](01_CONFIABILIDADE.md#c15) | 01 | 07 e 09 | RESOLVIDO |
 | C16 | P1 | [Toque e ajuda](03_COMPONENTES_NAVEGACAO.md#c16) | 03 | 07 e 09 | RESOLVIDO |
@@ -40,3 +40,5 @@ Commit de referência 0303590837ac69981c083e1dce5c6f02f8a6119f. Cada link leva �
 C31 e C32 aplicados sobre `849ba0f` após aprovação visual da proposta C. [Evidências](evidencias/02/aplicacao/index.html). A promoção de referências continua pendente de autorização.
 
 Fase 03 aplicada sobre `75cae09`. [Sete correções e validações](03_COMPONENTES_NAVEGACAO.md) · [Galeria](evidencias/03/index.html). 20/32 resolvidos. C12 volta em 04 sem nova contagem.
+
+Fase 04 sobre `d066431` · [Comparações](evidencias/04/index.html). C10, C11 e C13 resolvidos. C12 revalidado nos cinco modelos, sem duplicação. Total de 23/32.

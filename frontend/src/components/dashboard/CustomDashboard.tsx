@@ -60,9 +60,9 @@ export function CustomDashboard({
     <section
       aria-label={DASHBOARD_MODELS[model]}
       data-testid={`dashboard-${model}`}
-      className="min-w-0 space-y-6"
+      className="min-w-0 space-y-3 sm:space-y-5"
     >
-      <div id="dashboard-date-controls" tabIndex={-1} role="group" aria-label="Data dos indicadores" className="focus-visible:outline focus-visible:outline-border-focus flex flex-col gap-3 border-b border-border-default pb-4 lg:flex-row lg:items-center lg:justify-between">
+      <div id="dashboard-date-controls" tabIndex={-1} role="group" aria-label="Data dos indicadores" className="focus-visible:outline focus-visible:outline-border-focus flex flex-wrap items-center justify-between gap-2">
         <DateNavigator
           compact
           showRange={layout.widgets.some(({ id }) => ['sleep', 'steps', 'chart', 'coverage', 'sleepChart', 'stepsChart'].includes(id))}
@@ -74,11 +74,12 @@ export function CustomDashboard({
           onDaysRangeChange={onDaysRangeChange}
         />
 
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:max-w-md">
+        <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full sm:min-w-72 sm:max-w-sm">
           <div className="min-w-0 flex-1 space-y-1">
             <label htmlFor="dashboard-model" className="sr-only">Modelo</label>
             <Select
               id="dashboard-model"
+              className="min-h-11"
               aria-label="Modelo"
               value={model}
               onChange={event => onModelChange(event.target.value as DashboardModel)}
@@ -88,6 +89,7 @@ export function CustomDashboard({
             </Select>
           </div>
           <Button
+            size="sm"
             variant="outline"
             onClick={onCustomize}
             leftIcon={model === 'trends' ? SlidersHorizontal : undefined}
@@ -100,13 +102,13 @@ export function CustomDashboard({
         <p role="status" className="text-xs text-amber-800 dark:text-amber-300">Não foi possível salvar as preferências neste navegador.</p>
       )}
 
-      <header>
+      <header className={model === 'hub3' ? 'sr-only' : undefined}>
         <p className="text-sm font-semibold text-content-secondary">{formatDashboardDate(selectedDate)}</p>
         <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-content-primary sm:text-metric">{DASHBOARD_MODELS[model]}</h2>
         <p className="mt-1 max-w-3xl text-sm text-content-secondary">
-          {model === 'day' && 'Orientação, sinais do dia e contexto em uma leitura rápida.'}
-          {model === 'trends' && 'Compare suas medições no período selecionado; datas sem registro permanecem como lacunas.'}
-          {model === 'modular' && 'Indicadores e ferramentas organizados em cartões que você pode ajustar.'}
+          {model === 'day' && 'Orientação e sinais do dia selecionado.'}
+          {model === 'trends' && 'Compare suas medições no período selecionado. Datas sem registro permanecem como lacunas.'}
+          {model === 'modular' && 'Indicadores do dia selecionado. As comparações usam a janela indicada acima.'}
           {model === 'hub3' && 'Leitura experimental da prontidão, indicadores agrupados e evolução com cobertura explícita.'}
         </p>
       </header>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Activity, HeartPulse, Moon, RefreshCw, Star, Wind, Zap } from 'lucide-react'
+import { DailySignals } from './DailySignals'
+import { formatIsoDatePtBr, formatMetricValueString } from '../../lib/formatters'
 import { requestJson } from '../../lib/api'
 import { Input, Select } from '../ui'
 import type { FavoriteMetric } from './preferences'
@@ -134,7 +136,7 @@ function formatValue(value: number | null, unit: string, key: string): string {
     return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
   }
   const formatted = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: key === 'rhr_bpm' || key === 'steps' ? 0 : 1 }).format(value)
-  return unit === 'passos' ? `${formatted} passos` : `${formatted} ${unit}`
+  return formatMetricValueString(formatted, unit)
 }
 
 function Sparkline({ points, label }: { points: SparkPoint[]; label: string }) {
@@ -263,7 +265,7 @@ function MetricTile({
   const scoreSpread = Math.max(...scorePoints, 100) - Math.min(...scorePoints, 0) || 1
   const scorePath = scorePoints.map((value, index) => `${index === 0 ? 'M' : 'L'}${index / Math.max(scorePoints.length - 1, 1) * 100},${32 - (value / scoreSpread) * 28}`).join(' ')
   return (
-    <article className="rounded-radius-lg border border-slate-200 bg-surface-card p-3.5 dark:border-slate-800 sm:p-4" aria-label={indicator.label}>
+    <article className="min-w-0 rounded-radius-lg border border-slate-200 bg-surface-card p-3.5 [overflow-wrap:anywhere] dark:border-slate-800 sm:p-4" aria-label={indicator.label}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
@@ -276,7 +278,7 @@ function MetricTile({
             aria-pressed={isFavorite}
             title={isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
             onClick={() => onToggleFavorite(favoriteKey)}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-radius-sm text-amber-600 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-amber-400 dark:hover:bg-slate-800"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-radius-sm text-amber-600 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-amber-400 dark:hover:bg-slate-800"
           ><Star aria-hidden="true" className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} /></button>
           {scoreAvailable ? (
             <span className="text-sm font-bold tabular-nums text-slate-800 dark:text-white">
@@ -298,12 +300,13 @@ function MetricTile({
       {indicator.daily_measurement && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
         Registro diário separado · {formatValue(indicator.daily_measurement.value, 'ms', indicator.metric_key)}
       </p>}
+      <p className="mt-1 text-xs text-content-secondary">{formatIsoDatePtBr(selectedDate)} · {indicator.source || 'Origem não informada'}</p>
       <div className="mt-2"><Sparkline points={indicator.sparkline ?? []} label={indicator.label} /></div>
       <details className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800" onToggle={event => setExpanded(event.currentTarget.open)}>
         <summary className="min-h-9 cursor-pointer rounded text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-300">
           Histórico, referência e metodologia
         </summary>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+        <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
           <dt>Baseline pessoal</dt>
           <dd className="text-right">{indicator.baseline?.median != null ? formatValue(indicator.baseline.median, indicator.unit, indicator.metric_key) : 'Indisponível'}</dd>
           {indicator.baseline && <><dt>Calibração</dt><dd className="text-right">{referenceProgress(indicator.baseline)}{indicator.baseline.kind ? ` · ${indicator.baseline.kind === 'principal' ? 'principal' : 'provisória'}` : ''}</dd></>}
@@ -379,7 +382,9 @@ export function ReadinessPanel({
 
   if (loading) return <section aria-label="Prontidão diária" aria-busy="true" className="surface-card animate-pulse rounded-radius-xl p-5"><div className="h-6 w-40 rounded bg-slate-200 dark:bg-slate-800" /><div className="mt-4 h-28 rounded bg-slate-100 dark:bg-slate-800" /></section>
   if (error) return <section aria-label="Prontidão diária" role="alert" className="surface-card rounded-radius-xl border border-rose-300 p-4 text-sm text-rose-800 dark:border-rose-900 dark:text-rose-200">Não foi possível carregar a prontidão. Atualize a dashboard para tentar novamente.</section>
-  if (!payload) return null
+  if (!payload?.indicators || !payload.comparisons || !Array.isArray(payload.factors) || !Array.isArray(payload.components)) {
+    return <section role="status" className="surface-card p-4">Prontidão indisponível para este dia.</section>
+  }
 
   const score = payload.score
   const nightly = payload.method_version?.startsWith('health-scoring@2.') ?? false
@@ -411,86 +416,101 @@ export function ReadinessPanel({
 
   return (
     <section aria-label="Prontidão diária" className="space-y-3">
-      <div className="bg-surface-card rounded-radius-lg border border-border-default border-l-4 border-l-brand p-4 sm:p-6">
+      <div className="bg-surface-card rounded-radius-lg border border-border-default border-l-4 border-l-brand p-3 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-slate-950 dark:text-white">Prontidão diária</h2>
+            <span className="text-xs text-content-secondary">Experimental</span>
             <button
               type="button"
               aria-label={`${favoriteMetrics.includes('readiness') ? 'Remover' : 'Adicionar'} Prontidão diária ${favoriteMetrics.includes('readiness') ? 'dos' : 'aos'} favoritos`}
               aria-pressed={favoriteMetrics.includes('readiness')}
               title={favoriteMetrics.includes('readiness') ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
               onClick={() => onToggleFavorite('readiness')}
-              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-radius-sm text-amber-600 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-amber-400 dark:hover:bg-slate-800"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-radius-sm text-amber-600 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-amber-400 dark:hover:bg-slate-800"
             ><Star aria-hidden="true" className={`h-4 w-4 ${favoriteMetrics.includes('readiness') ? 'fill-current' : ''}`} /></button>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {payload.date_ref} · Confiança {CONFIDENCE_LABELS[payload.confidence] ?? 'indisponível'}{score != null && !nightly ? ` · ${Math.round(payload.confidence_index)}%` : ''}
+            {formatIsoDatePtBr(payload.date_ref)} · Confiança do modelo {CONFIDENCE_LABELS[payload.confidence] ?? 'indisponível'}{score != null && !nightly && Number.isFinite(payload.confidence_index) ? ` · ${Math.round(payload.confidence_index)}%` : ''}
           </p>
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-center sm:gap-6">
-          <div className="flex justify-center sm:justify-start">
-            <div className="relative size-28 sm:size-32 shrink-0" role="img" aria-label={score == null ? (nightly ? 'Prontidão em calibração' : 'Prontidão sem pontuação: dados insuficientes') : `Prontidão diária ${score} de 100`}>
-              <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="7" className="text-slate-200 dark:text-slate-800" />
-                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} className={ringTone} />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <strong className="text-metric tabular-nums text-content-primary">{score ?? '—'}</strong>
-                <span className="text-xs font-semibold text-content-secondary">de 100</span>
+        <div className="lg:grid lg:grid-cols-2 lg:gap-8">
+          <div className="min-w-0">
+            <div className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[108px_minmax(0,1fr)] sm:gap-5">
+              <div className="flex justify-center sm:justify-start">
+                <div className="relative size-[4.5rem] sm:size-28 shrink-0" role="img" aria-label={score == null ? (nightly ? 'Prontidão em calibração' : 'Prontidão sem pontuação: dados insuficientes') : `Prontidão diária ${score} de 100`}>
+                  <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="7" className="text-slate-200 dark:text-slate-800" />
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} className={ringTone} />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <strong className="text-xl sm:text-metric tabular-nums text-content-primary">{score ?? '—'}</strong>
+                    <span className="text-xs font-semibold text-content-secondary">de 100</span>
+                  </div>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <h3 className={`text-xl font-extrabold sm:text-3xl ${ringTone}`}>
+                  {score == null ? (nightly ? 'Em calibração' : 'Dados insuficientes') : `${payload.classification || payload.label || 'Sem classificação'}${payload.coverage?.status === 'partial' ? ' · estimativa parcial' : ''}`}
+                </h3>
+                {nightly && <p className="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{payload.coverage?.objective_components ?? '—'} de 3 sinais objetivos elegíveis</p>}
+                {factorSummary && <p className="mt-1 text-sm font-semibold text-content-primary">
+                  {factorSummary}
+                </p>}
+                {!factorSummary && <p className="mt-1 text-sm text-content-secondary">{recoveryDescription}</p>}
               </div>
             </div>
+            <div className="my-3">
+              <DailySignals signals={componentRows.slice(0, 3).map(({ key, label, indicator }) => ({
+                label: nightly ? label : key === 'hrv_ms' ? 'VFC' : label,
+                value: indicator?.status === 'quality_unverified' ? 'Sem verificação'
+                  : indicator?.status === 'invalid' || indicator?.status === 'invalid_value' ? 'Inválido'
+                  : indicator ? formatValue(indicator.value, indicator.unit, key) : 'Sem registro',
+              }))} />
+            </div>
+            {factorSummary && <p className="mb-3 text-sm text-content-secondary">{recoveryDescription}</p>}
           </div>
-          <div className="min-w-0">
-            <h3 className={`text-xl font-extrabold sm:text-3xl ${ringTone}`}>
-              {score == null ? (nightly ? 'Em calibração' : 'Dados insuficientes') : `${payload.classification}${payload.coverage.status === 'partial' ? ' · estimativa parcial' : ''}`}
-            </h3>
-            {nightly && <p className="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{payload.coverage.objective_components} de 3 sinais objetivos elegíveis</p>}
-            <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{recoveryDescription}</p>
-            {(!nightly || factorSummary) && <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-              {factorSummary ? `Principais fatores observados: ${factorSummary}.` : 'Ainda não há fatores elegíveis para explicar a nota.'}
-            </p>}
+          <div className="min-w-0 lg:border-l lg:border-border-default lg:pl-8 lg:pt-3">
+            <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+              {componentRows.map(component => component.key === 'energy_perceived' && nightly ? (
+                <div key={component.key} className="flex items-start justify-between gap-3 text-sm">
+                  <span className="text-slate-700 dark:text-slate-300">{component.label}</span>
+                  <span className="text-right font-semibold text-slate-600 dark:text-slate-400">{component.indicator?.value != null ? `${component.indicator.value}/5` : 'Sem check-in'}</span>
+                </div>
+              ) : (
+                <div key={component.key}>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-slate-700 dark:text-slate-300">{component.label}</span>
+                    <span className={`font-bold tabular-nums ${scoreToneClass(component.score, 'text')}`}>
+                      {component.score == null ? (nightly ? STATUS_LABELS[component.indicator?.status] ?? 'Sem nota' : 'Sem nota') : `${Math.round(component.score)}/100`}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+                    role="progressbar"
+                    aria-label={`Pontuação de ${component.label}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={component.score == null ? undefined : Math.round(component.score)}
+                    aria-valuetext={component.score == null ? (nightly ? STATUS_LABELS[component.indicator?.status] ?? 'Sem nota' : 'Sem nota; dados insuficientes') : `${Math.round(component.score)} de 100`}
+                  >
+                    <div className={`h-full rounded-full transition-[width] ${scoreToneClass(component.score)}`} style={{ width: `${Math.min(100, Math.max(0, component.score ?? 0))}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 rounded-radius-md bg-surface-canvas p-3">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Orientação do dia</h4>
+              <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{payload.primary_action}</p>
+            </div>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
               <p>Ontem: <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-200">{comparison.previous_day.score == null ? 'sem comparação' : `${comparison.previous_day.score}/100${comparison.previous_day.delta == null ? '' : ` · ${formatDelta(comparison.previous_day.delta)}`}`}</span></p>
-              <p>7 dias anteriores: <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-200">{comparison.previous_7_days.average == null ? 'sem base comparável' : `${comparison.previous_7_days.average}/100 · ${comparison.previous_7_days.days_with_score}/7 dias${comparison.previous_7_days.delta == null ? '' : ` · ${formatDelta(comparison.previous_7_days.delta)}`}`}</span></p>
+              <p>7 dias anteriores: <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-200">{comparison.previous_7_days.average == null ? 'sem base comparável' : `${comparison.previous_7_days.average.toLocaleString('pt-BR')}/100 · ${comparison.previous_7_days.days_with_score}/7 dias${comparison.previous_7_days.delta == null ? '' : ` · ${formatDelta(comparison.previous_7_days.delta)}`}`}</span></p>
             </div>
+            {!nightly && payload.limitations?.length > 0 && <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">Limitações: {payload.limitations.join(' · ')}</p>}
           </div>
         </div>
-        <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
-        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-          {componentRows.map(component => component.key === 'energy_perceived' && nightly ? (
-            <div key={component.key} className="flex items-start justify-between gap-3 text-sm">
-              <span className="text-slate-700 dark:text-slate-300">{component.label}</span>
-              <span className="text-right font-semibold text-slate-600 dark:text-slate-400">{component.indicator?.value != null ? `${component.indicator.value}/5` : 'Sem check-in'}</span>
-            </div>
-          ) : (
-            <div key={component.key}>
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-slate-700 dark:text-slate-300">{component.label}</span>
-                <span className={`font-bold tabular-nums ${scoreToneClass(component.score, 'text')}`}>
-                  {component.score == null ? (nightly ? STATUS_LABELS[component.indicator?.status] ?? 'Sem nota' : 'Sem nota') : `${Math.round(component.score)}/100`}
-                </span>
-              </div>
-              <div
-                className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
-                role="progressbar"
-                aria-label={`Pontuação de ${component.label}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={component.score == null ? undefined : Math.round(component.score)}
-                aria-valuetext={component.score == null ? (nightly ? STATUS_LABELS[component.indicator?.status] ?? 'Sem nota' : 'Sem nota; dados insuficientes') : `${Math.round(component.score)} de 100`}
-              >
-                <div className={`h-full rounded-full transition-[width] ${scoreToneClass(component.score)}`} style={{ width: `${Math.min(100, Math.max(0, component.score ?? 0))}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-5 rounded-radius-lg bg-slate-100 p-3.5 dark:bg-slate-900">
-          <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Orientação do dia</h4>
-          <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{payload.primary_action}</p>
-        </div>
-        {!nightly && payload.limitations.length > 0 && <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">Limitações: {payload.limitations.join(' · ')}</p>}
-      <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">Pontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.</p>
+        <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">Pontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {listed.map(({ key, icon, indicator }) => <MetricTile key={key} indicator={indicator} icon={icon} selectedDate={selectedDate} favoriteKey={key} isFavorite={favoriteMetrics.includes(key)} onToggleFavorite={onToggleFavorite} />)}

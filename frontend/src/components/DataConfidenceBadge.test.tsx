@@ -47,7 +47,8 @@ describe('DataConfidenceBadge (UX_UI_51)', () => {
       expect(screen.getByText('Alta confiança')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('(85.5%)')).toBeInTheDocument();
+    expect(screen.getByText('6/7 métricas disponíveis')).toBeInTheDocument();
+    expect(screen.getByText('(85,5%)')).toBeInTheDocument();
     expect(screen.queryByText(/Desatualizado/i)).not.toBeInTheDocument();
   });
 

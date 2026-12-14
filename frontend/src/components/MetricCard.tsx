@@ -12,6 +12,8 @@ export interface MetricCardProps {
   title: string;
   value: string | number | null | undefined;
   unit?: string;
+  recordDate?: string;
+  provider?: string | null;
   subtitle?: string;
   rangeType?: RangeType;
   rangeValue?: string;
@@ -66,6 +68,8 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   title,
   value,
   unit,
+  recordDate,
+  provider,
   subtitle,
   rangeType,
   rangeValue,
@@ -79,10 +83,11 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   onExplainChange,
 }) => {
   const formatted = formatMetricValue(value, unit);
+  const sourceInBadge = provider && sourceLabel?.includes(provider);
   const rangeConfig = rangeType ? RANGE_SEMANTICS[rangeType] : null;
 
   return (
-    <div className="p-4 sm:p-5 rounded-radius-lg bg-surface-card border border-border-default hover:border-border-strong transition-colors min-w-0">
+    <div className="p-3 sm:p-5 rounded-radius-lg bg-surface-card border border-border-default hover:border-border-strong transition-colors min-w-0">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 [overflow-wrap:anywhere]">{title}</span>
@@ -91,16 +96,17 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             <SourceTag
               kind={sourceKind}
               compact
+              className="max-w-full [overflow-wrap:anywhere]"
               labelOverride={sourceLabel}
               tooltip={sourceTooltip}
             />
           )}
         </div>
-        <div className={`p-2 rounded-xl border ${iconBgMap[color]} shrink-0`}>
+        <div className={`hidden sm:block p-2 rounded-xl border ${iconBgMap[color]} shrink-0`}>
           <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
       </div>
-      <div className="flex items-baseline gap-1.5 mb-1">
+      <div className="flex flex-wrap items-baseline gap-x-1.5 mb-1">
         <span
           className="text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white"
           aria-label={formatted.accessibleText}
@@ -113,21 +119,21 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           </span>
         )}
       </div>
+      {recordDate && <p className="text-xs text-content-secondary [overflow-wrap:anywhere]">{recordDate}{!sourceInBadge && ` · ${provider || 'Origem não informada'}`}</p>}
       {(subtitle || (rangeConfig && rangeValue) || trend || onExplainChange) && (
         <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/60 min-w-0">
           <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
             {rangeConfig && rangeValue ? (
               <span
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold border ${rangeConfig.badgeClass} max-w-full`}
-                title={rangeConfig.tooltip}
-                aria-label={`${rangeConfig.label}: ${rangeValue}`}
+                className={`inline-flex flex-wrap items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold border ${rangeConfig.badgeClass} max-w-full`}
+                title={recordDate ? 'Referência fixa do painel, sem personalização.' : rangeConfig.tooltip}
+                aria-label={`${recordDate ? 'Referência fixa do painel' : rangeConfig.label}: ${rangeValue}`}
               >
-                <span className="hidden sm:inline">{rangeConfig.label}:</span>
-                <span className="sm:hidden">{rangeConfig.shortLabel}:</span>
+                <span>{recordDate ? 'Ref. fixa do painel' : rangeConfig.label}</span>
                 <span className="font-mono">{rangeValue}</span>
               </span>
             ) : subtitle ? (
-              <span className="truncate max-w-full">{subtitle}</span>
+              <span className="max-w-full break-words">{subtitle}</span>
             ) : null}
             {trend && <span className="font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">{trend}</span>}
           </div>

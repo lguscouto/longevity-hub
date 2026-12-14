@@ -46,17 +46,17 @@ export const DataConfidenceBadge: React.FC<DataConfidenceBadgeProps> = ({ select
   const config = {
     high: {
       label: formatConfidenceLabel('high', true),
-      bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+      bg: 'bg-emerald-500/10 text-state-favorable border-emerald-500/20',
       icon: ShieldCheck,
     },
     medium: {
       label: formatConfidenceLabel('medium', true),
-      bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+      bg: 'bg-amber-500/10 text-state-attention border-amber-500/20',
       icon: Shield,
     },
     low: {
       label: formatConfidenceLabel('low', true),
-      bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+      bg: 'bg-rose-500/10 text-state-alert border-rose-500/20',
       icon: ShieldAlert,
     },
     unavailable: {
@@ -68,7 +68,8 @@ export const DataConfidenceBadge: React.FC<DataConfidenceBadgeProps> = ({ select
 
   const Icon = config.icon
   const hasCoverage = typeof summary.coverage_pct === 'number' && Number.isFinite(summary.coverage_pct)
-  const hasCounts = Number.isFinite(summary.metrics_available) && Number.isFinite(summary.metrics_expected)
+  const hasCounts = Number.isFinite(summary.metrics_available) && Number.isFinite(summary.metrics_expected) && summary.metrics_expected > 0
+  const percentage = hasCoverage ? new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(summary.coverage_pct) : null
   const isToday = selectedDate === formatLocalDateKey()
   const freshnessSource = summary.last_sync_at || summary.evaluated_at || (isToday ? selectedDate : undefined)
   const freshness = formatDataFreshness(freshnessSource, {
@@ -78,12 +79,17 @@ export const DataConfidenceBadge: React.FC<DataConfidenceBadgeProps> = ({ select
 
   return (
     <div
-      title={`${hasCounts ? `${summary.metrics_available}/${summary.metrics_expected} métricas ativas` : config.label}${hasCoverage ? ` (${summary.coverage_pct}% cobertura)` : ''} • ${freshness.text}`}
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${config.bg} transition-all`}
+      title={`Qualidade dos dados · ${config.label} · ${freshness.text}`}
+      className={`flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 rounded-radius-md text-xs font-semibold border ${config.bg} transition-all`}
     >
-      <Icon className="h-3.5 w-3.5" />
-      <span>{config.label}</span>
-      {hasCoverage && <span className="opacity-75 font-normal">({summary.coverage_pct}%)</span>}
+      <span className="inline-flex items-center gap-1">
+        <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+        Qualidade dos dados · <span>{config.label}</span>
+      </span>
+      <span className="font-normal">
+        Cobertura média do dia {hasCoverage ? <span>({percentage}%)</span> : 'indisponível'}
+      </span>
+      {hasCounts && <span className="font-normal">{summary.metrics_available}/{summary.metrics_expected} métricas disponíveis</span>}
       {freshness.isStale && (
         <span className="text-xs text-rose-500 font-bold ml-0.5">• Desatualizado</span>
       )}
