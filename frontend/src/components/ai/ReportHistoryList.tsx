@@ -79,8 +79,8 @@ export const ReportHistoryList: React.FC<ReportHistoryListProps> = ({
                     >
                       {rep.time_window ? timeWindowLabels[rep.time_window] : 'Janela não informada'}
                     </span>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
-                      {rep.model?.split('/')[1] || rep.model}
+                    <span className="text-xs px-2.5 py-0.5 rounded-radius-md [overflow-wrap:anywhere] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
+                      {rep.provider || 'Provedor não informado'} · {rep.model || 'Modelo não informado'}
                     </span>
                   </div>
 

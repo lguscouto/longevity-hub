@@ -210,8 +210,9 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
     });
   };
 
+  const registeredIds = supplements.filter(item => takenIds.includes(item.id)).map(item => item.id);
   const completionPct =
-    supplements.length > 0 ? Math.round((takenIds.length / supplements.length) * 100) : 0;
+    supplements.length > 0 ? Math.round((registeredIds.length / supplements.length) * 100) : 0;
   const countSuplemento = supplements.filter((s) => s.category !== 'Hormônio' && s.category !== 'Peptídeo').length;
   const countHormonio = supplements.filter((s) => s.category === 'Hormônio').length;
   const countPeptideo = supplements.filter((s) => s.category === 'Peptídeo').length;
@@ -285,10 +286,10 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl flex items-center justify-between shadow-sm">
           <div>
-            <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block">Adesão do dia ({formatIsoDatePtBr(selectedDate)})</span>
+            <span className="text-xs uppercase font-bold text-slate-500 dark:text-slate-400 block">Registros do dia ({formatIsoDatePtBr(selectedDate)})</span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{completionPct}%</span>
-              <span className="text-xs text-slate-500 font-medium">({takenIds.length}/{supplements.length} doses)</span>
+              <span className="text-xs text-slate-500 font-medium">({registeredIds.length}/{supplements.length} itens ativos)</span>
             </div>
           </div>
           <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -372,7 +373,7 @@ export const SupplementsView: React.FC<SupplementsViewProps> = ({ selectedDate }
         <RoutineTodayView
           selectedDate={selectedDate}
           supplements={supplements}
-          takenIds={takenIds}
+          takenIds={registeredIds}
           completionPct={completionPct}
           onToggleLog={handleToggleLog}
           onOpenAddModal={() => setShowAddModal(true)}

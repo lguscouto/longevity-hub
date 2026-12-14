@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { requestJson } from '../../lib/api';
-import type { TimeWindow } from './types';
+import type { ReviewedContext, TimeWindow } from './types';
 
 type PreviewInput =
   | { action: 'chat'; prompt: string }
@@ -9,6 +9,7 @@ type PreviewInput =
   | { action: 'synthesis'; metric: string; date_ref: string };
 
 type ReviewPreview = {
+  time_window?: TimeWindow;
   provider: string;
   model: string;
   privacy_mode: string;
@@ -18,7 +19,7 @@ type ReviewPreview = {
 };
 
 type LocalPreview = { local_result: { text: string; note?: string } };
-type ReviewOutcome = { reviewHash: string } | LocalPreview;
+type ReviewOutcome = { reviewHash: string; reviewed: ReviewedContext } | LocalPreview;
 
 export type PendingAIReview = {
   actionLabel: string;
@@ -80,7 +81,15 @@ export function useAIContextReview() {
         answer.current = resolve;
         setPending({ actionLabel, preview });
       });
-      return confirmed && !controller.signal.aborted ? { reviewHash: preview.review_hash } : null;
+      return confirmed && !controller.signal.aborted ? {
+        reviewHash: preview.review_hash,
+        reviewed: {
+          provider: preview.provider,
+          model: preview.model,
+          privacy: preview.privacy_mode,
+          window: preview.time_window,
+        },
+      } : null;
     } catch (error) {
       if (controller.signal.aborted) return null;
       throw error;

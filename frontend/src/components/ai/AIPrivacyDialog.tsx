@@ -1,6 +1,6 @@
 import React from 'react';
 import { ConfirmDialog } from '../ui';
-import { normalizePrivacyMode, PRIVACY_HISTORY_DESCRIPTIONS, PRIVACY_MODE_DESCRIPTIONS, PRIVACY_MODE_LABELS } from './types';
+import { TIME_WINDOW_LABELS, normalizePrivacyMode, PRIVACY_HISTORY_DESCRIPTIONS, PRIVACY_MODE_DESCRIPTIONS, PRIVACY_MODE_LABELS } from './types';
 import type { PendingAIReview } from './useAIContextReview';
 
 export interface AIPrivacyDialogProps {
@@ -30,12 +30,15 @@ export const AIPrivacyDialog: React.FC<AIPrivacyDialogProps> = ({
                 O que você está fazendo: <strong>{pending.actionLabel}</strong>
               </p>
             )}
-            <div className="p-3 rounded-radius-sm bg-slate-100 dark:bg-slate-800 space-y-1 font-mono text-xs">
+            <div className="p-3 rounded-radius-sm bg-slate-100 dark:bg-slate-800 space-y-1 font-mono text-xs [overflow-wrap:anywhere]">
               <div>
                 <strong>Serviço:</strong> {pending.preview.provider.toUpperCase()}
               </div>
               <div>
                 <strong>Modelo:</strong> {pending.preview.model}
+              </div>
+              <div>
+                <strong>Janela do contexto:</strong> {pending.preview.time_window && TIME_WINDOW_LABELS[pending.preview.time_window] || 'Não informada'}
               </div>
               <div>
                 <strong>Privacidade:</strong> {PRIVACY_MODE_LABELS[privacyMode]}

@@ -115,7 +115,7 @@ function metricColor(metric: SeriesMetric): string {
 }
 
 const trendCardClass = 'dashboard-trend-card min-w-0 overflow-hidden rounded-radius-xl border p-3.5 shadow-xs sm:p-4'
-const axisTick = { fontSize: 10, fill: 'currentColor' }
+const axisTick = { fontSize: 12, fill: 'currentColor' }
 
 function EmptyHistory({ loading, error, height }: { loading: boolean; error: boolean; height: string }) {
   if (loading) return <div className={`flex ${height} items-center justify-center text-sm text-slate-500 dark:text-slate-400`} role="status">Carregando histórico…</div>
@@ -141,7 +141,7 @@ export function DashboardTrendChart({
   const points = useMemo(() => buildSeries(rows, metric, startDate, endDate), [rows, metric, startDate, endDate])
   const summary = useMemo(() => numericSummary(points), [points])
   const color = metricColor(metric)
-  const interval = Math.max(0, Math.floor(points.length / 6))
+
 
   return (
     <section className={trendCardClass} aria-label={`${TREND_METRICS[metric]} no período`}>
@@ -154,7 +154,7 @@ export function DashboardTrendChart({
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={points} margin={{ top: 8, right: 10, bottom: 4, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" opacity={0.18} />
-              <XAxis dataKey="label" interval={interval} tick={axisTick} tickMargin={8} minTickGap={8} />
+              <XAxis dataKey="label" interval="preserveStartEnd" tick={axisTick} tickMargin={8} minTickGap={18} />
               <YAxis width={52} tick={axisTick} tickMargin={6} tickFormatter={value => axisValue(Number(value), metric)} />
               <Tooltip
                 labelFormatter={(_label, payload) => payload?.[0]?.payload?.date ?? ''}
@@ -162,7 +162,7 @@ export function DashboardTrendChart({
                 contentStyle={{ borderRadius: '0.75rem', borderColor: 'var(--border-default)', background: 'var(--surface-elevated)', color: 'var(--text-primary)' }}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="value"
                 name={TREND_METRICS[metric]}
                 stroke={color}
@@ -176,6 +176,10 @@ export function DashboardTrendChart({
           </ResponsiveContainer>
         </div>
       )}
+      {!loading && !error && points.length > 0 && <details className="mt-2 text-xs text-content-secondary">
+        <summary className="cursor-pointer py-2">Valores diários · {METRIC_UNITS[metric]}</summary>
+        <ul>{points.map(p => <li key={p.date}>{p.date} · {p.value == null ? 'Sem registro' : formatValue(p.value, metric)}</li>)}</ul>
+      </details>}
     </section>
   )
 }
@@ -191,7 +195,7 @@ export function DashboardHistoryChart({ metric, rows, startDate, endDate, loadin
   const points = useMemo(() => buildSeries(rows, metric, startDate, endDate), [rows, metric, startDate, endDate])
   const summary = useMemo(() => numericSummary(points), [points])
   const chartColor = metricColor(metric)
-  const interval = Math.max(0, Math.floor(points.length / 6))
+
 
   return (
     <section className={trendCardClass} aria-label={`${TREND_METRICS[metric]} no período`}>
@@ -211,8 +215,8 @@ export function DashboardHistoryChart({ metric, rows, startDate, endDate, loadin
             {metric === 'sleep_minutes' ? (
               <BarChart data={points} margin={{ top: 10, right: 8, bottom: 2, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" opacity={0.18} />
-                <XAxis dataKey="label" interval={interval} tick={axisTick} tickMargin={7} minTickGap={8} />
-                <YAxis width={44} tick={axisTick} tickFormatter={value => axisValue(Number(value), metric)} />
+                <XAxis dataKey="label" interval="preserveStartEnd" tick={axisTick} tickMargin={7} minTickGap={18} />
+                <YAxis width={60} tick={axisTick} tickFormatter={value => axisValue(Number(value), metric)} />
                 <Tooltip
                   labelFormatter={(_label, payload) => payload?.[0]?.payload?.date ?? ''}
                   formatter={value => [formatValue(Number(value), metric), 'Sono']}
@@ -223,20 +227,24 @@ export function DashboardHistoryChart({ metric, rows, startDate, endDate, loadin
             ) : (
               <LineChart data={points} margin={{ top: 10, right: 8, bottom: 2, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" opacity={0.18} />
-                <XAxis dataKey="label" interval={interval} tick={axisTick} tickMargin={7} minTickGap={8} />
-                <YAxis width={44} tick={axisTick} tickFormatter={value => axisValue(Number(value), metric)} />
+                <XAxis dataKey="label" interval="preserveStartEnd" tick={axisTick} tickMargin={7} minTickGap={18} />
+                <YAxis width={60} tick={axisTick} tickFormatter={value => axisValue(Number(value), metric)} />
                 <Tooltip
                   labelFormatter={(_label, payload) => payload?.[0]?.payload?.date ?? ''}
                   formatter={value => [formatValue(Number(value), metric), 'Passos']}
                   contentStyle={{ borderRadius: '0.75rem', borderColor: 'var(--border-default)', background: 'var(--surface-elevated)', color: 'var(--text-primary)' }}
                 />
-                <Line type="monotone" dataKey="value" name="Passos" stroke={chartColor} strokeWidth={3} dot={{ r: 3, fill: chartColor, strokeWidth: 0 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+                <Line type="linear" dataKey="value" name="Passos" stroke={chartColor} strokeWidth={3} dot={{ r: 3, fill: chartColor, strokeWidth: 0 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
               </LineChart>
             )}
           </ResponsiveContainer>
         </div>
       )}
       <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">Cobertura: <strong>{coverageLabel(summary.count, points.length)}</strong></p>
+      {!loading && !error && points.length > 0 && <details className="mt-2 text-xs text-content-secondary">
+        <summary className="cursor-pointer py-2">Valores diários · {METRIC_UNITS[metric]}</summary>
+        <ul>{points.map(p => <li key={p.date}>{p.date} · {p.value == null ? 'Sem registro' : formatValue(p.value, metric)}</li>)}</ul>
+      </details>}
     </section>
   )
 }
@@ -322,7 +330,7 @@ export function DashboardMetricTile({ metric, rows, selectedDate, range, loading
                 </BarChart>
               ) : (
                 <LineChart data={points}>
-                  <Line type="monotone" dataKey="value" stroke="currentColor" strokeWidth={2.5} dot={false} activeDot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
+                  <Line type="linear" dataKey="value" stroke="currentColor" strokeWidth={2.5} dot={{ r: 2 }} activeDot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
                 </LineChart>
               )}
             </ResponsiveContainer>
@@ -330,6 +338,10 @@ export function DashboardMetricTile({ metric, rows, selectedDate, range, loading
         </div>
       </div>
       <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">Cobertura: {coverageLabel(summary.count, points.length)}</p>
+      {!loading && !error && points.length > 0 && <details className="mt-2 text-xs text-content-secondary">
+        <summary className="cursor-pointer py-2">Valores diários · {METRIC_UNITS[metric]}</summary>
+        <ul>{points.map(p => <li key={p.date}>{p.date} · {p.value == null ? 'Sem registro' : formatValue(p.value, metric)}</li>)}</ul>
+      </details>}
     </section>
   )
 }

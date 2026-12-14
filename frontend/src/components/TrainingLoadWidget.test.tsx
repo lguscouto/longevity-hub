@@ -60,7 +60,7 @@ describe('TrainingLoadWidget (UX_UI_56)', () => {
     expect(screen.getByText('Abaixo da Faixa')).toBeInTheDocument()
   })
 
-  it('displays Sobrecarga Aguda when rolling load exceeds optimalMax', () => {
+  it('displays Acima da faixa estimada when rolling load exceeds optimalMax', () => {
     render(
       <TrainingLoadWidget
         dailyLoad={95}
@@ -72,7 +72,7 @@ describe('TrainingLoadWidget (UX_UI_56)', () => {
       />
     )
 
-    expect(screen.getByText('Sobrecarga Aguda')).toBeInTheDocument()
+    expect(screen.getByText('Acima da faixa estimada')).toBeInTheDocument()
   })
 
   it('toggles model reference explanation on user click (U22-P1-61)', () => {

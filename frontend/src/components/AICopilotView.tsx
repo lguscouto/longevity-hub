@@ -166,7 +166,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
   const confirmExternalAIRequest = async (...args: Parameters<typeof review.requestReview>) => {
     try {
       const outcome = await review.requestReview(...args);
-      return outcome && 'reviewHash' in outcome ? outcome.reviewHash : null;
+      return outcome && 'reviewHash' in outcome ? outcome : null;
     } catch (caught) {
       setErrorMsg(caught instanceof ApiError ? caught.message : 'Não foi possível preparar a prévia dos dados para envio.');
       return null;
@@ -201,8 +201,8 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
 
   const handleGenerateAnalysis = async (win: TimeWindow = '30d') => {
     const actionText = TIME_WINDOW_ACTION_TEXTS[win] || 'os insights de saúde';
-    const reviewHash = await confirmExternalAIRequest(actionText, { action: 'analysis', time_window: win });
-    if (!reviewHash) return;
+    const authorization = await confirmExternalAIRequest(actionText, { action: 'analysis', time_window: win });
+    if (!authorization) return;
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -220,7 +220,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
       }>('/api/ai/generate-insights', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ time_window: win, review_hash: reviewHash }),
+        body: JSON.stringify({ time_window: win, review_hash: authorization.reviewHash }),
         signal: controller.signal,
       });
       if (body.result) {
@@ -259,8 +259,8 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
   const handleSendChatMessage = async (promptText?: string) => {
     const textToSend = (promptText ?? chatInput).trim();
     if (!textToSend) return;
-    const reviewHash = await confirmExternalAIRequest('enviar sua mensagem ao chat do Copiloto', { action: 'chat', prompt: textToSend });
-    if (!reviewHash) return;
+    const authorization = await confirmExternalAIRequest('enviar sua mensagem ao chat do Copiloto', { action: 'chat', prompt: textToSend });
+    if (!authorization) return;
 
     const userTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setChatMessages((prev) => [...prev, { sender: 'user', text: textToSend, time: userTime }]);
@@ -271,13 +271,13 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
       const body = await requestJson<{ reply?: string; detail?: string }>('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: textToSend, review_hash: reviewHash }),
+        body: JSON.stringify({ prompt: textToSend, review_hash: authorization.reviewHash }),
       });
 
       const aiTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setChatMessages((prev) => [
         ...prev,
-        { sender: 'ai', text: body.reply ?? '[Aviso] Resposta vazia do servidor.', time: aiTime },
+        { sender: 'ai', text: body.reply ?? '[Aviso] Resposta vazia do servidor.', time: aiTime, reviewed: body.reply ? authorization.reviewed : undefined },
       ]);
     } catch (caught) {
       const aiTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

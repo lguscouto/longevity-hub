@@ -38,9 +38,19 @@ for (const theme of ['dark', 'light']) for (const width of [375, 1280]) {
       const count = Number((await filter.innerText()).match(/\d+/)?.[0])
       expect(count).toBe(ids.length)
       await filter.click()
-      await expect(page.getByText(/^Indicador /).filter({ visible: true })).toHaveCount(count)
+      const cards = page.locator('[data-metric-id]').filter({ visible: true })
+      await expect(cards).toHaveCount(count)
+      expect(await cards.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-metric-id')).sort())).toEqual([...ids].sort())
       for (const id of ids) await expect(page.getByText(`Indicador ${id}`, { exact: true })).toBeVisible()
     }
+    await page.getByRole('button', { name: 'Todos', exact: true }).click()
+    await page.locator('#derived-search-input').fill('McAuley')
+    await expect(page.locator('[data-metric-id]')).toHaveCount(1)
+    await expect(page.locator('[data-metric-id="mcauley_index"]')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Pendentes 1/ })).toBeVisible()
+    await page.getByText(/Cálculos cardiovasculares/).click()
+    await expect(page.getByTestId('ratio-apob-apoa1')).toBeVisible()
+    await expect(page.locator('[data-metric-id]')).toHaveCount(1)
   })
 }
 

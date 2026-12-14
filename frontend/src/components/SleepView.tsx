@@ -1,3 +1,4 @@
+import { calendarWindow } from '../lib/chartTime';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Moon, RefreshCw } from 'lucide-react';
 import { ZeppRecoveryPanel } from './ZeppRecoveryPanel';
@@ -161,12 +162,8 @@ export const SleepView: React.FC = () => {
       if (chartRange === 'last20') {
         const sortedDesc = [...subset].sort((a, b) => b.date_ref.localeCompare(a.date_ref));
         subset = sortedDesc.slice(0, 20);
-      } else if (chartRange === '30d') {
-        const sortedDesc = [...subset].sort((a, b) => b.date_ref.localeCompare(a.date_ref));
-        subset = sortedDesc.slice(0, 30);
-      } else if (chartRange === '60d') {
-        const sortedDesc = [...subset].sort((a, b) => b.date_ref.localeCompare(a.date_ref));
-        subset = sortedDesc.slice(0, 60);
+      } else if (chartRange === '30d' || chartRange === '60d') {
+        subset = calendarWindow(subset, chartRange === '30d' ? 30 : 60);
       }
     }
     return subset.sort((a, b) => a.date_ref.localeCompare(b.date_ref));

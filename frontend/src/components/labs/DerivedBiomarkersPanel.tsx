@@ -160,8 +160,9 @@ type StatusFilterType =
 
 export const DerivedBiomarkersPanel: React.FC<{
   currentSelectedDate?: string | null;
+  children?: React.ReactNode;
   onRefreshData?: () => void;
-}> = ({ currentSelectedDate, onRefreshData }) => {
+}> = ({ currentSelectedDate, onRefreshData, children }) => {
   const [data, setData] = useState<DerivedBiomarkersResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
@@ -377,7 +378,7 @@ export const DerivedBiomarkersPanel: React.FC<{
             </h3>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Resultados calculados a partir dos seus exames e medidas. As referências e limitações aparecem em cada cartão.
+            Exames diretos e indicadores derivados por sistema. Faixas de referência e de longevidade descrevem o modelo. Metas pessoais são definidas separadamente.
           </p>
         </div>
 
@@ -444,6 +445,91 @@ export const DerivedBiomarkersPanel: React.FC<{
       )}
 
       {error && <InlineError message={error} />}
+
+      {data && <p className="text-xs text-content-secondary" role="status">
+        {Object.values(filteredMetricsByCategory).flat().length} de {Object.values(kpiSnapshot).reduce((sum, n) => sum + n, 0)} indicadores da busca · Os contadores incluem todos os sistemas da coleta selecionada.
+      </p>}
+      {/* Barra de Busca e Filtros Rápidos */}
+      {data && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+          <div className="w-full sm:w-80">
+            <Input
+              id="derived-search-input"
+              type="search"
+              aria-label="Buscar indicadores em todos os sistemas"
+              placeholder="Buscar por nome, sigla ou conceito..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              leftIcon={<Search className="h-4 w-4" />}
+              className="text-xs py-1.5 min-h-[38px]"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Button
+              type="button"
+              variant={statusFilter === 'all' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setStatusFilter('all')}
+            >
+              Todos
+            </Button>
+            <Button
+              type="button"
+              variant={statusFilter === 'calculated' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setStatusFilter('calculated')}
+            >
+              Calculados
+            </Button>
+            <Button
+              type="button"
+              variant={statusFilter === 'attention_alert' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setStatusFilter('attention_alert')}
+            >
+              Atenção & Alerta
+            </Button>
+            <Button
+              type="button"
+              variant={statusFilter === 'pending' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setStatusFilter('pending')}
+            >
+              Pendentes
+            </Button>
+
+            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block" />
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={expandAllCategories}
+              leftIcon={ChevronsDown}
+              title="Expandir todas as categorias"
+            >
+              Expandir
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={collapseAllCategories}
+              leftIcon={ChevronsUp}
+              title="Recolher todas as categorias"
+            >
+              Recolher
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {loading && !data && (
+        <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          Carregando biomarcadores calculados...
+        </div>
+      )}
 
       {/* Hero Bar de Resumo Clínico (KPI Snapshot) */}
       {data && (
@@ -605,86 +691,7 @@ export const DerivedBiomarkersPanel: React.FC<{
         </div>
       )}
 
-      {/* Barra de Busca e Filtros Rápidos */}
-      {data && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-          <div className="w-full sm:w-80">
-            <Input
-              id="derived-search-input"
-              type="search"
-              placeholder="Buscar por nome, sigla ou conceito..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              leftIcon={<Search className="h-4 w-4" />}
-              className="text-xs py-1.5 min-h-[38px]"
-            />
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Button
-              type="button"
-              variant={statusFilter === 'all' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('all')}
-            >
-              Todos
-            </Button>
-            <Button
-              type="button"
-              variant={statusFilter === 'calculated' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('calculated')}
-            >
-              Calculados
-            </Button>
-            <Button
-              type="button"
-              variant={statusFilter === 'attention_alert' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('attention_alert')}
-            >
-              Atenção & Alerta
-            </Button>
-            <Button
-              type="button"
-              variant={statusFilter === 'pending' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setStatusFilter('pending')}
-            >
-              Pendentes
-            </Button>
-
-            <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block" />
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={expandAllCategories}
-              leftIcon={ChevronsDown}
-              title="Expandir todas as categorias"
-            >
-              Expandir
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={collapseAllCategories}
-              leftIcon={ChevronsUp}
-              title="Recolher todas as categorias"
-            >
-              Recolher
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {loading && !data && (
-        <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-          Carregando biomarcadores calculados...
-        </div>
-      )}
+      {children}
 
       {/* Módulos de Biomarcadores por Categoria */}
       {data && (
@@ -730,7 +737,7 @@ export const DerivedBiomarkersPanel: React.FC<{
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs px-2 py-0.5 rounded-radius-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
-                      {metrics.length} métricas
+                      {metrics.length} {metrics.length === 1 ? 'métrica' : 'métricas'}
                     </span>
                     {isCollapsed ? (
                       <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -788,6 +795,7 @@ export const DerivedBiomarkersPanel: React.FC<{
                         return (
                           <div
                             key={metric.metric_id}
+                            data-metric-id={metric.metric_id}
                             className={`p-3.5 rounded-radius-lg border transition-all ${
                               isCalc
                                 ? `bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs border-l-4 ${evaluation.borderAccentClass}`
@@ -810,7 +818,7 @@ export const DerivedBiomarkersPanel: React.FC<{
                                     size="sm"
                                     title={missing.length > 0 ? `Faltam dados: ${missing.join(', ')}` : 'Faltam insumos'}
                                   >
-                                    Faltam insumos ({missing.length})
+                                    {missing.length ? `Faltam insumos (${missing.length})` : 'Insumos pendentes'}
                                   </StatusBadge>
                                 ) : metric.status === 'blocked_reference' ? (
                                   <StatusBadge
@@ -831,6 +839,7 @@ export const DerivedBiomarkersPanel: React.FC<{
                                 )}
                               </div>
 
+                              <p className="text-xs text-content-secondary">{catKey === 'direct_biomarkers' ? 'Exame direto' : 'Indicador derivado'}</p>
                               {/* Valor em destaque e Versão */}
                               <div className="flex items-baseline justify-between pt-0.5">
                                 <span
@@ -867,13 +876,13 @@ export const DerivedBiomarkersPanel: React.FC<{
                                     style={{ width: `${evaluation.gaugePercent}%` }}
                                   />
                                 </div>
-                                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
-                                  <span className="truncate" title={`Ref: ${evaluation.referenceText}`}>
+                                <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-content-secondary font-medium">
+                                  <span title={`Ref: ${evaluation.referenceText}`}>
                                     Ref: {evaluation.referenceText}
                                   </span>
                                   {evaluation.optimalText && (
                                     <span
-                                      className="text-emerald-700 dark:text-emerald-400 font-semibold truncate ml-1 shrink-0"
+                                      className="text-emerald-700 dark:text-emerald-400 font-semibold"
                                       title={`Ótima: ${evaluation.optimalText}`}
                                     >
                                       Ótima: {evaluation.optimalText}

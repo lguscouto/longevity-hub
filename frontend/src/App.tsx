@@ -346,7 +346,7 @@ export default function App({
 
   const historySectionRef = useRef<HTMLDivElement>(null)
 
-  const [aiChatMessages, setAiChatMessages] = useState<Array<{ sender: 'user' | 'ai'; text: string; time: string }>>([
+  const [aiChatMessages, setAiChatMessages] = useState<import('./components/ai/types').ChatMessage[]>([
     {
       sender: 'ai',
       text: 'Olá! Sou o seu Copiloto. Como posso ajudar você hoje?',

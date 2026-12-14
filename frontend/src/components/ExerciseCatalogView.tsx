@@ -111,12 +111,12 @@ export const ExerciseCatalogView: React.FC = () => {
               Biblioteca Geral de Exercícios
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Explore 1.324 exercícios com demonstrações em GIF animado, grupos musculares e instruções.
+              Confira o código e o equipamento para distinguir variações com nomes semelhantes.
             </p>
           </div>
 
           {/* Input de Busca */}
-          <form onSubmit={handleSearchSubmit} className="relative min-w-[280px] sm:min-w-[340px]">
+          <form onSubmit={handleSearchSubmit} className="relative w-full min-w-0 sm:w-auto sm:min-w-[340px]">
             <Input
               type="text"
               value={query}
@@ -241,6 +241,7 @@ export const ExerciseCatalogView: React.FC = () => {
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white capitalize group-hover:text-purple-600 dark:group-hover:text-purple-400 transition leading-snug line-clamp-2">
                   {ex.name}
                 </h4>
+                {ex.catalog_id && <span className="text-xs tabular-nums text-content-secondary">Catálogo · #{ex.catalog_id}</span>}
               </div>
 
               {/* Tags de Classificação */}

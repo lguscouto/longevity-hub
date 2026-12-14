@@ -205,7 +205,7 @@ function ZeppStrengthBlock({ strength }: { strength: ZeppStrengthSummary }) {
               className="rounded-radius-sm bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/70 p-2.5 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-slate-900 dark:text-white truncate">{grp.action_name_pt}</span>
+                <span className="font-bold text-slate-900 dark:text-white truncate"><span>{grp.action_name_pt}</span>{grp.action_code != null && ` · #${grp.action_code}`}</span>
                 {grp.muscle_group_pt && (
                   <span className="px-1.5 py-0.5 rounded-radius-sm bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30 font-semibold flex-shrink-0">
                     {grp.muscle_group_pt}
@@ -276,6 +276,7 @@ const CURVE_LABELS: Record<string, { title: string; unit: string; color: string 
 }
 
 function WorkoutCurve({ title, unit, color, points }: { title: string; unit: string; color: string; points: ZeppWorkoutPoint[] }) {
+  const gaps = points.filter(point => !Number.isFinite(point.value)).map(point => Date.parse(point.timestamp))
   const valid = points.map((point) => ({ ...point, time: Date.parse(point.timestamp) }))
     .filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value))
     .sort((a, b) => a.time - b.time)
@@ -290,7 +291,7 @@ function WorkoutCurve({ title, unit, color, points }: { title: string; unit: str
   const segments: string[] = []
   let segment: string[] = []
   valid.forEach((point, index) => {
-    if (index > 0 && point.time - valid[index - 1].time > 120_000) {
+    if (index > 0 && (point.time - valid[index - 1].time > 120_000 || gaps.some(time => time > valid[index - 1].time && time < point.time))) {
       if (segment.length) segments.push(segment.join(' '))
       segment = []
     }
@@ -303,6 +304,7 @@ function WorkoutCurve({ title, unit, color, points }: { title: string; unit: str
     <svg role="img" aria-label={`${title}: ${valid.length} amostras`} viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-20 mt-2">
       <line x1="0" x2="100" y1="94" y2="94" stroke="currentColor" opacity="0.15" vectorEffect="non-scaling-stroke" />
       {valid.filter((point) => point.min != null && point.max != null).map((point) => <line key={`range-${point.timestamp}`} x1={xFor(point.time)} x2={xFor(point.time)} y1={yFor(point.min!)} y2={yFor(point.max!)} stroke={color} opacity="0.35" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />)}
+      {valid.map(point => <circle key={point.timestamp} cx={xFor(point.time)} cy={yFor(point.value)} r="1" fill={color} />)}
       {segments.map((segmentPoints, index) => <polyline key={`${title}-${index}`} points={segmentPoints} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />)}
     </svg>
     <p className="text-xs text-slate-500 dark:text-slate-400">{minimum.toFixed(1)}–{maximum.toFixed(1)} {unit} · média {mean.toFixed(1)}</p>
@@ -410,7 +412,7 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
   onToggleExpand,
   onOpenExerciseMedia,
 }) => {
-  const isHevy = workout.source === 'Hevy'
+  const isHevy = workout.source?.toLowerCase() === 'hevy'
   const exercises: WorkoutExercise[] = Array.isArray(details.exercises) ? details.exercises : []
   const zeppExtraMetrics = ZEPP_DETAIL_METRICS.flatMap((metric) => {
     const value = findZeppNumber(details.zepp_summary, metric.aliases) ?? findZeppNumber(details.zepp_detail, metric.aliases)
@@ -460,7 +462,7 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
                     : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/20'
                 }`}
               >
-                {workout.source || 'Zepp'}
+                {workout.source || 'Origem não informada'}
               </span>
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
@@ -482,12 +484,12 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
           <div className="flex items-center flex-wrap justify-end gap-3 text-xs">
             {workout.volume_kg != null && workout.volume_kg > 0 ? (
               <div className="text-right">
-                <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">Carga</span>
+                <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">Volume</span>
                 <span className="font-black text-purple-700 dark:text-purple-300">{formatVolume(workout.volume_kg)}</span>
               </div>
             ) : null}
 
-            {workout.sets_count != null && workout.sets_count > 0 ? (
+            {workout.sets_count != null ? (
               <div className="text-right">
                 <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">Séries</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">{workout.sets_count}</span>
@@ -540,7 +542,7 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 pb-2">
                 <span>EXERCÍCIOS REALIZADOS ({exercises.length})</span>
-                <span>{workout.sets_count || 0} SÉRIES TOTAIS</span>
+                <span>{workout.sets_count ?? '—'} SÉRIES TOTAIS</span>
               </div>
 
               <div className="grid grid-cols-1 gap-3">
@@ -587,10 +589,11 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
                               {ex.title}
                             </h4>
                           </div>
+                          {ex.exercise_template_id && <p className="text-xs text-content-secondary [overflow-wrap:anywhere]">Exercício · #{ex.exercise_template_id}</p>}
                           {ex.media && (
                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                               <span className="text-xs text-slate-500 dark:text-slate-400 capitalize truncate max-w-[150px]">
-                                {ex.media.name}
+                                {ex.media.name} {ex.media.catalog_id && `· #${ex.media.catalog_id}`}
                               </span>
                               {ex.media.target_pt && (
                                 <span className="text-xs font-bold px-1.5 py-0.5 rounded-radius-sm bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30">

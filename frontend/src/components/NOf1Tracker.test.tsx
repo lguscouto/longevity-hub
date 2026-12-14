@@ -36,8 +36,8 @@ describe('experimentos pessoais', () => {
         limitation: 'A comparação não ajusta a dependência entre dias.',
       },
     }]} onCreateExperiment={vi.fn()} />)
-    expect(screen.getByText('+3')).toBeVisible()
-    expect(screen.getByText('Média 0')).toBeVisible()
+    expect(screen.getByText('+3 passos')).toBeVisible()
+    expect(screen.getByText('Média 0 passos')).toBeVisible()
     expect(screen.getByText('3/4 dias com observação (75%) · 1 sem dados')).toBeVisible()
     expect(screen.getByText('Pelo menos um período tem valores constantes.')).toBeVisible()
     expect(screen.queryByText(/p =|d de Cohen/)).not.toBeInTheDocument()

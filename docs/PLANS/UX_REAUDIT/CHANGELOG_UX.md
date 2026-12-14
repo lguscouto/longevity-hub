@@ -12,4 +12,8 @@ C31 e C32 concluídos em 13/12/2026. Nova assinatura e favicon, variantes compar
 
 [Fase 03](03_COMPONENTES_NAVEGACAO.md) autorizada e implementada sobre `75cae09`. C12, C16, C18, C21, C23, C29 e C30. Períodos vinculados às séries, revisão semanal na linha do tempo, ajuda e foco, controles móveis, estados por fonte, metas e início de protocolo, privacidade e confirmação de acesso. [Galeria](evidencias/03/index.html). Sem troca de referências visuais. Commit local `d066431`.
 
-[Fase 04](04_HUB_3_REDESIGN.md) autorizada. Portal do check-in ligado na montagem, sinais do dia nos dois painéis, controles compactos, cobertura e confiança diferenciadas, unidades e origem dos indicadores. [44 capturas](evidencias/04/index.html). Hub 3.0 segue experimental e opcional. Fase 05 aguarda autorização.
+[Fase 04](04_HUB_3_REDESIGN.md) autorizada. Portal do check-in ligado na montagem, sinais do dia nos dois painéis, controles compactos, cobertura e confiança diferenciadas, unidades e origem dos indicadores. [44 capturas](evidencias/04/index.html). Hub 3.0 segue experimental e opcional. Commit local `f9f155f`.
+
+[Fase 05](05_MODULOS_CIENTIFICOS.md) autorizada. Escopo dos contadores, séries compatíveis de treinos, registros do plano ativo, unidades em experimentos e contexto aprovado por resposta. C26 parcial. [Galeria](evidencias/05/index.html).
+
+[Fase 06](06_DATA_VISUALIZATION.md) autorizada. Datas proporcionais, lacunas, zero e escalas por unidade, leitura alternativa e testes de interação. [Comparação](evidencias/06/index.html).

@@ -1,3 +1,4 @@
+import { dailyPath } from '../../lib/chartTime'
 import { useEffect, useState } from 'react'
 import { Activity, HeartPulse, Moon, RefreshCw, Star, Wind, Zap } from 'lucide-react'
 import { DailySignals } from './DailySignals'
@@ -141,17 +142,13 @@ function formatValue(value: number | null, unit: string, key: string): string {
 
 function Sparkline({ points, label }: { points: SparkPoint[]; label: string }) {
   const values = points.map(point => point.value).filter(Number.isFinite)
-  if (values.length < 2) return <span className="text-xs text-slate-500 dark:text-slate-400">Histórico curto</span>
+  if (!values.length) return <span className="text-xs text-slate-500 dark:text-slate-400">Histórico curto</span>
   const min = Math.min(...values)
   const max = Math.max(...values)
   const spread = max - min || 1
-  const path = values.map((value, index) => {
-    const x = (index / Math.max(values.length - 1, 1)) * 100
-    const y = 28 - ((value - min) / spread) * 24
-    return `${index === 0 ? 'M' : 'L'}${x},${y}`
-  }).join(' ')
+  const path = dailyPath(points, value => 28 - ((value - min) / spread) * 24)
   return (
-    <svg aria-label={`Tendência de ${label} nos últimos dias`} role="img" viewBox="0 0 100 32" className="h-8 w-full overflow-visible text-emerald-600 dark:text-emerald-400">
+    <svg aria-label={`Tendência de ${label} nos dias registrados`} role="img" viewBox="0 0 100 32" className="h-8 w-full overflow-visible text-emerald-600 dark:text-emerald-400">
       <path d={path} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
@@ -263,7 +260,7 @@ function MetricTile({
 
   const scorePoints = (series?.points ?? []).map(point => point.value).filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
   const scoreSpread = Math.max(...scorePoints, 100) - Math.min(...scorePoints, 0) || 1
-  const scorePath = scorePoints.map((value, index) => `${index === 0 ? 'M' : 'L'}${index / Math.max(scorePoints.length - 1, 1) * 100},${32 - (value / scoreSpread) * 28}`).join(' ')
+  const scorePath = dailyPath(series?.points ?? [], value => 32 - ((value - Math.min(...scorePoints, 0)) / scoreSpread) * 28)
   return (
     <article className="min-w-0 rounded-radius-lg border border-slate-200 bg-surface-card p-3.5 [overflow-wrap:anywhere] dark:border-slate-800 sm:p-4" aria-label={indicator.label}>
       <div className="flex items-start justify-between gap-3">
@@ -336,7 +333,7 @@ function MetricTile({
             <div><label className="text-xs text-slate-600 dark:text-slate-400" htmlFor={`series-end-${indicator.metric_key}`}>Fim</label><Input id={`series-end-${indicator.metric_key}`} type="date" min={shiftDate(selectedDate, 365)} max={selectedDate} value={customRange.end} onChange={event => setCustomRange(current => ({ ...current, end: event.target.value }))} className="mt-1 min-h-9 px-2 text-xs" /></div>
           </div>}
           {seriesLoading ? <p role="status" className="mt-2 text-xs text-slate-500">Carregando histórico…</p> : seriesError ? <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">Falha ao carregar o histórico.</p> : series?.points.length ? <>
-            {scorePoints.length > 1 && <svg role="img" aria-label={`Evolução da nota de ${indicator.label} nos últimos ${period} dias`} viewBox="0 0 100 36" className="mt-2 h-14 w-full text-emerald-600 dark:text-emerald-400"><path d={scorePath} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>}
+            {scorePoints.length > 0 && <svg role="img" aria-label={`Evolução da nota de ${indicator.label} de ${series.points[0]?.date_ref} a ${series.points[series.points.length - 1]?.date_ref}`} viewBox="0 0 100 36" className="mt-2 h-14 w-full overflow-visible text-emerald-600 dark:text-emerald-400"><path d={scorePath} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>}
             <div className="mt-2 max-h-44 overflow-y-auto rounded border border-slate-100 dark:border-slate-800">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-slate-50 text-slate-600 dark:bg-slate-900 dark:text-slate-400"><tr><th className="px-2 py-1.5 font-semibold">Data</th><th className="px-2 py-1.5 text-right font-semibold">Valor</th><th className="px-2 py-1.5 text-right font-semibold">Nota</th></tr></thead>

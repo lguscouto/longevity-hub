@@ -48,7 +48,15 @@ export interface AISettingsResponse {
 
 export type AICopilotMode = 'analyze' | 'chat' | 'history';
 
+export interface ReviewedContext {
+  provider: string;
+  model: string;
+  privacy: string;
+  window?: TimeWindow;
+}
+
 export interface ChatMessage {
+  reviewed?: ReviewedContext;
   sender: 'user' | 'ai';
   text: string;
   time: string;

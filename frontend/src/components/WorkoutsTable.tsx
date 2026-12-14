@@ -99,7 +99,7 @@ const WORKOUT_COLUMNS: DataColumn<WorkoutSession>[] = [
   },
   {
     key: 'volume_sets',
-    header: 'Carga / Séries',
+    header: 'Volume / Séries',
     priority: 'secondary',
     render: (w) => {
       const hasVol = w.volume_kg != null && w.volume_kg > 0
@@ -161,7 +161,7 @@ const WORKOUT_COLUMNS: DataColumn<WorkoutSession>[] = [
   },
   {
     key: 'te',
-    header: 'TE Carga',
+    header: 'Efeito do treino (TE)',
     render: (w) => {
       const aerobicTe =
         w.zepp_summary?.aerobic_training_effect ??
@@ -198,7 +198,7 @@ const WORKOUT_COLUMNS: DataColumn<WorkoutSession>[] = [
     priority: 'detail',
     render: (w) => (
       <span className="px-2 py-0.5 rounded-radius-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-        {w.source || 'Zepp'}
+        {w.source || 'Origem não informada'}
       </span>
     ),
   },
@@ -259,7 +259,7 @@ export const WorkoutsTable: React.FC<WorkoutsTableProps> = ({ initialLimit = 50 
               Histórico Detalhado de Treinos
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Sessões registradas via Zepp e dispositivos vestíveis
+              Origem indicada por sessão, quando disponível
             </p>
           </div>
         </div>

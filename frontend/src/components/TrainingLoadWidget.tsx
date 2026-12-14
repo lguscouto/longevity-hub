@@ -99,7 +99,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-radius-full bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-bold border border-rose-500/20"
           title="Sua carga está acima da faixa estimada."
         >
-          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> Sobrecarga Aguda
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> Acima da faixa estimada
         </span>
       )
     }
@@ -117,7 +117,7 @@ export const TrainingLoadWidget: React.FC<TrainingLoadWidgetProps> = ({
               Carga de treino e recuperação
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Carga cardiovascular acumulada
+              Carga cardiovascular acumulada · Zepp · Estimativa de 7 dias, sensível a lacunas de sincronização
             </p>
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 13/12/2026 · v2.5.0 · 0303590837ac69981c083e1dce5c6f02f8a6119f · [Auditoria imutável](../../AUDITORIA_VISUAL_UX_LONGEVIDADE_HUB.md) · [Matriz](MATRIZ_RASTREABILIDADE.md) · [Histórico](CHANGELOG_UX.md) · [Relatório](RELATORIO_FINAL.md)
 
-32 itens únicos. Oito P0, 14 P1, nove P2 e um P3. Nota de partida 5,6/10. Fases 01 a 04 concluídas. A proposta C foi aprovada em 13/12/2026. A aprovação de uma etapa nunca autoriza a seguinte. Caminhos, prioridades e critérios seguem o mandato atual e prevalecem sobre o agrupamento preliminar da auditoria.
+32 itens únicos. Oito P0, 14 P1, nove P2 e um P3. Nota de partida 5,6/10. Fases 01 a 04 concluídas. Fase 05 executada com C26 parcial. Fase 06 concluída. A proposta C foi aprovada em 13/12/2026. A aprovação de uma etapa nunca autoriza a seguinte. Caminhos, prioridades e critérios seguem o mandato atual e prevalecem sobre o agrupamento preliminar da auditoria.
 
 | Plano | Responsabilidade principal | Estado |
 |---|---|---|
@@ -10,8 +10,8 @@
 | [FASE 02 — IDENTIDADE VISUAL E DESIGN SYSTEM](02_DESIGN_SYSTEM.md) | C31, C32 | RESOLVIDO |
 | [FASE 03 — COMPONENTES E NAVEGAÇÃO](03_COMPONENTES_NAVEGACAO.md) | C12, C16, C18, C21, C23, C29, C30 | RESOLVIDO |
 | [FASE 04 — VISÃO GERAL E REDESIGN DO HUB 3.0](04_HUB_3_REDESIGN.md) | C10, C11, C13 | RESOLVIDO |
-| [FASE 05 — MÓDULOS CIENTÍFICOS E FISIOLÓGICOS](05_MODULOS_CIENTIFICOS.md) | C20, C25, C26, C27, C28 | AGUARDANDO AUTORIZAÇÃO |
-| [FASE 06 — VISUALIZAÇÃO CIENTÍFICA DE DADOS](06_DATA_VISUALIZATION.md) | C19, C24 | AGUARDANDO AUTORIZAÇÃO |
+| [FASE 05 — MÓDULOS CIENTÍFICOS E FISIOLÓGICOS](05_MODULOS_CIENTIFICOS.md) | C20, C25, C26, C27, C28 | PARCIALMENTE RESOLVIDO |
+| [FASE 06 — VISUALIZAÇÃO CIENTÍFICA DE DADOS](06_DATA_VISUALIZATION.md) | C19, C24 | RESOLVIDO |
 | [FASE 07 — MOBILE E ACESSIBILIDADE](07_MOBILE_ACESSIBILIDADE.md) | C17 | AGUARDANDO AUTORIZAÇÃO |
 | [FASE 08 — RELATÓRIOS CLÍNICOS E ACABAMENTO](08_RELATORIOS_POLIMENTO.md) | C22 | AGUARDANDO AUTORIZAÇÃO |
 | [FASE 09 — VALIDAÇÃO, REGRESSÃO VISUAL E HOMOLOGAÇÃO FINAL](09_HOMOLOGACAO_FINAL.md) | Revisão integral | AGUARDANDO AUTORIZAÇÃO |
@@ -26,7 +26,7 @@ Direção prevista para a fase 02 e seguintes em [comparações da auditoria](..
 
 ## Situação em 13/12/2026
 
-23/32 resolvidos (71,88%) · 9 aguardando autorização · 4/9 fases (44,44%). Zero P0 confirmados em aberto. A fase 02 alterou a identidade global. As 24 comparações visuais do Windows divergem da imagem histórica. [Evidências do produto](evidencias/02/aplicacao/index.html) · [Galeria de diferenças](evidencias/02/aplicacao/regressao/index.html). [Fase 03](03_COMPONENTES_NAVEGACAO.md) · [Antes e depois](evidencias/03/index.html). [Fase 04](04_HUB_3_REDESIGN.md) · [Comparação dos painéis](evidencias/04/index.html). Aguardando autorização para 05.
+29/32 resolvidos (90,63%) · 1 parcial · 2 aguardando autorização · 5/9 fases integrais (55,56%) e 1 parcial. Zero P0 confirmados em aberto. A fase 02 alterou a identidade global. As 24 comparações visuais do Windows divergem da imagem histórica. [Evidências do produto](evidencias/02/aplicacao/index.html) · [Galeria de diferenças](evidencias/02/aplicacao/regressao/index.html). [Fase 03](03_COMPONENTES_NAVEGACAO.md) · [Antes e depois](evidencias/03/index.html). [Fase 04](04_HUB_3_REDESIGN.md) · [Comparação dos painéis](evidencias/04/index.html). [Fase 05](05_MODULOS_CIENTIFICOS.md) · [Comparações](evidencias/05/index.html). Pausa em C26 por decidir. [Fase 06](06_DATA_VISUALIZATION.md) · [Gráficos](evidencias/06/index.html). Aguardando autorização para 07.
 
 **Leitura das fichas** — Esforço P, M ou G indica pequeno, médio ou grande. Risco B, M ou A indica baixo, médio ou alto. H remete às heurísticas citadas na auditoria. Uma fase é responsável por cada ID. As revisitas de C12 em 04, de C08 em 06 e de C14, C15, C16 e C18 em 07 fazem parte do escopo dessas etapas. A fase 09 reavalia os 32.
 

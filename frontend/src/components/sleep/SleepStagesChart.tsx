@@ -1,3 +1,4 @@
+import { daySlots } from '../../lib/chartTime';
 import React, { useState, useMemo } from 'react';
 import { Moon, Sun, Wind, BarChart2, Table } from 'lucide-react';
 import { TimeRangeControl, EmptyState, Button } from '../ui';
@@ -33,9 +34,10 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
   const [hoveredMetric, setHoveredMetric] = useState<DailyMetric | null>(null);
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
 
+  const slots = daySlots(chartData);
   // Active tooltip data: hovered item, or fallback to latest record
   const activeTooltipData = useMemo<DailyMetric | null>(() => {
-    if (hoveredMetric) return hoveredMetric;
+    if (hoveredMetric && chartData.includes(hoveredMetric)) return hoveredMetric;
     if (chartData.length > 0) return chartData[chartData.length - 1];
     return null;
   }, [hoveredMetric, chartData]);
@@ -64,7 +66,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
       const total = m.sleep_minutes && m.sleep_minutes > sum ? m.sleep_minutes : sum;
       if (total > maxFound) maxFound = total;
     });
-    return Math.max(600, Math.ceil((maxFound + 30) / 150) * 150); // ceil to multiples of 2.5h (150m)
+    return Math.max(4, Math.ceil(maxFound / 4) * 4);
   }, [chartData]);
 
   return (
@@ -346,7 +348,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
             })}
 
             {/* Bars Container */}
-            <div className="absolute inset-0 pl-12 pr-4 flex items-end justify-between gap-1 sm:gap-2">
+            <div className="absolute inset-y-0 left-12 right-4">
               {chartData.map((m, idx) => {
                 const deep = m.sleep_deep_min || 0;
                 const rem = m.sleep_rem_min || 0;
@@ -368,6 +370,8 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                     tabIndex={0}
                     role="button"
                     aria-label={`Estágios do sono em ${m.date_ref}: Total ${formatMinutesToHHMM(m.sleep_minutes)}, Profundo ${formatMinutesToHHMM(m.sleep_deep_min)}, REM ${formatMinutesToHHMM(m.sleep_rem_min)}, Leve ${formatMinutesToHHMM(m.sleep_light_min)}, Acordado ${formatMinutesToHHMM(m.sleep_awake_min)}`}
+                    style={{ left: (slots.center(m.date_ref) - slots.width * 0.45) + '%', width: slots.width * 0.9 + '%' }}
+                    onClick={() => setHoveredMetric(m)}
                     onMouseEnter={() => setHoveredMetric(m)}
                     onFocus={() => setHoveredMetric(m)}
                     onKeyDown={(e) => {
@@ -376,12 +380,12 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                         setHoveredMetric(m);
                       }
                     }}
-                    className="flex-1 flex flex-col justify-end h-full items-center cursor-pointer group relative focus-visible:outline-none"
+                    className="absolute bottom-0 flex flex-col justify-end h-full items-center cursor-pointer group focus-visible:ring-2 focus-visible:ring-cyan-500"
                   >
                     {/* Stacked Segments */}
                     <div
                       className={`w-full max-w-[28px] rounded-t-radius-sm overflow-hidden flex flex-col justify-end transition-all ${
-                        isSelected ? 'ring-2 ring-cyan-400 brightness-110 scale-105 z-10' : 'group-hover:brightness-110'
+                        isSelected ? 'ring-2 ring-cyan-400 brightness-110 z-10' : 'group-hover:brightness-110'
                       }`}
                       style={{ height: `${(totalMins / maxMinutesInChart) * 100}%` }}
                     >
@@ -428,8 +432,8 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
           {/* X-Axis Date Labels */}
           <div className="pl-12 pr-4 pt-3 flex justify-between gap-1 text-xs text-slate-600 dark:text-slate-300 overflow-x-auto">
             {chartData.map((m, idx) => {
-              const step = chartData.length > 30 ? 5 : chartData.length > 15 ? 3 : 1;
-              const showLabel = idx === 0 || idx === chartData.length - 1 || idx % step === 0;
+              const showLabel = idx === 0 || idx === chartData.length - 1;
+              if (!showLabel) return null;
               return (
                 /* ds-exception: DSX-014 */
                 <button
@@ -437,7 +441,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                   key={m.date_ref || idx}
                   aria-label={`Visualizar sono de ${m.date_ref}`}
                   tabIndex={showLabel ? 0 : -1}
-                  className={`flex-1 text-center font-mono transition-colors cursor-pointer rounded-radius-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500 ${
+                  className={`text-center font-mono transition-colors cursor-pointer rounded-radius-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500 ${
                     activeTooltipData?.date_ref === m.date_ref ? 'text-cyan-800 dark:text-cyan-300 font-bold' : ''
                   }`}
                   onClick={() => setHoveredMetric(m)}

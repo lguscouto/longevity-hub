@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fase 05 · Comparativo dos módulos</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1500px;padding:clamp(12px,3vw,50px);background:#10171e;color:#f4f7fa;font:16px/1.5 system-ui}h1{font-size:clamp(24px,4vw,38px);line-height:1.1}small{letter-spacing:.12em;color:#76e3c5}p{color:#c4cfd7;max-width:80ch}section,nav{display:flex;gap:18px;flex-wrap:wrap}nav{position:sticky;top:0;background:#10171ef5;padding:12px 0;z-index:1}select{padding:10px;color:inherit;background:#1c2935;border:1px solid #648090;border-radius:8px;font:inherit;max-width:100%}label{display:grid;gap:4px;font-size:14px}figure{flex:1;min-width:min(100%,315px);margin:0}img{width:100%;display:block;max-width:var(--size);margin:auto;border:1px solid #405561;border-radius:10px}figcaption{margin:8px auto;color:#79e1c3;font-weight:600;max-width:var(--size)}a{color:#79e1c3}@media(max-width:680px){nav{position:static}}
+</style>
+<small>LONGEVIDADE HUB · FASE 05</small>
+<h1>Módulos científicos e fisiológicos</h1>
+<p>Comparação com o commit f9f155f em Chromium. Dados sintéticos. Selecione uma tela e abra a imagem para ver o tamanho original.</p>
+<nav>
+<label>Módulo<select id="view"><option value="biomarkers">Biomarcadores</option><option value="workouts">Treinos</option><option value="supplements">Rotina</option><option value="n-of-1">Experimentos</option><option value="ai">Copiloto</option></select></label>
+<label>Largura<select id="size"><option>375</option><option>1280</option></select></label>
+<label>Tema<select id="theme"><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+</nav><p id="note" aria-live="polite"></p>
+<section><figure><figcaption>Antes</figcaption><a><img alt="Antes"></a></figure><figure><figcaption>Depois</figcaption><a><img alt="Depois"></a></figure></section>
+<script>
+const [view,size,theme]=document.querySelectorAll('select')
+function show(){
+ document.body.style.setProperty('--size',size.value+'px')
+ document.querySelector('#note').textContent=['Busca acima dos contadores. Os três cálculos cardiovasculares ficam em uma seção independente.','Resumo por período e origem. Busca e categoria atuam sobre as sessões.','Itens ativos com registro no dia. Ausência de registro não confirma ausência de uso.','Unidade junto à diferença e às médias, com cobertura de cada período.','A conversa começa sem envio externo. A prévia e o cancelamento são verificados na jornada automatizada.'][view.selectedIndex]
+ document.querySelectorAll('img').forEach((img,i)=>{
+  const url=[i?'depois':'antes',view.value,size.value,theme.value].join('-')+'.png'
+  img.src=img.parentNode.href=url
+  img.alt=img.closest('figure').querySelector('figcaption').textContent+' · '+view.selectedOptions[0].textContent+' · '+size.value+' px · '+theme.selectedOptions[0].textContent
+ })
+}
+document.addEventListener('change',show);show()
+</script></html>

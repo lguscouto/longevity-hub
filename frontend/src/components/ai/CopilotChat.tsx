@@ -1,3 +1,4 @@
+import { PRIVACY_MODE_LABELS, TIME_WINDOW_LABELS } from './types';
 import React, { useRef, useEffect } from 'react';
 import { Bot, Moon, Sparkles, Dumbbell, Calendar, Activity, Send } from 'lucide-react';
 import { Button, Input } from '../ui';
@@ -25,13 +26,12 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
   selectedModel,
   onSendMessage,
 }) => {
-  const chatBottomRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (typeof chatBottomRef.current?.scrollIntoView === 'function') {
-      chatBottomRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [chatMessages, isSendingChat]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -53,7 +53,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           </h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono px-2.5 py-0.5 rounded-radius-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono [overflow-wrap:anywhere] px-2.5 py-0.5 rounded-radius-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
             {activeProvider.toUpperCase()} · {selectedModel.split('/')[1] || selectedModel}
           </span>
         </div>
@@ -114,11 +114,12 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
 
       {/* Histórico de Mensagens com Semântica Acessível e Scroll Suave */}
       <div
+        ref={logRef}
         role="log"
         aria-live="polite"
         aria-label="Mensagens da conversa"
         tabIndex={0}
-        className="flex-1 overflow-y-auto space-y-3 pr-1 sm:pr-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500 rounded-radius-md"
+        className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere] space-y-3 pr-1 sm:pr-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500 rounded-radius-md"
       >
         {chatMessages.map((msg, idx) => (
           <div
@@ -132,6 +133,13 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
                   : 'bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-bl-none shadow-xs'
               }`}
             >
+              {msg.reviewed && (
+                <div aria-label="Contexto autorizado" className="mb-2 space-y-1 border-b border-border-subtle pb-2 text-xs text-content-secondary [overflow-wrap:anywhere]">
+                  <p className="font-semibold">{msg.reviewed.provider} · {msg.reviewed.model}</p>
+                  <p>{msg.reviewed.window && TIME_WINDOW_LABELS[msg.reviewed.window] || 'Janela não informada'} · {msg.reviewed.privacy === 'minimal' || msg.reviewed.privacy === 'full' ? PRIVACY_MODE_LABELS[msg.reviewed.privacy] : 'Privacidade não informada'}</p>
+                  <p>Contexto autorizado para o envio. A janela não comprova cobertura nem quais dados embasaram a resposta.</p>
+                </div>
+              )}
               <FormattedChatMessage text={msg.text} />
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 px-1 font-mono">
@@ -144,7 +152,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
             <Bot className="h-4 w-4 animate-pulse text-cyan-400" aria-hidden="true" /> O Copiloto está analisando...
           </div>
         )}
-        <div ref={chatBottomRef} />
+
       </div>
 
       {/* Formulário de Envio com Foco Acessível (U22-P1-49) */}

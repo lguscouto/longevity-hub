@@ -288,7 +288,7 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
           }`}
         >
           <BookOpen className="h-4 w-4" />
-          Biblioteca de Exercícios (1.300+)
+          Biblioteca de Exercícios
         </button>
       </div>
 
@@ -324,7 +324,10 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
           )}
 
           {/* Cards de Resumo / KPIs */}
-          {summary && <WorkoutSummaryCards summary={summary} />}
+          {summary && <>
+            <p className="text-xs text-content-secondary">Resumo por período e origem · A busca e a categoria filtram apenas as sessões abaixo.</p>
+            <WorkoutSummaryCards summary={summary} />
+          </>}
 
           {/* Barra de Filtros e Busca */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900/40 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -364,7 +367,7 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
 
           {/* Contagem e Status de Treinos */}
           {!loading && !error && (
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 py-0.5">
+            <div aria-live="polite" className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 py-0.5">
               <span>
                 Exibindo <strong className="text-slate-900 dark:text-white font-bold">{workouts.length}</strong>{' '}
                 {workouts.length === 1 ? 'treino' : 'treinos'}
@@ -388,6 +391,12 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
             </div>
           )}
 
+          {!loading && !error && workouts.length > 0 && (
+            <section aria-label="Leitura do histórico" className="space-y-1 text-xs text-content-secondary">
+              <p>Frequência conta sessões no período. Volume soma peso × repetições em kg. A carga cardiovascular é uma estimativa separada da Zepp.</p>
+              <p>Abra duas sessões com o mesmo exercício para comparar séries normais com peso e repetições registrados.</p>
+            </section>
+          )}
           {/* Lista de Sessões de Treino */}
           {loading ? (
             <div className="p-12 flex justify-center bg-white dark:bg-slate-900/20 rounded-2xl border border-slate-200 dark:border-slate-800/50 shadow-xs">
@@ -411,6 +420,9 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
             />
           ) : (
             <div className="space-y-3">
+              <SessionComparison sessions={workouts.flatMap(({ id }) =>
+                expandedIds[id] && detailedWorkouts[id] ? [detailedWorkouts[id]] : []
+              )} />
               {workouts.map((workout) => (
                 <WorkoutSessionCard
                   key={workout.id}
@@ -451,5 +463,48 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
         />
       )}
     </div>
+  )
+}
+
+function SessionComparison({ sessions }: { sessions: WorkoutSession[] }) {
+  if (sessions.length < 2) return null
+  const groups = new Map<string, { name: string; sessions: Map<string, string[]> }>()
+  for (const session of sessions) {
+    if (!session.source) continue
+    for (const exercise of session.exercises ?? []) {
+      const template = exercise.exercise_template_id?.trim()
+      if (!template) continue
+      const sets = (exercise.sets ?? []).filter(set =>
+        set.set_type === 'normal' && Number.isFinite(set.weight_kg) && set.weight_kg > 0 &&
+        Number.isInteger(set.reps) && set.reps > 0
+      )
+      if (!sets.length) continue
+      const key = JSON.stringify([session.source, template, exercise.media?.catalog_id, exercise.media?.equipment])
+      const group = groups.get(key) ?? {
+        name: [exercise.title, session.source, '#' + template, exercise.media?.equipment_pt || exercise.media?.equipment].filter(Boolean).join(' · '),
+        sessions: new Map<string, string[]>(),
+      }
+      const rows = group.sessions.get(session.id) ?? []
+      rows.push(...sets.map(set => set.weight_kg.toLocaleString('pt-BR') + ' kg × ' + set.reps))
+      group.sessions.set(session.id, rows)
+      groups.set(key, group)
+    }
+  }
+  const matches = [...groups].filter(([, group]) => group.sessions.size > 1)
+  return (
+    <section className="space-y-2 rounded-radius-lg border border-border-subtle bg-surface-card p-4 text-xs text-content-secondary [overflow-wrap:anywhere]" aria-label="Comparação das sessões abertas">
+      <h3 className="text-sm font-semibold text-content-primary">Séries normais · peso × repetições</h3>
+      <p>{matches.length ? 'Mesma origem e identificador. Confirme equipamento e execução antes de interpretar a progressão.' : 'Sem séries compatíveis nas sessões abertas. A comparação exige origem e identificador comuns, peso e repetições.'}</p>
+      {matches.map(([key, group]) => (
+        <div key={key} className="space-y-1 border-t border-border-subtle pt-2">
+          <h4 className="font-semibold text-content-primary">{group.name}</h4>
+          {sessions.map(session => group.sessions.has(session.id) && (
+            <p key={session.id} className="tabular-nums">
+              {session.workout_date.split('-').reverse().join('/')} {session.workout_time} · {group.sessions.get(session.id)?.join(' / ')}
+            </p>
+          ))}
+        </div>
+      ))}
+    </section>
   )
 }

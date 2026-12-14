@@ -18,6 +18,12 @@ const METRIC_LABELS: Record<string, string> = {
   weight_kg: 'Peso (kg)',
 };
 
+function metricUnit(key: string) {
+  if (key === 'steps') return 'passos';
+  if (key === 'sleep_score' || key === 'readiness_score') return 'pontos';
+  return METRIC_LABELS[key]?.match(/\(([^)]+)\)$/)?.[1] ?? 'unidade não informada';
+}
+
 const numberFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 const signedFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const probabilityFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
@@ -71,7 +77,7 @@ interface NOf1TrackerProps {
   onCreateExperiment: (expData: any) => Promise<void>;
 }
 
-function DailySeries({ label, points }: { label: string; points: Observation[] }) {
+function DailySeries({ label, points, unit }: { unit: string; label: string; points: Observation[] }) {
   return (
     <section className="min-w-0">
       <h5 className="font-semibold text-content-primary">{label}</h5>
@@ -81,7 +87,7 @@ function DailySeries({ label, points }: { label: string; points: Observation[] }
           <thead className="text-content-secondary">
             <tr>
               <th scope="col" className="w-24 py-1 font-medium">Data</th>
-              <th scope="col" className="w-16 py-1 font-medium">Valor</th>
+              <th scope="col" className="w-16 py-1 font-medium">Valor ({unit})</th>
               <th scope="col" className="py-1 font-medium">Origem</th>
             </tr>
           </thead>
@@ -120,11 +126,11 @@ function PeriodSummary({ experiment, period, label }: {
       <dd className="mt-1 text-content-secondary">
         {formatIsoDatePtBr(experiment[`${period}_start`])} a {formatIsoDatePtBr(experiment[`${period}_end`])}
       </dd>
-      <dd className="mt-2 font-semibold tabular-nums">Média {mean == null ? 'indisponível' : numberFormat.format(mean)}</dd>
+      <dd className="mt-2 font-semibold tabular-nums">Média {mean == null ? 'indisponível' : `${numberFormat.format(mean)} ${metricUnit(experiment.metric_key)}`}</dd>
       <dd className="mt-1 text-content-secondary">
         {days === 0 ? 'Período ainda sem dias decorridos.' : days == null
           ? `Observações: ${observations ?? '—'} · dias sem dados até hoje: ${missing ?? '—'}`
-          : `${observations}/${days} dias com observação (${coverage == null ? '—' : numberFormat.format(coverage) + '%'}) · ${missing} sem dados`}
+          : `${observations ?? '—'}/${days} dias com observação (${coverage == null ? '—' : numberFormat.format(coverage) + '%'}) · ${missing ?? '—'} sem dados`}
         {!!excluded && <span className="block">{excluded} {excluded === 1 ? 'dia excluído' : 'dias excluídos'}</span>}
       </dd>
     </div>
@@ -206,9 +212,10 @@ export const NOf1Tracker: React.FC<NOf1TrackerProps> = ({ experiments, onCreateE
                 <div>
                   <p className="text-content-secondary">Diferença observada (intervenção − controle)</p>
                   <p className="text-base font-bold tabular-nums text-content-primary">
-                    {exp.diff_mean == null ? 'Indisponível' : signedFormat.format(exp.diff_mean)}
+                    {exp.diff_mean == null ? 'Indisponível' : `${signedFormat.format(exp.diff_mean)} ${metricUnit(exp.metric_key)}`}
                   </p>
                 </div>
+                <p className="text-xs text-content-secondary">Comparação exploratória entre médias. A cobertura pode variar entre períodos e a diferença não comprova causa.</p>
                 <dl className="grid gap-2 sm:grid-cols-2">
                   <PeriodSummary experiment={exp} period="control" label="Controle" />
                   <PeriodSummary experiment={exp} period="treatment" label="Intervenção" />
@@ -219,8 +226,8 @@ export const NOf1Tracker: React.FC<NOf1TrackerProps> = ({ experiments, onCreateE
                   </summary>
                   <div className="grid gap-3 pb-3 text-content-secondary">
                     <p>Os dias sem observação ficam fora da tabela e aparecem na cobertura acima.</p>
-                    <DailySeries label="Controle" points={exp.control_series ?? []} />
-                    <DailySeries label="Intervenção" points={exp.treatment_series ?? []} />
+                    <DailySeries unit={metricUnit(exp.metric_key)} label="Controle" points={exp.control_series ?? []} />
+                    <DailySeries unit={metricUnit(exp.metric_key)} label="Intervenção" points={exp.treatment_series ?? []} />
                   </div>
                 </details>
 

@@ -33,7 +33,7 @@ export const AuditHistoryView: React.FC<AuditHistoryViewProps> = ({ auditLogs })
               Histórico de alterações na rotina
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Histórico completo das alterações feitas na sua rotina de suplementos e compostos.
+              Este histórico mostra alterações do plano. As tomadas ficam na rotina diária. Remoção encerra o cadastro ativo. Pausas não têm registro próprio.
             </p>
           </div>
 

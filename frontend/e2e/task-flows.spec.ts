@@ -277,7 +277,8 @@ for (const width of [375, 1280]) {
       } }));
       await page.goto('/#n-of-1');
       await expect(page.getByRole('heading', { name: 'Experimento sintético' })).toBeVisible();
-      await expect(page.getByText('+4', { exact: true })).toBeVisible();
+      await expect(page.getByText('+4 passos', { exact: true })).toBeVisible();
+      await expect(page.getByText('Média 0 passos', { exact: true })).toBeVisible();
       await expect(page.getByText('3/4 dias com observação (75%) · 1 sem dados')).toBeVisible();
       await expect(page.getByText('Pelo menos um período tem valores constantes.')).toBeVisible();
       await expect(page.getByText(/d de Cohen/)).toHaveCount(0);

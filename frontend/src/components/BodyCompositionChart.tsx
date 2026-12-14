@@ -1,3 +1,4 @@
+import { dayIndex } from '../lib/chartTime';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ResponsiveContainer,
@@ -26,7 +27,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { TimeRangeControl, TimeRangeOption, LoadingIndicator, ErrorState } from './ui';
-import { formatLocalDateKey, formatMetricValueString } from '../lib/formatters';
+import { formatMetricValueString } from '../lib/formatters';
 
 export interface TimelinePoint {
   date: string;
@@ -109,7 +110,8 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
   // Filter points based on selected time range
   const filteredPoints = useMemo(() => {
     if (!data?.points) return [];
-    if (timeRange === 'ALL') return data.points;
+    const sorted = data.points.filter(p => Number.isFinite(dayIndex(p.date))).sort((a,b) => a.date.localeCompare(b.date));
+    if (timeRange === 'ALL' || !sorted.length) return sorted;
 
     const daysMap: Record<Exclude<TimeRange, 'ALL'>, number> = {
       '1M': 30,
@@ -118,12 +120,8 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
       '1A': 365,
     };
     const days = daysMap[timeRange];
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - days);
-    const cutoffStr = formatLocalDateKey(cutoff);
-
-    const subset = data.points.filter((p) => p.date >= cutoffStr);
-    return subset.length > 0 ? subset : data.points;
+    const end = dayIndex(sorted[sorted.length - 1].date);
+    return sorted.filter(p => end - dayIndex(p.date) < days);
   }, [data, timeRange]);
 
   // Re-calculate summary for the selected period if filtered
@@ -149,14 +147,17 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
     };
   }, [data, filteredPoints, timeRange]);
 
-  const formatDateLabel = (isoDate: string) => {
-    if (!isoDate) return '';
-    const parts = isoDate.split('-');
-    if (parts.length === 3) {
-      return `${parts[2]}/${parts[1]}`;
+  const chartPoints = filteredPoints.flatMap((p, i) => {
+    const day = dayIndex(p.date);
+    const prior = filteredPoints[i - 1];
+    if (prior && (!p.source || prior.source !== p.source || prior.is_physical_assessment !== p.is_physical_assessment || day - dayIndex(prior.date) !== 1)) {
+      return [{ day: (day + dayIndex(prior.date)) / 2 }, { ...p, day }];
     }
-    return isoDate;
-  };
+    return [{ ...p, day }];
+  });
+  const formatDateLabel = (day: number) => new Date(day * 86400000).toISOString().slice(5, 10).split('-').reverse().join('/');
+  const dateTicks = [...new Set(filteredPoints.map(p => dayIndex(p.date)))];
+  const ticks = dateTicks.length > 2 ? [dateTicks[0], dateTicks[dateTicks.length - 1]] : dateTicks;
 
   const formatDateFull = (isoDate: string) => {
     if (!isoDate) return '';
@@ -227,6 +228,7 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
   const CustomTooltip = ({ active, payload }: any) => {
     if (!active || !payload || !payload.length) return null;
     const pt: TimelinePoint = payload[0].payload;
+    if (!pt?.date) return null;
 
     return (
       <div className="bg-slate-900 p-4 rounded-radius-lg border border-slate-700 shadow-dialog text-xs space-y-2 max-w-xs z-50">
@@ -241,7 +243,7 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
             </span>
           ) : (
             <span className="px-2 py-0.5 rounded-radius-full bg-slate-800 text-slate-400 font-medium text-xs">
-              {pt.source || 'Dispositivo conectado'}
+              {pt.source || 'Origem não informada'}
             </span>
           )}
         </div>
@@ -491,6 +493,15 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
         />
       </div>
 
+      <details className="text-xs text-content-secondary">
+        <summary className="cursor-pointer py-3">Medições por data e origem · período até {filteredPoints[filteredPoints.length - 1]?.date ?? '—'}</summary>
+        <p>Linhas ligam somente dias consecutivos da mesma origem e tipo de avaliação. Confira o método antes de comparar.</p>
+        <ul>{filteredPoints.map((p, i) => <li key={i} className="border-t border-border-subtle py-2">
+          {p.date} · {p.source || 'Origem não informada'} · {p.is_physical_assessment ? 'Avaliação física' : 'Registro corporal'}
+          <br />Peso {p.weight_kg ?? '—'} kg · Gordura {p.body_fat_pct ?? '—'}% · Massa magra {p.lean_mass_kg ?? '—'} kg · Massa gorda {p.fat_mass_kg ?? '—'} kg
+          <br />Cintura {p.waist_cm ?? '—'} cm · Abdômen {p.abdomen_cm ?? '—'} cm · Quadril {p.hip_cm ?? '—'} cm
+        </li>)}</ul>
+      </details>
       {/* Main Chart Section */}
       {viewMode === 'weight_fat' ? (
         <div className="space-y-4">
@@ -506,9 +517,9 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
                 <p className="text-sm font-semibold text-content-primary">{label}</p>
                 {count > 0 && (
                   <ResponsiveContainer width="100%" height={185}>
-                    <LineChart data={filteredPoints} margin={{ top: 14, right: 24, left: 0, bottom: 5 }}>
+                    <LineChart data={chartPoints} margin={{ top: 14, right: 24, left: 0, bottom: 5 }}>
                       <CartesianGrid stroke="currentColor" opacity={0.15} strokeDasharray="3 3" />
-                      <XAxis dataKey="date" tickFormatter={formatDateLabel} stroke="currentColor" tick={{ fontSize: 12 }} />
+                      <XAxis dataKey="day" type="number" domain={['dataMin', 'dataMax']} ticks={ticks} minTickGap={18} tickFormatter={formatDateLabel} stroke="currentColor" tick={{ fontSize: 12 }} />
                       <YAxis domain={['auto', 'auto']} stroke="currentColor" unit={weight ? ' kg' : '%'} width={62} tick={{ fontSize: 12 }} />
                       <Tooltip content={<CustomTooltip />} />
                       {weight && data?.target_weight_kg != null && (
@@ -528,7 +539,7 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
         <div className="h-80 w-full pt-2">
           <ResponsiveContainer width="100%" height="100%">
             {viewMode === 'body_comp' ? (
-            <AreaChart data={filteredPoints} margin={{ top: 15, right: 15, left: 0, bottom: 5 }}>
+            <AreaChart data={chartPoints} margin={{ top: 15, right: 15, left: 0, bottom: 5 }}>
               <defs>
                 <linearGradient id="leanMassGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
@@ -541,17 +552,17 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.25} />
               <XAxis
-                dataKey="date"
+                dataKey="day" type="number" domain={['dataMin', 'dataMax']} ticks={ticks} minTickGap={18}
                 tickFormatter={formatDateLabel}
                 stroke="#64748b"
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 12 }}
                 tickMargin={8}
               />
               <YAxis
                 domain={['auto', 'auto']}
                 stroke="#94a3b8"
                 unit=" kg"
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 12 }}
                 width={50}
               />
               <Tooltip content={<CustomTooltip />} />
@@ -584,20 +595,20 @@ export const BodyCompositionChart: React.FC<BodyCompositionChartProps> = ({
               />
             </AreaChart>
           ) : (
-            <LineChart data={filteredPoints} margin={{ top: 15, right: 15, left: 0, bottom: 5 }}>
+            <LineChart data={chartPoints} margin={{ top: 15, right: 15, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.25} />
               <XAxis
-                dataKey="date"
+                dataKey="day" type="number" domain={['dataMin', 'dataMax']} ticks={ticks} minTickGap={18}
                 tickFormatter={formatDateLabel}
                 stroke="#64748b"
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 12 }}
                 tickMargin={8}
               />
               <YAxis
                 domain={['auto', 'auto']}
                 stroke="#94a3b8"
                 unit=" cm"
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 12 }}
                 width={50}
               />
               <Tooltip content={<CustomTooltip />} />

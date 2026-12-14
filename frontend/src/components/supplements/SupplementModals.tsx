@@ -199,6 +199,7 @@ export const SupplementModals: React.FC<SupplementModalsProps> = ({
         size="lg"
       >
         <form onSubmit={onAddSupplement} className="space-y-4 text-xs">
+          <p className="text-content-secondary">O catálogo é educativo. Salvar organiza o plano e não registra uso. Se houver orientação profissional documentada, indique a fonte e a data nas notas.</p>
           <FormField
             id="supp-name"
             label="Nome do composto ou item"
@@ -268,7 +269,7 @@ export const SupplementModals: React.FC<SupplementModalsProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField id="supp-frequency" label="Frequência">
+            <FormField id="supp-frequency" label="Frequência planejada">
               <Select
                 id="supp-frequency"
                 value={formData.frequency}
@@ -282,7 +283,7 @@ export const SupplementModals: React.FC<SupplementModalsProps> = ({
               </Select>
             </FormField>
 
-            <FormField id="supp-timing" label="Horário de uso">
+            <FormField id="supp-timing" label="Horário planejado">
               <Select
                 id="supp-timing"
                 value={formData.timing}
@@ -350,7 +351,7 @@ export const SupplementModals: React.FC<SupplementModalsProps> = ({
         isOpen={Boolean(editingSupp)}
         onClose={onCloseEditModal}
         title={editingSupp ? `Editar ${editingSupp.name}` : ''}
-        description="Essa alteração será registrada no seu histórico."
+        description="Editar altera o plano e mantém os registros de uso anteriores."
         icon={<Edit3 className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />}
         size="md"
       >
@@ -390,7 +391,7 @@ export const SupplementModals: React.FC<SupplementModalsProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField id="edit-supp-frequency" label="Frequência">
+              <FormField id="edit-supp-frequency" label="Frequência planejada">
                 <Select
                   id="edit-supp-frequency"
                   value={editFormData.frequency}

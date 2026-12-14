@@ -71,7 +71,7 @@ const mockCustomCatalog = [
   },
 ];
 
-const mockTakenIds = [1];
+const mockTakenIds = [1, 9999];
 
 const mockAuditLogs = [
   {
@@ -214,8 +214,9 @@ describe('SupplementsView (UX-P1-19)', () => {
     });
 
     // Check metric cards
-    expect(screen.getByText(/itens ativos/i)).toBeInTheDocument();
-    expect(screen.getByText(/adesão do dia/i)).toBeInTheDocument();
+    expect(screen.getByText(/^itens ativos$/i)).toBeInTheDocument();
+    expect(screen.getByText(/registros do dia/i)).toBeInTheDocument();
+    expect(screen.getByText(/^1 de \d+ itens registrados$/)).toBeInTheDocument();
     expect(screen.getByText(/alterações registradas/i)).toBeInTheDocument();
 
     // Check tabs
@@ -243,7 +244,7 @@ describe('SupplementsView (UX-P1-19)', () => {
     // Creatina is pending (id: 2)
     const creatinaCard = screen.getByText('Creatina Monohidratada').closest('button')!;
     expect(creatinaCard).toBeInTheDocument();
-    expect(screen.getAllByText('Pendente').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Sem registro').length).toBeGreaterThan(0);
 
     // Click creatina to toggle
     fireEvent.click(creatinaCard);
@@ -518,7 +519,7 @@ describe('SupplementsView (UX-P1-19)', () => {
     fireEvent.click(editButtons[0]);
 
     const categorySelect = await screen.findByLabelText(/^categoria$/i);
-    const frequencySelect = screen.getByLabelText(/^frequência$/i);
+    const frequencySelect = screen.getByLabelText(/^frequência planejada$/i);
     fireEvent.change(categorySelect, { target: { value: 'Peptídeo' } });
     fireEvent.change(frequencySelect, { target: { value: '2x por semana' } });
 

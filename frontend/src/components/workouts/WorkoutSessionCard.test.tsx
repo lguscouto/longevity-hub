@@ -122,6 +122,7 @@ describe('WorkoutSessionCard (Zepp Fases A e B)', () => {
       />
     )
 
+    expect(screen.getByText('Volume')).toBeInTheDocument()
     expect(screen.getByText('5.9 t')).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
     expect(screen.getByText('3.4')).toBeInTheDocument()

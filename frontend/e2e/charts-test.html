@@ -1,0 +1,18 @@
+<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width"><body class="p-3 bg-slate-50 dark:bg-slate-950"><div id="app"></div><script type="module">
+import React from 'react'
+import { createRoot } from 'react-dom/client'
+import { StepsTrendChart } from '../src/components/steps/StepsTrendChart'
+import '../src/index.css'
+document.documentElement.classList.toggle('dark', location.search === '?dark')
+const records = [0,1,4,6,29,89].map((day,i)=>({
+  date_ref:new Date(Date.UTC(2026,9,26-day)).toISOString().slice(0,10),
+  steps:[50000,0,2,600,9000,100][i],ma7_steps:[9950,1940,2426,3233,4550,100][i],
+  distance_km:0,calories:0,source:'Teste'
+}))
+function App(){
+  const [range,onRangeChange]=React.useState('7d')
+  return React.createElement(StepsTrendChart,{range,onRangeChange,dailyRecords:records,defaultGoal:3000})
+}
+createRoot(document.querySelector('#app')).render(React.createElement(App))
+
+</script></body></html>

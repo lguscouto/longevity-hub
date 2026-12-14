@@ -36,8 +36,10 @@ describe('CardiovascularRatios (UX_UI_54)', () => {
 
   it('renders fallback placeholders when components are missing', () => {
     render(<CardiovascularRatios clinicalLabs={[]} />);
-    expect(screen.getByText('(Sem ApoB/A1)')).toBeInTheDocument();
-    expect(screen.getByText('(Sem TG/HDL)')).toBeInTheDocument();
-    expect(screen.getByText('(Sem dados)')).toBeInTheDocument();
+    expect(screen.getAllByText('Pendente')).toHaveLength(3);
+    expect(screen.queryByText('Calculado')).toBeNull();
+    expect(screen.getByTestId('ratio-apob-apoa1')).toHaveTextContent('ApoB, ApoA1 (> 0)');
+    expect(screen.getByTestId('ratio-tg-hdl')).toHaveTextContent('Triglicérides, HDL (> 0)');
+    expect(screen.getByTestId('remnant-cholesterol')).toHaveTextContent('Colesterol total, HDL, LDL');
   });
 });

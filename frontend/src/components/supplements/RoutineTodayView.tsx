@@ -29,15 +29,15 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Activity className="h-4 w-4 text-emerald-500" />
-              Progresso das doses para {formatIsoDatePtBr(selectedDate)}
+              Registros de uso em {formatIsoDatePtBr(selectedDate)}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Marque os itens que você já tomou hoje.
+              Marque apenas o uso confirmado na data selecionada. Sem registro, o uso é desconhecido. O percentual considera o plano ativo atual, independentemente da frequência prevista.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              {takenIds.length} de {supplements.length} doses registradas
+              {takenIds.length} de {supplements.length} itens registrados
             </span>
             <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               {completionPct}%
@@ -91,7 +91,7 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                     </div>
                   </div>
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {takenCount} de {items.length} tomados
+                    {takenCount} de {items.length} com registro
                   </span>
                 </div>
 
@@ -140,15 +140,15 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                                 {supp.category || 'Suplemento'}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            <div className="flex flex-wrap items-center gap-1 text-xs text-content-secondary mt-0.5">
                               <span className="font-extrabold text-cyan-600 dark:text-cyan-400">
                                 {supp.dosage}
                               </span>
                               <span>•</span>
-                              <span>{supp.frequency}</span>
+                              <span>Plano · {[supp.frequency, supp.timing].filter(Boolean).join(' · ') || 'Sem horário ou frequência'}</span>
                             </div>
                             {supp.notes && (
-                              <p className="text-xs text-slate-400 dark:text-slate-500 truncate mt-1">
+                              <p className="text-xs text-content-secondary break-words mt-1">
                                 {supp.notes}
                               </p>
                             )}
@@ -156,7 +156,7 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                         </div>
 
                         <span className="text-xs font-semibold text-slate-400 shrink-0">
-                          {isTaken ? 'Tomado' : 'Pendente'}
+                          {isTaken ? 'Tomado' : 'Sem registro'}
                         </span>
                       </button>
                     );

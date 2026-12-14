@@ -48,7 +48,7 @@ function mockAISettings(settings: Record<string, unknown> = {}) {
     if (path === '/api/ai/history') return []
     if (path === '/api/ai/reports/latest') return { status: 'empty', result: null }
     if (path === '/api/ai/reports') return []
-    if (path === '/api/ai/context-preview') return { provider: settings.active_provider || 'openai', model: settings.selected_model || 'gpt-4o-mini', privacy_mode: settings.privacy_mode || 'minimal', user_prompt: 'Dados sintéticos', system_prompt: 'Instruções', review_hash: 'a'.repeat(64) }
+    if (path === '/api/ai/context-preview') return { time_window: '30d', provider: settings.active_provider || 'openai', model: settings.selected_model || 'gpt-4o-mini', privacy_mode: settings.privacy_mode || 'minimal', user_prompt: 'Dados sintéticos', system_prompt: 'Instruções', review_hash: 'a'.repeat(64) }
     if (path === '/api/ai/generate-insights' && init?.method === 'POST') {
       return { result: { summary: 'Resumo fake de teste', insights: [] } }
     }
@@ -137,6 +137,10 @@ describe('AICopilotView external AI privacy consent', () => {
     await waitFor(() => {
       expect(postedTo('/api/ai/chat')).toBe(true)
     })
+    const meta = await screen.findByLabelText('Contexto autorizado')
+    expect(meta).toHaveTextContent('openai · gpt-4o-mini')
+    expect(meta).toHaveTextContent('Mês (30d) · contexto reduzido')
+    expect(meta).not.toHaveTextContent('Dados sintéticos')
     const chatCall = requestJsonMock.mock.calls.find(([path, init]) => path === '/api/ai/chat' && init?.method === 'POST')
     expect(JSON.parse(String(chatCall?.[1]?.body))).toEqual({ prompt: 'Pergunta fake sem dados reais', review_hash: 'a'.repeat(64) })
   })
