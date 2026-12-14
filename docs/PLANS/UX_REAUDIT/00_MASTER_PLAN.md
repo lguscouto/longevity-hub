@@ -12,7 +12,7 @@
 | [FASE 04 — VISÃO GERAL E REDESIGN DO HUB 3.0](04_HUB_3_REDESIGN.md) | C10, C11, C13 | RESOLVIDO |
 | [FASE 05 — MÓDULOS CIENTÍFICOS E FISIOLÓGICOS](05_MODULOS_CIENTIFICOS.md) | C20, C25, C26, C27, C28 | PARCIALMENTE RESOLVIDO |
 | [FASE 06 — VISUALIZAÇÃO CIENTÍFICA DE DADOS](06_DATA_VISUALIZATION.md) | C19, C24 | RESOLVIDO |
-| [FASE 07 — MOBILE E ACESSIBILIDADE](07_MOBILE_ACESSIBILIDADE.md) | C17 | AGUARDANDO AUTORIZAÇÃO |
+| [FASE 07 — MOBILE E ACESSIBILIDADE](07_MOBILE_ACESSIBILIDADE.md) | C17 | RESOLVIDO |
 | [FASE 08 — RELATÓRIOS CLÍNICOS E ACABAMENTO](08_RELATORIOS_POLIMENTO.md) | C22 | AGUARDANDO AUTORIZAÇÃO |
 | [FASE 09 — VALIDAÇÃO, REGRESSÃO VISUAL E HOMOLOGAÇÃO FINAL](09_HOMOLOGACAO_FINAL.md) | Revisão integral | AGUARDANDO AUTORIZAÇÃO |
 
@@ -26,7 +26,7 @@ Direção prevista para a fase 02 e seguintes em [comparações da auditoria](..
 
 ## Situação em 13/12/2026
 
-29/32 resolvidos (90,63%) · 1 parcial · 2 aguardando autorização · 5/9 fases integrais (55,56%) e 1 parcial. Zero P0 confirmados em aberto. A fase 02 alterou a identidade global. As 24 comparações visuais do Windows divergem da imagem histórica. [Evidências do produto](evidencias/02/aplicacao/index.html) · [Galeria de diferenças](evidencias/02/aplicacao/regressao/index.html). [Fase 03](03_COMPONENTES_NAVEGACAO.md) · [Antes e depois](evidencias/03/index.html). [Fase 04](04_HUB_3_REDESIGN.md) · [Comparação dos painéis](evidencias/04/index.html). [Fase 05](05_MODULOS_CIENTIFICOS.md) · [Comparações](evidencias/05/index.html). Pausa em C26 por decidir. [Fase 06](06_DATA_VISUALIZATION.md) · [Gráficos](evidencias/06/index.html). Aguardando autorização para 07.
+30/32 resolvidos (93,75%) · 1 parcial · 1 aguardando autorização · 6/9 fases integrais (66,67%) e 1 parcial. Zero P0 confirmados em aberto. A fase 02 alterou a identidade global. As 24 comparações visuais do Windows divergem da imagem histórica. [Evidências do produto](evidencias/02/aplicacao/index.html) · [Galeria de diferenças](evidencias/02/aplicacao/regressao/index.html). [Fase 03](03_COMPONENTES_NAVEGACAO.md) · [Antes e depois](evidencias/03/index.html). [Fase 04](04_HUB_3_REDESIGN.md) · [Comparação dos painéis](evidencias/04/index.html). [Fase 05](05_MODULOS_CIENTIFICOS.md) · [Comparações](evidencias/05/index.html). Pausa em C26 por decidir. [Fase 06](06_DATA_VISUALIZATION.md) · [Gráficos](evidencias/06/index.html). [Fase 07](07_MOBILE_ACESSIBILIDADE.md) · [Mobile](evidencias/07/index.html). Aguardando autorização para 08.
 
 **Leitura das fichas** — Esforço P, M ou G indica pequeno, médio ou grande. Risco B, M ou A indica baixo, médio ou alto. H remete às heurísticas citadas na auditoria. Uma fase é responsável por cada ID. As revisitas de C12 em 04, de C08 em 06 e de C14, C15, C16 e C18 em 07 fazem parte do escopo dessas etapas. A fase 09 reavalia os 32.
 

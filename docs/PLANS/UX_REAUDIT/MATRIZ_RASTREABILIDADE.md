@@ -20,7 +20,7 @@ Commit de referência 0303590837ac69981c083e1dce5c6f02f8a6119f. Cada link leva �
 | C14 | P1 | [Contraste](01_CONFIABILIDADE.md#c14) | 01 | 07 e 09 | RESOLVIDO |
 | C15 | P1 | [Nome acessível](01_CONFIABILIDADE.md#c15) | 01 | 07 e 09 | RESOLVIDO |
 | C16 | P1 | [Toque e ajuda](03_COMPONENTES_NAVEGACAO.md#c16) | 03 | 07 e 09 | RESOLVIDO |
-| C17 | P1 | [Rolagem horizontal](07_MOBILE_ACESSIBILIDADE.md#c17) | 07 | 09 | AGUARDANDO AUTORIZAÇÃO |
+| C17 | P1 | [Rolagem horizontal](07_MOBILE_ACESSIBILIDADE.md#c17) | 07 | 09 | RESOLVIDO |
 | C18 | P1 | [Cabeçalhos truncados](03_COMPONENTES_NAVEGACAO.md#c18) | 03 | 07 e 09 | RESOLVIDO |
 | C19 | P1 | [Domínio temporal](06_DATA_VISUALIZATION.md#c19) | 06 | 09 | RESOLVIDO |
 | C20 | P1 | [Biomarcadores e contadores](05_MODULOS_CIENTIFICOS.md#c20) | 05 | 09 | RESOLVIDO |
@@ -46,3 +46,5 @@ Fase 04 sobre `d066431` · [Comparações](evidencias/04/index.html). C10, C11 e
 Fase 05 sobre `f9f155f` · [Comparações](evidencias/05/index.html). C20, C25, C27 e C28 resolvidos. C26 parcial por ausência de estado de pausa documentado. Total de 27/32.
 
 Fase 06 · C19 e C24 resolvidos. C08 revalidado sem duplicar a contagem. 29/32 resolvidos, C26 parcial. [Evidências](evidencias/06/index.html).
+
+Fase 07 · C17 resolvido. C14–16 e C18 revisitados. 30/32 resolvidos, C26 parcial e C22 pendente. [Comparações](evidencias/07/index.html).

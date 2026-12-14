@@ -271,7 +271,7 @@ export const TimelineView: React.FC<{
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400">
               <Checkbox
                 checked={onlySignificant}

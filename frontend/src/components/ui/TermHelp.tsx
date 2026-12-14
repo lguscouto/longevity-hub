@@ -161,24 +161,36 @@ export const TermHelp: React.FC<TermHelpProps> = ({
     const tip = document.getElementById(tooltipId);
     if (!tip) return;
     const fit = () => {
-      tip.style.marginLeft = '';
+      const viewport = window.visualViewport;
+      const left = viewport?.offsetLeft ?? 0;
+      const width = Math.min(document.documentElement.clientWidth || window.innerWidth, viewport?.width ?? window.innerWidth);
+      tip.style.maxWidth = Math.max(0, width - 32) + 'px';
+      tip.style.marginLeft = '0px';
       tip.style.top = '';
       tip.style.bottom = '';
       tip.style.maxHeight = '';
       const box = tip.getBoundingClientRect();
-      tip.style.marginLeft = `${Math.max(12 - box.left, Math.min(0, window.innerWidth - box.right - 12))}px`;
+      tip.style.marginLeft = `${Math.max(left + 12 - box.left, Math.min(0, left + width - box.right - 12))}px`;
       const trigger = containerRef.current?.getBoundingClientRect();
       if (!trigger) return;
-      const above = trigger.top - 20;
-      const below = window.innerHeight - trigger.bottom - 20;
+      const top = viewport?.offsetTop ?? 0;
+      const above = trigger.top - top - 20;
+      const below = top + (viewport?.height ?? window.innerHeight) - trigger.bottom - 20;
       const up = placement === 'top' ? above >= box.height || above >= below : below < box.height && above > below;
       tip.style.top = up ? 'auto' : 'calc(100% + 4px)';
       tip.style.bottom = up ? 'calc(100% + 4px)' : 'auto';
       tip.style.maxHeight = Math.max(80, up ? above : below) + 'px';
     };
     fit();
+    const viewport = window.visualViewport;
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+    };
   }, [isOpen, tooltipId, placement]);
 
   // Fechar com tecla Escape
@@ -303,7 +315,7 @@ export const TermHelp: React.FC<TermHelpProps> = ({
             {/* Why It Matters ("Por que importa?") */}
             {whyItMatters && (
               <div>
-                <span className="font-semibold text-cyan-600 dark:text-cyan-400 block text-xs uppercase tracking-wider mb-0.5">
+                <span className="font-semibold text-cyan-800 dark:text-cyan-300 block text-xs uppercase tracking-wider mb-0.5">
                   Importância para a longevidade:
                 </span>
                 <p className="text-xs leading-relaxed">{whyItMatters}</p>

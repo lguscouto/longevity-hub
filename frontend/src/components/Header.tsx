@@ -196,7 +196,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto sm:py-0">
         <nav
           aria-label="Navegação Principal"
-          className="fixed bottom-0 inset-x-0 z-sticky grid grid-cols-6 gap-0.5 bg-surface-panel border-t border-border-default px-1 py-1 sm:static sm:z-auto sm:gap-1 sm:p-0"
+          className="mobile-bottom-nav fixed bottom-0 inset-x-0 z-sticky grid grid-cols-6 gap-0.5 bg-surface-panel border-t border-border-default px-1 py-1 sm:static sm:z-auto sm:gap-1 sm:p-0"
         >
           {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive = primaryTab === item.id;

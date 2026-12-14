@@ -8,8 +8,8 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
-  HelpCircle,
 } from 'lucide-react';
+import { TermHelp } from '../ui/TermHelp';
 import { GoldenMetricsInfo } from './ProfileTypes';
 
 export interface GoldenBiomarkersGridProps {
@@ -37,7 +37,6 @@ interface InfoTooltipProps {
   formula?: string;
   optimalTarget?: string;
   currentCalculation?: string;
-  align?: 'left' | 'right' | 'center';
   children?: React.ReactNode;
 }
 
@@ -47,74 +46,18 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ({
   formula,
   optimalTarget,
   currentCalculation,
-  align = 'right',
   children,
-}) => {
-  const alignClass =
-    align === 'left'
-      ? 'left-0'
-      : align === 'center'
-      ? 'left-1/2 -translate-x-1/2'
-      : 'right-0';
-
-  const arrowClass =
-    align === 'left'
-      ? 'left-3'
-      : align === 'center'
-      ? 'left-1/2 -translate-x-1/2'
-      : 'right-3';
-
-  return (
-    <span
-      className="relative inline-flex items-center group cursor-help focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 rounded-radius-sm"
-      tabIndex={0}
-      role="button"
-      aria-label={`Informações sobre ${title}`}
-      title={`${title}: ${description}`}
-    >
-      {children || (
-        <HelpCircle className="h-3.5 w-3.5 text-slate-400 group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors ml-1" />
-      )}
-
-      {/* Popover flutuante */}
-      <span
-        className={`absolute bottom-full mb-2 hidden group-hover:flex group-focus:flex flex-col w-72 p-3 bg-slate-900 dark:bg-slate-950 text-white text-xs rounded-radius-lg shadow-xl border border-slate-700/80 z-50 pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95 text-left font-normal normal-case ${alignClass}`}
-      >
-        <span className="font-bold text-slate-100 flex items-center justify-between pb-1 border-b border-slate-800">
-          <span>{title}</span>
-        </span>
-
-        <span className="text-slate-300 text-xs leading-relaxed mt-1.5 block">
-          {description}
-        </span>
-
-        {currentCalculation && (
-          <span className="mt-2 p-1.5 rounded-radius-sm bg-slate-800/80 font-mono text-xs text-amber-300 block">
-            {currentCalculation}
-          </span>
-        )}
-
-        {formula && (
-          <span className="mt-1 text-xs text-slate-400 block">
-            <strong className="text-slate-300">Fórmula:</strong> {formula}
-          </span>
-        )}
-
-        {optimalTarget && (
-          <span className="mt-1.5 pt-1 border-t border-slate-800/80 flex items-center justify-between text-xs">
-            <span className="text-slate-400">Alvo Ótimo:</span>
-            <span className="font-bold text-emerald-400">{optimalTarget}</span>
-          </span>
-        )}
-
-        {/* Seta do tooltip */}
-        <span
-          className={`absolute top-full border-4 border-transparent border-t-slate-900 ${arrowClass}`}
-        />
-      </span>
-    </span>
-  );
-};
+}) => (
+  <TermHelp
+    customTitle={title}
+    customDescription={[description, currentCalculation, formula && 'Fórmula · ' + formula].filter(Boolean).join(' ')}
+    customTarget={optimalTarget}
+    showIcon={!children}
+    className="normal-case tracking-normal font-normal"
+  >
+    {children}
+  </TermHelp>
+);
 
 export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
   goldenMetrics,
@@ -156,7 +99,6 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
                   title="VO2 Max & Capacidade Aeróbica"
                   description="Capacidade máxima de oxigenação celular durante esforço. Na medicina da longevidade (Peter Attia / Outlive), é o indicador isolado com maior correlação inversa com mortalidade por todas as causas."
                   optimalTarget="Top 10% a 20% para a sua faixa etária"
-                  align="left"
                 />
               </span>
               <div className="p-1.5 rounded-radius-md bg-rose-500/10 text-rose-600 dark:text-rose-400">
@@ -183,7 +125,7 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
             )}
           </div>
 
-          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
             <span>FC Repouso (RHR):</span>
             <span className="font-bold text-slate-800 dark:text-slate-200">
               {metrics.rhr_bpm !== undefined && metrics.rhr_bpm !== null
@@ -203,7 +145,6 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
                   title="Variabilidade Cardíaca (HRV rMSSD)"
                   description="Mede as variações milissegundo a milissegundo entre batimentos sucessivos. Reflete o tônus vagal e a capacidade adaptativa do sistema nervoso autônomo ao estresse físico e mental."
                   optimalTarget="> 40-50 ms basal noturno"
-                  align="left"
                 />
               </span>
               <div className="p-1.5 rounded-radius-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
@@ -227,7 +168,7 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
             </span>
           </div>
 
-          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
             <span>SpO2 Média:</span>
             <span className="font-bold text-slate-800 dark:text-slate-200">
               {metrics.spo2_avg_pct !== undefined && metrics.spo2_avg_pct !== null
@@ -247,7 +188,6 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
                   title="Composição Corporal (Bioimpedância)"
                   description="Percentual de massa gorda aferido por balança de bioimpedância (Fitdays via Google Health API). Mede a proporção entre tecido adiposo e muscular."
                   optimalTarget="Homens: 10% a 18% | Mulheres: 18% a 24%"
-                  align="right"
                 />
               </span>
               <div className="p-1.5 rounded-radius-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -286,7 +226,7 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
             ) : null}
           </div>
 
-          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
             <span className="inline-flex items-center">
               <span>Relação Cint/Est (WHtR):</span>
               <InfoTooltip
@@ -299,7 +239,6 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
                     ? `Cintura: ${metrics.waist_cm} cm ÷ Altura: ${heightCm} cm = ${whtrValue ? whtrValue.toFixed(2) : '-'}`
                     : undefined
                 }
-                align="right"
               />
             </span>
             <span
@@ -320,7 +259,6 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
                       : `Com índice em ${whtrValue.toFixed(2)}, há indicativo de acúmulo de gordura visceral. O alvo recomendado para longevidade preventiva (Peter Attia / Diretrizes Cardiometabólicas) é manter abaixo de 0.50.`
                   }
                   optimalTarget="< 0.50"
-                  align="right"
                 >
                   <span className="inline-flex items-center gap-1 cursor-help">
                     {whtrValue.toFixed(2)}
@@ -348,7 +286,6 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
                   title="Força de Preensão Manual (Grip Strength)"
                   description="Biomarcador substituto de reserva muscular, densidade mineral óssea e integridade neuromuscular. Níveis elevados correlacionam-se diretamente com proteção contra sarcopenia e fragilidade na velhice."
                   optimalTarget="> 45 kg (Homens) | > 30 kg (Mulheres)"
-                  align="right"
                 />
               </span>
               <div className="p-1.5 rounded-radius-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -372,7 +309,7 @@ export const GoldenBiomarkersGrid: React.FC<GoldenBiomarkersGridProps> = ({
             </span>
           </div>
 
-          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+          <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
             <span>Prevenção de Sarcopenia:</span>
             <span className="font-bold text-emerald-600 dark:text-emerald-400">
               {metrics.grip_strength_kg && metrics.grip_strength_kg >= 40 ? 'Excelente' : 'Monitorada'}

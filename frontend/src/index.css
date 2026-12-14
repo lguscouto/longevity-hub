@@ -361,3 +361,40 @@
   }
 }
 
+/* Alvos de toque e respiro para a navegação fixa em telas estreitas. */
+@media (max-width: 767px) {
+  :where(button, select, summary, input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"]), textarea, a[href]):not(.sr-only) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    scroll-margin-block: 5rem;
+  }
+
+  label:has(> input[type="checkbox"]) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+
+  :where(summary, a[href]):not(.sr-only) {
+    align-content: center;
+  }
+
+  :where(input, select, textarea):focus {
+    font-size: max(1rem, 16px);
+  }
+}
+
+@media (max-width: 639px) {
+  .mobile-bottom-nav {
+    padding-bottom: calc(.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  html {
+    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  main {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+

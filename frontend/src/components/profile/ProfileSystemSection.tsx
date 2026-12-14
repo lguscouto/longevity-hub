@@ -25,7 +25,7 @@ export const ProfileSystemSection: React.FC<ProfileSystemSectionProps> = ({
   onOpenAISettings,
 }) => {
   return (
-    <div className="space-y-6 animate-fadeIn" role="region" aria-label="Diagnóstico e Sistema">
+    <div className="min-w-0 space-y-6 animate-fadeIn [overflow-wrap:anywhere]" role="region" aria-label="Diagnóstico e Sistema">
       <section className="space-y-3 rounded-radius-xl border border-border-default bg-surface-card p-5">
         <h3 className="text-base font-bold">Privacidade e cópias de segurança</h3>
         <dl className="grid gap-4 text-sm sm:grid-cols-3">
@@ -66,7 +66,7 @@ export const ProfileSystemSection: React.FC<ProfileSystemSectionProps> = ({
       {/* Card Inteligência Artificial & Modelos (BYOK) - Configurações Técnicas e Privacidade (U22-P1-68, U22-P1-69) */}
       <div className="p-5 rounded-radius-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-col justify-between">
         <div>
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap gap-3 items-center justify-between mb-3">
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-radius-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
                 <Sparkles className="h-5 w-5" aria-hidden="true" />
@@ -85,7 +85,7 @@ export const ProfileSystemSection: React.FC<ProfileSystemSectionProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+        <div className="flex flex-wrap gap-3 items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
           <span className="text-slate-500 dark:text-slate-400">Chaves armazenadas localmente de forma isolada</span>
           {onOpenAISettings && (
             <Button
@@ -93,7 +93,7 @@ export const ProfileSystemSection: React.FC<ProfileSystemSectionProps> = ({
               size="sm"
               onClick={onOpenAISettings}
               leftIcon={Settings}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold"
+              className="max-w-full whitespace-normal bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
             >
               Configurar IA e privacidade
             </Button>

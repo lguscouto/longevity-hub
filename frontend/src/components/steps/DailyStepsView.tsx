@@ -84,7 +84,7 @@ export const DailyStepsView: React.FC<DailyStepsViewProps> = ({
   const currentMonthData = data.monthly_stats.length > 0 ? data.monthly_stats[0] : undefined;
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="min-w-0 space-y-6 animate-fadeIn [overflow-wrap:anywhere]">
       {/* Cabeçalho da Visão de Passos */}
       <div className="rounded-radius-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -93,9 +93,9 @@ export const DailyStepsView: React.FC<DailyStepsViewProps> = ({
               <Footprints className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
                 Passos Diários & Atividade Física
-                <span className="text-2xs font-bold px-2 py-0.5 rounded-radius-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-radius-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                   {data.zepp_sync_info.source}
                 </span>
               </h2>
@@ -105,7 +105,7 @@ export const DailyStepsView: React.FC<DailyStepsViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-2xs text-slate-500 dark:text-slate-400 pt-1 flex-wrap">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-1 flex-wrap">
             <span className="flex items-center gap-1 font-medium">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
               {data.summary.total_days} dias sincronizados
@@ -149,7 +149,7 @@ export const DailyStepsView: React.FC<DailyStepsViewProps> = ({
         </div>
 
         {/* Botão Sincronizar Zepp */}
-        <div className="flex items-center gap-2 self-start md:self-center">
+        <div className="flex items-center gap-2 max-w-full self-start md:self-center">
           <Button
             variant="secondary"
             size="sm"

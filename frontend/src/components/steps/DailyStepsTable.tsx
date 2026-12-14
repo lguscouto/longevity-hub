@@ -70,6 +70,7 @@ export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targe
         <div className="w-full sm:w-64">
           <Input
             type="text"
+            aria-label="Buscar por data"
             placeholder="Buscar por data (ex: 2026-10)..."
             value={searchTerm}
             onChange={(e) => {
@@ -262,13 +263,13 @@ export const DailyStepsTable: React.FC<DailyStepsTableProps> = ({ records, targe
       </div>
 
       {/* Paginação */}
-      <div className="flex items-center justify-between text-xs text-slate-500 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-content-secondary pt-2">
         <span>
           Página <strong className="text-slate-800 dark:text-slate-200">{safeCurrentPage}</strong> de{' '}
           <strong className="text-slate-800 dark:text-slate-200">{totalPages}</strong> (
           {filteredRecords.length} dias)
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             size="sm"

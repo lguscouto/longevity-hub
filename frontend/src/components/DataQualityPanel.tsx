@@ -53,7 +53,7 @@ export const DataQualityPanel: React.FC = () => {
 
   return (
     <div className="surface-card p-6 rounded-radius-xl border border-slate-200 dark:border-slate-800 space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-radius-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
@@ -64,12 +64,13 @@ export const DataQualityPanel: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:w-auto">
           <Input
             type="date"
+            aria-label="Data da qualidade dos dados"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="min-h-[36px] text-xs py-1"
+            className="min-w-0 min-h-11 text-xs py-1"
           />
           <IconButton
             variant="secondary"

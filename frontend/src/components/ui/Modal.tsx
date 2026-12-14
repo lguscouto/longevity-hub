@@ -88,7 +88,7 @@ export const Modal: React.FC<ModalProps> = ({
         aria-describedby={description ? descriptionId : undefined}
         aria-label={ariaLabel}
         tabIndex={-1}
-        className={`relative w-full ${sizeClass} max-h-[92vh] max-sm:overflow-y-auto flex flex-col rounded-dialog bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-dialog text-slate-900 dark:text-slate-100 my-auto outline-none ${className}`}
+        className={`relative w-full ${sizeClass} min-w-0 max-h-[92dvh] [overflow-wrap:anywhere] max-sm:overflow-y-auto flex flex-col rounded-dialog bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-dialog text-slate-900 dark:text-slate-100 my-auto outline-none ${className}`}
       >
         {/* Header */}
         {(title || showCloseButton || headerAction) && (
@@ -136,7 +136,7 @@ export const Modal: React.FC<ModalProps> = ({
         )}
 
         {/* Content */}
-        <div className={`max-sm:flex-none sm:flex-1 sm:overflow-y-auto p-3 sm:p-6 ${contentClassName}`}>
+        <div className={`min-w-0 max-sm:flex-none sm:flex-1 sm:overflow-y-auto p-3 sm:p-6 ${contentClassName}`}>
           {children}
         </div>
 

@@ -106,7 +106,7 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                         key={supp.id}
                         onClick={() => onToggleLog(supp.id)}
                         aria-pressed={isTaken}
-                        aria-label={`Marcar dose de ${supp.name}`}
+                        aria-label={`Marcar dose de ${supp.name} · ${isTaken ? 'Tomado' : 'Sem registro'}`}
                         className={`w-full p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 text-left focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
                           isTaken
                             ? 'bg-emerald-500/10 dark:bg-emerald-950/20 border-emerald-500/30 dark:border-emerald-500/40 text-slate-900 dark:text-white shadow-sm'
@@ -155,7 +155,7 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                           </div>
                         </div>
 
-                        <span className="text-xs font-semibold text-slate-400 shrink-0">
+                        <span className="text-xs font-semibold text-content-secondary shrink-0">
                           {isTaken ? 'Tomado' : 'Sem registro'}
                         </span>
                       </button>

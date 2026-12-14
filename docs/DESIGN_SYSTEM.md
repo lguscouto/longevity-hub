@@ -141,3 +141,7 @@ A assinatura combina o símbolo de pulso em campo sólido com o nome Longevidade
 - Button e IconButton consomem [as cinco variantes compartilhadas](../frontend/src/components/ui/buttonVariants.ts). Preservar os nomes de tamanho e a semântica de ativação. No controle por ícone, manter nome acessível.
 - [A verificação em Chromium](../frontend/e2e/design-system-rendered.spec.ts) cobre cores efetivas nos dois temas, geometria e traço de SVG, foco, favicon e largura. A auditoria de código permanece independente.
 - [Protótipo histórico](PLANS/UX_REAUDIT/evidencias/02/index.html) · [Comparação do produto](PLANS/UX_REAUDIT/evidencias/02/aplicacao/index.html) · [Relatório](PLANS/UX_REAUDIT/02_DESIGN_SYSTEM.md). O protótipo contém dados sintéticos. A estrutura de navegação e o painel padrão continuam os da aplicação.
+
+## Controles em telas estreitas · fase 07
+
+Até 767 px, reservar 44 × 44 px para ações e campos. Em checkboxes, ampliar o rótulo clicável que contém o input. Permitir quebra em filtros, datas e paginação. Usar `min-w-0` nos filhos flexíveis e manter rolagem horizontal de tabelas na região local. Campos focados usam ao menos 16 px. Até 639 px, compensar `safe-area-inset-bottom` na navegação fixa e no conteúdo. Usar `TermHelp` para definições e limitar sua largura à área visível. Testar em 320 px com a ajuda aberta e validar retorno do foco com Escape.

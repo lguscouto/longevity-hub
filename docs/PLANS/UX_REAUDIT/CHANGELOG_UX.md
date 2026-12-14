@@ -17,3 +17,7 @@ C31 e C32 concluídos em 13/12/2026. Nova assinatura e favicon, variantes compar
 [Fase 05](05_MODULOS_CIENTIFICOS.md) autorizada. Escopo dos contadores, séries compatíveis de treinos, registros do plano ativo, unidades em experimentos e contexto aprovado por resposta. C26 parcial. [Galeria](evidencias/05/index.html).
 
 [Fase 06](06_DATA_VISUALIZATION.md) autorizada. Datas proporcionais, lacunas, zero e escalas por unidade, leitura alternativa e testes de interação. [Comparação](evidencias/06/index.html).
+
+Fases 05 e 06 registradas no commit local `0d19658`.
+
+[Fase 07](07_MOBILE_ACESSIBILIDADE.md) autorizada. Controles móveis, quebra de ações, ajuda de biomarcadores e foco nos diálogos. C17 resolvido. [Antes e depois](evidencias/07/index.html).

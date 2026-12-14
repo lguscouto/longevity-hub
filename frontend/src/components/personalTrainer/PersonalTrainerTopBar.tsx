@@ -31,25 +31,25 @@ export const PersonalTrainerTopBar: React.FC<PersonalTrainerTopBarProps> = ({
               <Dumbbell className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white">
                   LONGEVIDADE
                 </span>
-                <span className="text-xs font-bold px-1.5 py-0.5 rounded-radius-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 shrink-0">
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded-radius-full bg-cyan-500/10 text-cyan-800 dark:text-cyan-300 border border-cyan-500/20">
                   PORTAL DO PERSONAL
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                 <ShieldCheck className="h-3 w-3 shrink-0" />
-                <span className="truncate">Modo Isolado • Acesso restrito a avaliações, fotos e exames</span>
+                <span className="break-words">Modo Isolado • Acesso restrito a avaliações, fotos e exames</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Top Actions: Trainer Info, Logout, Theme toggle and Student Area Unlock button */}
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          {onOwnerLogout && <Button type="button" variant="ghost" size="sm" onClick={onOwnerLogout} aria-label="Sair da conta do proprietário" title="Sair da conta do proprietário" leftIcon={LogOut}>Sair do proprietário</Button>}
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end [overflow-wrap:anywhere]">
+          {onOwnerLogout && <Button type="button" variant="ghost" size="sm" onClick={onOwnerLogout} aria-label="Sair do proprietário" title="Sair da conta do proprietário" leftIcon={LogOut}>Sair do proprietário</Button>}
           {/* Badge do Personal Logado */}
           {session && (
             <div
@@ -81,7 +81,7 @@ export const PersonalTrainerTopBar: React.FC<PersonalTrainerTopBarProps> = ({
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-1.5 min-h-[36px] min-w-[36px] rounded-radius-md hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none flex items-center justify-center cursor-pointer"
+            className="p-1.5 min-h-11 min-w-11 rounded-radius-md hover:bg-slate-200/60 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 transition shrink-0 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none flex items-center justify-center cursor-pointer"
             title={theme === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
             aria-label={theme === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
           >

@@ -110,7 +110,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
           <FormField id="manual-entry-systolic" label="Pressão Sistólica (mmHg)">
             <Input
               id="manual-entry-systolic"
@@ -131,7 +131,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
           <FormField id="manual-entry-waist" label="Circunferência da Cintura (cm)">
             <Input
               id="manual-entry-waist"
@@ -154,7 +154,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
           <FormField id="manual-entry-weight" label="Peso (kg)">
             <Input
               id="manual-entry-weight"
@@ -177,7 +177,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
           <FormField id="manual-entry-spo2" label="Saturação de oxigênio (SpO₂, %)">
             <Input
               id="manual-entry-spo2"
