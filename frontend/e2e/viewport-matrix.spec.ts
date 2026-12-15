@@ -340,7 +340,8 @@ test.describe('UX/UI 38 — Responsive Viewport Matrix (8 viewports × 6 views)'
       for (const view of CANONICAL_VIEWS) {
         // Navigate to view via hash
         await page.goto(`/#${view.id}`);
-        await page.waitForTimeout(150);
+        await page.waitForLoadState('networkidle');
+        await expect(page.getByRole('main')).toBeVisible();
 
         const contextLabel = `${vp.width}px - ${view.name}`;
 
@@ -378,7 +379,7 @@ test.describe('UX/UI 38 — Responsive Viewport Matrix (8 viewports × 6 views)'
         }
 
         // 5. Measure and record Header height
-        const headerEl = page.locator('header');
+        const headerEl = page.getByRole('banner');
         const headerBox = await headerEl.boundingBox();
         expect(headerBox, `[${contextLabel}] Header must have bounding box`).not.toBeNull();
         if (headerBox) {
