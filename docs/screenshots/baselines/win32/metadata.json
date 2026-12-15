@@ -1,7 +1,7 @@
 {
   "version": "2.5.0",
   "platform": "win32",
-  "generated_at": "2026-11-28T22:16:38.151Z",
+  "generated_at": "2026-12-15T18:52:21.638Z",
   "reduced_motion": true,
   "canonical_viewports": [
     {
@@ -36,7 +36,7 @@
     },
     {
       "id": "supplements",
-      "title": "Intervenções"
+      "title": "Rotina"
     },
     {
       "id": "ai",
@@ -64,7 +64,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_375x667_dark_normal.png",
-      "captured_at": "2026-11-28T22:15:59.692Z"
+      "captured_at": "2026-12-15T18:51:44.159Z"
     },
     {
       "id": "labs_375x667_dark_normal",
@@ -81,7 +81,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_375x667_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:01.145Z"
+      "captured_at": "2026-12-15T18:51:45.553Z"
     },
     {
       "id": "workouts_375x667_dark_normal",
@@ -98,13 +98,13 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_375x667_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:02.904Z"
+      "captured_at": "2026-12-15T18:51:47.044Z"
     },
     {
       "id": "supplements_375x667_dark_normal",
       "version": "2.5.0",
       "view": "supplements",
-      "view_title": "Intervenções",
+      "view_title": "Rotina",
       "viewport": {
         "key": "375x667",
         "name": "Mobile (375x667)",
@@ -115,7 +115,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_375x667_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:04.533Z"
+      "captured_at": "2026-12-15T18:51:48.692Z"
     },
     {
       "id": "ai_375x667_dark_normal",
@@ -132,7 +132,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_375x667_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:06.508Z"
+      "captured_at": "2026-12-15T18:51:50.155Z"
     },
     {
       "id": "profile_375x667_dark_normal",
@@ -149,7 +149,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_375x667_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:07.903Z"
+      "captured_at": "2026-12-15T18:51:51.672Z"
     },
     {
       "id": "overview_375x667_light_normal",
@@ -166,7 +166,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_375x667_light_normal.png",
-      "captured_at": "2026-11-28T22:16:09.510Z"
+      "captured_at": "2026-12-15T18:51:53.509Z"
     },
     {
       "id": "labs_375x667_light_normal",
@@ -183,7 +183,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_375x667_light_normal.png",
-      "captured_at": "2026-11-28T22:16:10.794Z"
+      "captured_at": "2026-12-15T18:51:55.032Z"
     },
     {
       "id": "workouts_375x667_light_normal",
@@ -200,13 +200,13 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_375x667_light_normal.png",
-      "captured_at": "2026-11-28T22:16:12.352Z"
+      "captured_at": "2026-12-15T18:51:56.614Z"
     },
     {
       "id": "supplements_375x667_light_normal",
       "version": "2.5.0",
       "view": "supplements",
-      "view_title": "Intervenções",
+      "view_title": "Rotina",
       "viewport": {
         "key": "375x667",
         "name": "Mobile (375x667)",
@@ -217,7 +217,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_375x667_light_normal.png",
-      "captured_at": "2026-11-28T22:16:13.899Z"
+      "captured_at": "2026-12-15T18:51:58.331Z"
     },
     {
       "id": "ai_375x667_light_normal",
@@ -234,7 +234,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_375x667_light_normal.png",
-      "captured_at": "2026-11-28T22:16:15.438Z"
+      "captured_at": "2026-12-15T18:52:00.098Z"
     },
     {
       "id": "profile_375x667_light_normal",
@@ -251,7 +251,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_375x667_light_normal.png",
-      "captured_at": "2026-11-28T22:16:16.824Z"
+      "captured_at": "2026-12-15T18:52:01.674Z"
     },
     {
       "id": "overview_1280x800_dark_normal",
@@ -268,7 +268,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_1280x800_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:18.631Z"
+      "captured_at": "2026-12-15T18:52:03.657Z"
     },
     {
       "id": "labs_1280x800_dark_normal",
@@ -285,7 +285,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_1280x800_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:20.444Z"
+      "captured_at": "2026-12-15T18:52:05.468Z"
     },
     {
       "id": "workouts_1280x800_dark_normal",
@@ -302,13 +302,13 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_1280x800_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:22.206Z"
+      "captured_at": "2026-12-15T18:52:07.001Z"
     },
     {
       "id": "supplements_1280x800_dark_normal",
       "version": "2.5.0",
       "view": "supplements",
-      "view_title": "Intervenções",
+      "view_title": "Rotina",
       "viewport": {
         "key": "1280x800",
         "name": "Desktop (1280x800)",
@@ -319,7 +319,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_1280x800_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:23.925Z"
+      "captured_at": "2026-12-15T18:52:08.559Z"
     },
     {
       "id": "ai_1280x800_dark_normal",
@@ -336,7 +336,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_1280x800_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:25.671Z"
+      "captured_at": "2026-12-15T18:52:10.330Z"
     },
     {
       "id": "profile_1280x800_dark_normal",
@@ -353,7 +353,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_1280x800_dark_normal.png",
-      "captured_at": "2026-11-28T22:16:27.219Z"
+      "captured_at": "2026-12-15T18:52:11.836Z"
     },
     {
       "id": "overview_1280x800_light_normal",
@@ -370,7 +370,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_1280x800_light_normal.png",
-      "captured_at": "2026-11-28T22:16:29.170Z"
+      "captured_at": "2026-12-15T18:52:13.635Z"
     },
     {
       "id": "labs_1280x800_light_normal",
@@ -387,7 +387,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_1280x800_light_normal.png",
-      "captured_at": "2026-11-28T22:16:30.869Z"
+      "captured_at": "2026-12-15T18:52:15.339Z"
     },
     {
       "id": "workouts_1280x800_light_normal",
@@ -404,13 +404,13 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_1280x800_light_normal.png",
-      "captured_at": "2026-11-28T22:16:32.632Z"
+      "captured_at": "2026-12-15T18:52:16.805Z"
     },
     {
       "id": "supplements_1280x800_light_normal",
       "version": "2.5.0",
       "view": "supplements",
-      "view_title": "Intervenções",
+      "view_title": "Rotina",
       "viewport": {
         "key": "1280x800",
         "name": "Desktop (1280x800)",
@@ -421,7 +421,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_1280x800_light_normal.png",
-      "captured_at": "2026-11-28T22:16:34.505Z"
+      "captured_at": "2026-12-15T18:52:18.506Z"
     },
     {
       "id": "ai_1280x800_light_normal",
@@ -438,7 +438,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_1280x800_light_normal.png",
-      "captured_at": "2026-11-28T22:16:36.461Z"
+      "captured_at": "2026-12-15T18:52:20.147Z"
     },
     {
       "id": "profile_1280x800_light_normal",
@@ -455,7 +455,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_1280x800_light_normal.png",
-      "captured_at": "2026-11-28T22:16:38.027Z"
+      "captured_at": "2026-12-15T18:52:21.553Z"
     }
   ]
 }

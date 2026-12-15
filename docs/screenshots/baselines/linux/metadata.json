@@ -1,7 +1,7 @@
 {
   "version": "2.5.0",
   "platform": "linux",
-  "generated_at": "2026-12-14T11:51:49.952Z",
+  "generated_at": "2026-12-15T19:02:48.599Z",
   "reduced_motion": true,
   "canonical_viewports": [
     {
@@ -64,7 +64,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_375x667_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:05.673Z"
+      "captured_at": "2026-12-15T19:02:05.929Z"
     },
     {
       "id": "labs_375x667_dark_normal",
@@ -81,7 +81,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_375x667_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:07.378Z"
+      "captured_at": "2026-12-15T19:02:07.803Z"
     },
     {
       "id": "workouts_375x667_dark_normal",
@@ -98,7 +98,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_375x667_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:09.554Z"
+      "captured_at": "2026-12-15T19:02:09.514Z"
     },
     {
       "id": "supplements_375x667_dark_normal",
@@ -115,7 +115,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_375x667_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:11.334Z"
+      "captured_at": "2026-12-15T19:02:11.335Z"
     },
     {
       "id": "ai_375x667_dark_normal",
@@ -132,7 +132,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_375x667_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:13.644Z"
+      "captured_at": "2026-12-15T19:02:13.240Z"
     },
     {
       "id": "profile_375x667_dark_normal",
@@ -149,7 +149,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_375x667_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:15.475Z"
+      "captured_at": "2026-12-15T19:02:15.048Z"
     },
     {
       "id": "overview_375x667_light_normal",
@@ -166,7 +166,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_375x667_light_normal.png",
-      "captured_at": "2026-12-14T11:51:17.414Z"
+      "captured_at": "2026-12-15T19:02:17.126Z"
     },
     {
       "id": "labs_375x667_light_normal",
@@ -183,7 +183,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_375x667_light_normal.png",
-      "captured_at": "2026-12-14T11:51:19.083Z"
+      "captured_at": "2026-12-15T19:02:18.712Z"
     },
     {
       "id": "workouts_375x667_light_normal",
@@ -200,7 +200,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_375x667_light_normal.png",
-      "captured_at": "2026-12-14T11:51:20.757Z"
+      "captured_at": "2026-12-15T19:02:20.371Z"
     },
     {
       "id": "supplements_375x667_light_normal",
@@ -217,7 +217,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_375x667_light_normal.png",
-      "captured_at": "2026-12-14T11:51:22.627Z"
+      "captured_at": "2026-12-15T19:02:22.148Z"
     },
     {
       "id": "ai_375x667_light_normal",
@@ -234,7 +234,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_375x667_light_normal.png",
-      "captured_at": "2026-12-14T11:51:24.502Z"
+      "captured_at": "2026-12-15T19:02:23.942Z"
     },
     {
       "id": "profile_375x667_light_normal",
@@ -251,7 +251,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_375x667_light_normal.png",
-      "captured_at": "2026-12-14T11:51:26.256Z"
+      "captured_at": "2026-12-15T19:02:25.487Z"
     },
     {
       "id": "overview_1280x800_dark_normal",
@@ -268,7 +268,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_1280x800_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:28.324Z"
+      "captured_at": "2026-12-15T19:02:27.536Z"
     },
     {
       "id": "labs_1280x800_dark_normal",
@@ -285,7 +285,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_1280x800_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:30.563Z"
+      "captured_at": "2026-12-15T19:02:29.530Z"
     },
     {
       "id": "workouts_1280x800_dark_normal",
@@ -302,7 +302,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_1280x800_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:32.343Z"
+      "captured_at": "2026-12-15T19:02:31.302Z"
     },
     {
       "id": "supplements_1280x800_dark_normal",
@@ -319,7 +319,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_1280x800_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:34.298Z"
+      "captured_at": "2026-12-15T19:02:33.236Z"
     },
     {
       "id": "ai_1280x800_dark_normal",
@@ -336,7 +336,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_1280x800_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:36.258Z"
+      "captured_at": "2026-12-15T19:02:35.178Z"
     },
     {
       "id": "profile_1280x800_dark_normal",
@@ -353,7 +353,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_1280x800_dark_normal.png",
-      "captured_at": "2026-12-14T11:51:38.018Z"
+      "captured_at": "2026-12-15T19:02:36.904Z"
     },
     {
       "id": "overview_1280x800_light_normal",
@@ -370,7 +370,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_overview_1280x800_light_normal.png",
-      "captured_at": "2026-12-14T11:51:40.239Z"
+      "captured_at": "2026-12-15T19:02:39.012Z"
     },
     {
       "id": "labs_1280x800_light_normal",
@@ -387,7 +387,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_labs_1280x800_light_normal.png",
-      "captured_at": "2026-12-14T11:51:42.266Z"
+      "captured_at": "2026-12-15T19:02:40.992Z"
     },
     {
       "id": "workouts_1280x800_light_normal",
@@ -404,7 +404,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_workouts_1280x800_light_normal.png",
-      "captured_at": "2026-12-14T11:51:44.145Z"
+      "captured_at": "2026-12-15T19:02:42.769Z"
     },
     {
       "id": "supplements_1280x800_light_normal",
@@ -421,7 +421,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_supplements_1280x800_light_normal.png",
-      "captured_at": "2026-12-14T11:51:46.040Z"
+      "captured_at": "2026-12-15T19:02:44.711Z"
     },
     {
       "id": "ai_1280x800_light_normal",
@@ -438,7 +438,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_ai_1280x800_light_normal.png",
-      "captured_at": "2026-12-14T11:51:48.008Z"
+      "captured_at": "2026-12-15T19:02:46.728Z"
     },
     {
       "id": "profile_1280x800_light_normal",
@@ -455,7 +455,7 @@
       "reduced_motion": true,
       "state": "normal",
       "filename": "v2.5.0_profile_1280x800_light_normal.png",
-      "captured_at": "2026-12-14T11:51:49.806Z"
+      "captured_at": "2026-12-15T19:02:48.465Z"
     }
   ]
 }

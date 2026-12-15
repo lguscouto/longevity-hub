@@ -10,7 +10,7 @@ O teste visual cobre seis telas (`overview`, `labs`, `workouts`, `supplements`, 
 - As referências das versões `2.2.0` e `2.4.6` foram preservadas em [`legacy/v2.2.0/`](legacy/v2.2.0/) e [`legacy/v2.4.6/`](legacy/v2.4.6/).
 - O conjunto histórico que ficava solto na raiz de `baselines/` (24 PNGs `v2.2.0` e seu manifesto) foi removido; as referências antigas por plataforma continuam em [`legacy/v2.2.0/`](legacy/v2.2.0/).
 
-Em 14/12/2026, as 24 referências Linux foram atualizadas após inspeção lado a lado com as capturas da interface do commit `1d9639a` (24 combinações de seis telas, dois temas e dois viewports). A falha da CI vinha da defasagem entre as referências anteriores e a interface atual. A atualização é limitada a `baselines/linux/`, plataforma usada pelo workflow.
+Em 15/12/2026, as referências Windows e Linux foram atualizadas após a homologação da Fase 6 da Forma Viva. O conjunto Windows usa as candidatas aprovadas. O conjunto Linux foi gerado na imagem Playwright usada pelo job de frontend da CI, com a mesma matriz de seis telas, dois temas e dois tamanhos.
 
 As referências das duas plataformas foram inspecionadas lado a lado. A execução comum compara pixels e não atualiza imagens ou metadados. A tolerância atual é `maxDiffPixelRatio: 0.01` por captura.
 
