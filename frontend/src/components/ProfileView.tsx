@@ -6,6 +6,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { Button } from './ui';
+import './BioIntelligenceTheme.css';
 import {
   ProfileData,
   ProfileSubTab,
@@ -79,7 +80,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="bio-intelligence-theme bio-intelligence-profile space-y-6">
       {/* Seletor Segmentado de Sub-Áreas com Semântica de Abas (oculto quando o Header já exibe Sub-navegação de Perfil) */}
       {!hideSubTabNav && (
         <div

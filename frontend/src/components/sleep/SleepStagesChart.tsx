@@ -1,6 +1,7 @@
 import { daySlots } from '../../lib/chartTime';
 import React, { useState, useMemo } from 'react';
 import { Moon, Sun, Wind, BarChart2, Table } from 'lucide-react';
+import { formatIsoDatePtBr } from '../../lib/formatters';
 import { TimeRangeControl, EmptyState, Button } from '../ui';
 import {
   DailyMetric,
@@ -21,6 +22,47 @@ export interface SleepStagesChartProps {
   selectedMonth: string;
   monthlySummaries: MonthlySleepSummary[];
   onClearMonthFilter: () => void;
+}
+
+const NIGHT_STAGES = [
+  { key: 'sleep_deep_min', label: 'Profundo', color: 'bg-purple-600' },
+  { key: 'sleep_rem_min', label: 'REM', color: 'bg-cyan-500' },
+  { key: 'sleep_light_min', label: 'Leve', color: 'bg-slate-500' },
+  { key: 'sleep_awake_min', label: 'Acordado', color: 'bg-amber-500' },
+] as const;
+
+function SleepNightDetails({ night }: { night: DailyMetric }) {
+  const efficiency = getEfficiencyBadge(
+    calculateNightEfficiency(night.sleep_minutes, night.sleep_awake_min),
+    night.sleep_minutes,
+  );
+  const start = night.sleep_start ? formatDateTimeDetails(night.sleep_start) : null;
+  const end = night.sleep_end ? formatDateTimeDetails(night.sleep_end) : null;
+  return (
+    <section aria-label={`Detalhes do sono de ${night.date_ref}`} className="bio-sleep-night">
+      <div aria-live="polite" aria-atomic="true">
+        <div className="bio-sleep-night-heading">
+          <h4>Noite de <time dateTime={night.date_ref}>{formatIsoDatePtBr(night.date_ref)}</time></h4>
+          <strong>Duração · {formatMinutesToHHMM(night.sleep_minutes)}</strong>
+        </div>
+        <dl className="bio-sleep-night-stages">
+          {NIGHT_STAGES.map(stage => <div key={stage.key}>
+            <dt><span aria-hidden="true" className={stage.color} />{stage.label}</dt>
+            <dd>{formatMinutesToHHMM(night[stage.key])}</dd>
+          </div>)}
+        </dl>
+      </div>
+      {(start || end || efficiency || night.respiratory_rate_rpm != null) && <details>
+        <summary>Horários e métricas da noite</summary>
+        <dl className="bio-sleep-night-context">
+          {start && <div><dt><Moon aria-hidden="true" />Dormiu</dt><dd>{start.time} ({start.date})</dd></div>}
+          {end && <div><dt><Sun aria-hidden="true" />Acordou</dt><dd>{end.time} ({end.date})</dd></div>}
+          {efficiency && <div><dt>Eficiência</dt><dd>{efficiency.pct}%{efficiency.tag ? ` · ${efficiency.tag}` : ''}</dd></div>}
+          {night.respiratory_rate_rpm != null && <div><dt><Wind aria-hidden="true" />Frequência respiratória</dt><dd>{night.respiratory_rate_rpm.toFixed(1)} rpm</dd></div>}
+        </dl>
+      </details>}
+    </section>
+  );
 }
 
 export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
@@ -70,12 +112,12 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
   }, [chartData]);
 
   return (
-    <div className="glass-panel p-6 rounded-radius-xl border border-slate-200 dark:border-slate-800 shadow-xs relative text-slate-900 dark:text-white">
+    <div className="glass-panel bio-sleep-phases rounded-radius-xl border border-slate-200 dark:border-slate-800">
       {/* Chart Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Moon className="h-5 w-5 text-indigo-800 dark:text-indigo-300" aria-hidden="true" />
+            <Moon className="h-5 w-5 text-brand" aria-hidden="true" />
             <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">Fases do sono</h3>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
@@ -102,7 +144,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
               onClick={() => setViewMode('chart')}
               aria-pressed={viewMode === 'chart'}
               leftIcon={BarChart2}
-              className="text-xs min-h-0 h-auto py-1 px-2.5 font-bold"
+              className="min-h-11 px-2.5 text-sm font-bold"
             >
               Gráfico
             </Button>
@@ -113,7 +155,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
               onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
               leftIcon={Table}
-              className="text-xs min-h-0 h-auto py-1 px-2.5 font-bold"
+              className="min-h-11 px-2.5 text-sm font-bold"
             >
               Tabela
             </Button>
@@ -125,26 +167,18 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                 value={chartRange}
                 onChange={onChartRangeChange}
                 options={SLEEP_CHART_RANGE_OPTIONS}
-                activeColor="indigo"
+                activeColor="emerald"
                 size="sm"
               />
-              <div className="ml-2 pl-2 border-l border-slate-200 dark:border-slate-800 hidden lg:block">
-                <span className="px-2.5 py-1 rounded-radius-md bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20 dark:border-indigo-500/30 text-xs font-semibold">
-                  Monitoramento
-                </span>
-              </div>
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1.5 rounded-radius-lg bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border border-cyan-500/20 dark:border-cyan-500/30 text-xs font-semibold">
-                Mês: {monthlySummaries.find((m) => m.monthKey === selectedMonth)?.shortLabel || selectedMonth}
-              </span>
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 onClick={onClearMonthFilter}
-                className="text-xs font-medium min-h-0 h-auto py-1 px-2.5"
+                className="text-sm font-medium min-h-11 px-2.5"
               >
                 Ver todo período
               </Button>
@@ -249,89 +283,6 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
         </div>
       ) : (
         <div className="relative pt-4 pb-2">
-          {/* FLOATING HOVER / FOCUS TOOLTIP com aria-live (U22-P1-64) */}
-          {activeTooltipData && (
-            <div
-              role="region"
-              aria-live="polite"
-              aria-label={`Detalhes do sono de ${activeTooltipData.date_ref}`}
-              className="hidden sm:block absolute top-4 right-8 z-20 bg-slate-950 border border-slate-700/80 rounded-radius-xl p-4 shadow-dialog min-w-[220px] transition-all"
-            >
-              <div className="text-sm font-bold text-white mb-2 border-b border-slate-800 pb-1.5 flex items-center justify-between">
-                <span>{activeTooltipData.date_ref}</span>
-                <span className="text-xs text-slate-400 font-normal">
-                  Total: {formatMinutesToHHMM(activeTooltipData.sleep_minutes)}
-                </span>
-              </div>
-
-              {/* Horários de Início e Término */}
-              {(activeTooltipData.sleep_start || activeTooltipData.sleep_end) && (
-                <div className="mb-2 pb-2 border-b border-slate-800/80 space-y-1 text-xs">
-                  {activeTooltipData.sleep_start && (
-                    <div className="flex items-center justify-between text-indigo-300">
-                      <span className="flex items-center gap-1">
-                        <Moon className="h-3 w-3" aria-hidden="true" /> Dormiu:
-                      </span>
-                      <span className="font-mono font-semibold">
-                        {formatDateTimeDetails(activeTooltipData.sleep_start).time} ({formatDateTimeDetails(activeTooltipData.sleep_start).date})
-                      </span>
-                    </div>
-                  )}
-                  {activeTooltipData.sleep_end && (
-                    <div className="flex items-center justify-between text-amber-300">
-                      <span className="flex items-center gap-1">
-                        <Sun className="h-3 w-3" aria-hidden="true" /> Acordou:
-                      </span>
-                      <span className="font-mono font-semibold">
-                        {formatDateTimeDetails(activeTooltipData.sleep_end).time} ({formatDateTimeDetails(activeTooltipData.sleep_end).date})
-                      </span>
-                    </div>
-                  )}
-                  {calculateNightEfficiency(activeTooltipData.sleep_minutes, activeTooltipData.sleep_awake_min) != null && (() => {
-                    const eff = calculateNightEfficiency(activeTooltipData.sleep_minutes, activeTooltipData.sleep_awake_min);
-                    const badge = getEfficiencyBadge(eff, activeTooltipData.sleep_minutes);
-                    return (
-                      <div className="flex items-center justify-between font-semibold pt-0.5">
-                        <span className="text-slate-300">Eficiência:</span>
-                        <span className={badge?.textClass || 'text-emerald-400'}>
-                          {badge?.pct}% {badge?.tag ? `(${badge.tag})` : ''}
-                        </span>
-                      </div>
-                    );
-                  })()}
-                </div>
-              )}
-
-              <div className="space-y-1.5 text-xs font-semibold">
-                <div className="flex items-center justify-between text-purple-400">
-                  <span>Profundo:</span>
-                  <span>{formatMinutesToHHMM(activeTooltipData.sleep_deep_min)}</span>
-                </div>
-                <div className="flex items-center justify-between text-cyan-400">
-                  <span>REM:</span>
-                  <span>{formatMinutesToHHMM(activeTooltipData.sleep_rem_min)}</span>
-                </div>
-                <div className="flex items-center justify-between text-slate-300">
-                  <span>Leve:</span>
-                  <span>{formatMinutesToHHMM(activeTooltipData.sleep_light_min)}</span>
-                </div>
-                <div className="flex items-center justify-between text-amber-400">
-                  <span>Acordado:</span>
-                  <span>{formatMinutesToHHMM(activeTooltipData.sleep_awake_min)}</span>
-                </div>
-              </div>
-
-              {activeTooltipData.respiratory_rate_rpm != null && (
-                <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-cyan-400 font-semibold">
-                  <span className="flex items-center gap-1">
-                    <Wind className="h-3 w-3" aria-hidden="true" /> Freq. Resp.:
-                  </span>
-                  <span className="font-mono">{activeTooltipData.respiratory_rate_rpm.toFixed(1)} rpm</span>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Y-Axis Grid Lines & Chart Area */}
           <div className="relative h-64 flex flex-col justify-between pl-12 pr-4 border-b border-slate-200 dark:border-slate-800">
             {/* Grid Lines */}
@@ -369,6 +320,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
                     key={m.date_ref || idx}
                     tabIndex={0}
                     role="button"
+                    aria-pressed={isSelected}
                     aria-label={`Estágios do sono em ${m.date_ref}: Total ${formatMinutesToHHMM(m.sleep_minutes)}, Profundo ${formatMinutesToHHMM(m.sleep_deep_min)}, REM ${formatMinutesToHHMM(m.sleep_rem_min)}, Leve ${formatMinutesToHHMM(m.sleep_light_min)}, Acordado ${formatMinutesToHHMM(m.sleep_awake_min)}`}
                     style={{ left: (slots.center(m.date_ref) - slots.width * 0.45) + '%', width: slots.width * 0.9 + '%' }}
                     onClick={() => setHoveredMetric(m)}
@@ -452,25 +404,7 @@ export const SleepStagesChart: React.FC<SleepStagesChartProps> = ({
             })}
           </div>
 
-          {/* Chart Bottom Legend */}
-          <div className="flex items-center justify-center gap-6 mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs font-semibold">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-radius-sm bg-amber-500 inline-block" />
-              <span className="text-amber-800 dark:text-amber-300">Acordado</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-radius-sm bg-slate-500 inline-block" />
-              <span className="text-slate-600 dark:text-slate-300">Leve</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-radius-sm bg-purple-600 inline-block" />
-              <span className="text-purple-800 dark:text-purple-300">Profundo</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-radius-sm bg-cyan-500 inline-block" />
-              <span className="text-cyan-800 dark:text-cyan-300">REM</span>
-            </div>
-          </div>
+          {activeTooltipData && <SleepNightDetails night={activeTooltipData} />}
         </div>
       )}
     </div>

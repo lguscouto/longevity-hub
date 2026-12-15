@@ -4,6 +4,7 @@ import { Moon, RefreshCw } from 'lucide-react';
 import { ZeppRecoveryPanel } from './ZeppRecoveryPanel';
 import { requestJson } from '../lib/api';
 import { Button } from './ui';
+import './BioIntelligenceTheme.css';
 import {
   DailyMetric,
   MonthlySleepSummary,
@@ -170,12 +171,12 @@ export const SleepView: React.FC = () => {
   }, [activeRecords, selectedMonth, chartRange]);
 
   return (
-    <div className="space-y-8">
+    <div className="bio-intelligence-theme bio-intelligence-sleep space-y-8">
       {/* Header Banner */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+      <div data-sleep-header className="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <div className="p-2.5 rounded-xl bg-surface-tint text-brand border border-border-default">
               <Moon className="h-6 w-6" />
             </div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
@@ -204,7 +205,7 @@ export const SleepView: React.FC = () => {
       {/* Loading & Error States */}
       {loading && (
         <div className="glass-panel p-12 text-center text-slate-400 rounded-2xl flex flex-col items-center gap-3">
-          <RefreshCw className="h-8 w-8 animate-spin text-cyan-400" />
+          <RefreshCw className="h-8 w-8 animate-spin text-brand" />
           <p>Carregando histórico de sono...</p>
         </div>
       )}

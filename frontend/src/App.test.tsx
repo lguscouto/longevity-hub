@@ -244,7 +244,7 @@ describe('App', () => {
 
     // Click 'Perfil' tab
     await user.click(screen.getByRole('button', { name: /perfil/i }))
-    expect(await screen.findByText(/perfil do longevidade hub/i)).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Dados do Perfil' })).toBeInTheDocument()
   })
 
   it('separates exam history from biomarkers and supports direct navigation', async () => {
@@ -352,7 +352,7 @@ describe('App', () => {
 
     // Navega para Perfil
     await user.click(screen.getByRole('button', { name: /^perfil$/i }))
-    expect(await screen.findByText(/perfil do longevidade hub/i)).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Dados do Perfil' })).toBeInTheDocument()
 
     // Clica na sub-aba Integrações (presente na sub-barra e no seletor interno)
     const integracoesBtns = screen.getAllByRole('button', { name: /^integrações$/i })
@@ -487,5 +487,28 @@ describe('App', () => {
     expect(screen.getAllByText('Via Zepp').length).toBe(2)
     expect(screen.getByText('Último • 26/07')).toBeInTheDocument()
     expect(screen.queryByText('Medido')).not.toBeInTheDocument()
+  })
+
+  it('shows interrupted sync badge with detailed reason from /api/metrics/sync/status', async () => {
+    const original = requestJsonMock.getMockImplementation()!
+    requestJsonMock.mockImplementation((input, init) => {
+      if (String(input) === '/api/metrics/sync/status') {
+        return Promise.resolve({
+          active: false,
+          last_status: 'interrupted',
+          last_error: 'Sincronização anterior interrompida antes da conclusão (etapa: zepp).',
+        })
+      }
+      return original(input, init)
+    })
+
+    renderApp()
+
+    const badge = await screen.findByRole('button', { name: /sincronização interrompida/i })
+    expect(badge).toBeInTheDocument()
+    expect(badge).toHaveAttribute(
+      'title',
+      expect.stringContaining('etapa: zepp'),
+    )
   })
 })

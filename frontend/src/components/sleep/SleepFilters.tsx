@@ -51,7 +51,7 @@ export const SleepFilters: React.FC<SleepFiltersProps> = ({
             onClick={() => onSelectMonth('all')}
             className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 ${
               selectedMonth === 'all'
-                ? 'bg-cyan-800 text-white shadow-xs'
+              ? 'bg-action-primary text-content-inverse shadow-xs'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -66,7 +66,7 @@ export const SleepFilters: React.FC<SleepFiltersProps> = ({
                 onClick={() => onSelectMonth(m.monthKey)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all shrink-0 ${
                   isSelected
-                    ? 'bg-cyan-800 text-white shadow-xs'
+                  ? 'bg-action-primary text-content-inverse shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -85,7 +85,7 @@ export const SleepFilters: React.FC<SleepFiltersProps> = ({
             variant="ghost"
             size="sm"
             onClick={() => onSelectMonth('all')}
-            className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline font-semibold"
+            className="text-xs text-brand hover:underline font-semibold"
           >
             Limpar filtro
           </Button>

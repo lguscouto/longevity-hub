@@ -1443,17 +1443,118 @@ class LongevityRepository:
             conn.commit()
 
     def get_pipeline_runs(self, limit: int = 20) -> List[Dict[str, Any]]:
-        sql = """SELECT id, source, run_at, records_inserted, status, logs FROM pipeline_run
-                 WHERE source NOT LIKE 'SyncState:%' ORDER BY run_at DESC, id DESC LIMIT ?;"""
+        legacy_sql = """SELECT id, source, run_at, records_inserted, status, logs FROM pipeline_run
+                        WHERE source NOT LIKE 'SyncState:%' ORDER BY run_at DESC, id DESC LIMIT ?;"""
+        state_sql = """SELECT id, source, run_at, records_inserted, status, logs FROM pipeline_run
+                       WHERE source LIKE 'SyncState:%' ORDER BY id DESC LIMIT ?;"""
         with self._get_connection() as conn:
-            rows = conn.execute(sql, (limit,)).fetchall()
-            results: List[Dict[str, Any]] = []
-            for row in rows:
-                entry = dict(row)
-                raw_logs = entry.pop("logs", "") or ""
-                entry["log_summary"] = self._sanitize_log_summary(raw_logs)
-                results.append(entry)
-            return results
+            legacy_rows = conn.execute(legacy_sql, (limit,)).fetchall()
+            state_rows = list(reversed(conn.execute(state_sql, (max(limit * 8, 60),)).fetchall()))
+
+        results: List[Dict[str, Any]] = []
+        for row in legacy_rows:
+            entry = dict(row)
+            raw_logs = entry.pop("logs", "") or ""
+            entry["log_summary"] = self._sanitize_log_summary(raw_logs)
+            results.append(entry)
+
+        anomalies = self._extract_sync_state_anomalies([dict(r) for r in state_rows])
+        if anomalies:
+            results.extend(anomalies)
+            results.sort(key=lambda item: (str(item.get("run_at") or ""), int(item.get("id") or 0)), reverse=True)
+            results = results[:limit]
+        return results
+
+    def _extract_sync_state_anomalies(self, state_rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Expõe execuções interrompidas e contenções de lock no histórico sem poluir com estados normais."""
+        if not state_rows:
+            return []
+
+        from longevidade.sync_lock import SyncLockTimeoutError, file_sync_lock
+
+        stage_labels = {
+            "SyncState:zepp": "Zepp",
+            "SyncState:google_health": "Google Health",
+            "SyncState:hevy": "Hevy",
+        }
+        origin_labels = {
+            "http": "interface web",
+            "http-zepp": "interface web (Zepp)",
+            "http-google": "interface web (Google Health)",
+            "http-hevy": "interface web (Hevy)",
+            "scheduled": "agendador",
+            "webhook": "webhook",
+        }
+        origin_sources = {
+            "http": "SyncAll",
+            "http-zepp": "Zepp",
+            "http-google": "GoogleHealthAPI",
+            "http-hevy": "Hevy",
+            "scheduled": "ScheduledSync",
+            "webhook": "GoogleHealthAPI",
+        }
+
+        anomalies: List[Dict[str, Any]] = []
+        active_run: Optional[Dict[str, Any]] = None
+        active_stage: Optional[str] = None
+
+        def _make_interrupted(run_row: Dict[str, Any], stage_name: Optional[str]) -> Dict[str, Any]:
+            raw_origin = str(run_row.get("logs") or "").strip()
+            origin_label = origin_labels.get(raw_origin, raw_origin or "sistema")
+            stage_part = f" na etapa {stage_name}" if stage_name else ""
+            return {
+                "id": run_row["id"],
+                "source": origin_sources.get(raw_origin, "SyncAll"),
+                "run_at": run_row["run_at"],
+                "records_inserted": 0,
+                "status": "interrupted",
+                "log_summary": self._sanitize_log_summary(
+                    f"Sincronização interrompida{stage_part} antes da conclusão (origem: {origin_label})."
+                ),
+            }
+
+        for row in state_rows:
+            src = str(row.get("source") or "")
+            st = str(row.get("status") or "")
+            if src == "SyncState:lock" and st == "lock_busy":
+                raw_origin = str(row.get("logs") or "").strip()
+                origin_label = origin_labels.get(raw_origin, raw_origin or "sistema")
+                anomalies.append(
+                    {
+                        "id": row["id"],
+                        "source": "SyncLock",
+                        "run_at": row["run_at"],
+                        "records_inserted": 0,
+                        "status": "lock_busy",
+                        "log_summary": self._sanitize_log_summary(
+                            f"Sincronização bloqueada: outra operação ocupava o lock (origem: {origin_label})."
+                        ),
+                    }
+                )
+            elif src == "SyncState:run":
+                if st == "running":
+                    if active_run is not None:
+                        anomalies.append(_make_interrupted(active_run, active_stage))
+                    active_run = row
+                    active_stage = None
+                else:
+                    active_run = None
+                    active_stage = None
+            elif src in stage_labels and active_run is not None:
+                if st == "running":
+                    active_stage = stage_labels[src]
+
+        if active_run is not None:
+            lock_held = False
+            try:
+                with file_sync_lock(lock_path=Path(self.db_path).parent / "sync.lock", timeout_seconds=0):
+                    lock_held = False
+            except SyncLockTimeoutError:
+                lock_held = True
+            if not lock_held:
+                anomalies.append(_make_interrupted(active_run, active_stage))
+
+        return anomalies
 
     def get_latest_pipeline_event(
         self, sources: tuple[str, ...], statuses: tuple[str, ...] = (), *, older_than_source: str | None = None,

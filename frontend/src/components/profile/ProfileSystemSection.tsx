@@ -6,6 +6,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { PipelineStatusPanel, PipelineRun } from '../PipelineStatusPanel';
+import { SyncLogsPanel } from '../SyncLogsPanel';
 import { DataQualityPanel } from '../DataQualityPanel';
 import { StatusBadge, Button } from '../ui';
 
@@ -107,12 +108,13 @@ export const ProfileSystemSection: React.FC<ProfileSystemSectionProps> = ({
       </div>
 
       {/* Histórico de Sincronizações na parte de baixo do perfil */}
-      <div ref={historySectionRef}>
+      <div ref={historySectionRef} className="space-y-6">
         <PipelineStatusPanel
           runs={pipelineRuns}
           loading={pipelineLoading}
           onRefresh={onRefreshPipeline}
         />
+        <SyncLogsPanel />
       </div>
     </div>
   );

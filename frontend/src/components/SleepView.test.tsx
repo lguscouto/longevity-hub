@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { SleepView } from './SleepView';
 import { formatDateTimeDetails } from './sleep/types';
@@ -117,16 +117,17 @@ describe('SleepView', () => {
     expect(screen.getByText(/Histórico de sono — Setembro de 2026 \(2\)/i)).toBeInTheDocument();
 
     // Only September rows should be visible in table
-    expect(screen.getByText('02/09/2026')).toBeInTheDocument();
-    expect(screen.getByText('01/09/2026')).toBeInTheDocument();
-    expect(screen.queryByText('08/08/2026')).not.toBeInTheDocument();
+    const septemberHistory = within(screen.getByRole('table', { name: /Registros noturnos de sono/i }));
+    expect(septemberHistory.getByText('02/09/2026')).toBeInTheDocument();
+    expect(septemberHistory.getByText('01/09/2026')).toBeInTheDocument();
+    expect(septemberHistory.queryByText('08/08/2026')).not.toBeInTheDocument();
 
     // Reset back to All via "Limpar filtro"
     const clearBtn = screen.getByText('Limpar filtro');
     fireEvent.click(clearBtn);
 
     expect(screen.getByText('Histórico de sono (4)')).toBeInTheDocument();
-    expect(screen.getByText('08/08/2026')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: /Registros noturnos de sono/i })).getByText('08/08/2026')).toBeInTheDocument();
   });
 
   it('filters by month using quick pill buttons', async () => {
@@ -146,8 +147,9 @@ describe('SleepView', () => {
     fireEvent.click(agoPill);
 
     expect(screen.getByText(/Histórico de sono — Agosto de 2026 \(2\)/i)).toBeInTheDocument();
-    expect(screen.getByText('08/08/2026')).toBeInTheDocument();
-    expect(screen.queryByText('02/09/2026')).not.toBeInTheDocument();
+    const augustHistory = within(screen.getByRole('table', { name: /Registros noturnos de sono/i }));
+    expect(augustHistory.getByText('08/08/2026')).toBeInTheDocument();
+    expect(augustHistory.queryByText('02/09/2026')).not.toBeInTheDocument();
 
     // Click on Todos pill
     const todosPill = screen.getByRole('button', { name: 'Todos' });
@@ -235,7 +237,7 @@ describe('SleepView', () => {
     const btn30d = screen.getByRole('radio', { name: /30d/i });
     fireEvent.click(btn30d);
 
-    expect(btn30d).toHaveClass('bg-indigo-600');
+    expect(btn30d).toHaveAttribute('aria-checked', 'true');
   });
 
   it('renders sleep start, wake time, efficiency and respiratory rate across cards, monthly table and historical table', async () => {
@@ -271,11 +273,12 @@ describe('SleepView', () => {
     expect(screen.getByText('Horário médio para dormir')).toBeInTheDocument();
     expect(screen.getByText('Horário médio para acordar')).toBeInTheDocument();
     expect(screen.getByText('Regularidade')).toBeInTheDocument();
-    expect(screen.getByText('Frequência respiratória')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Resumo do sono' })).getByText('Frequência respiratória')).toBeInTheDocument();
 
     // Table columns & cards
-    expect(screen.getByText('Dormiu')).toBeInTheDocument();
-    expect(screen.getByText('Acordou')).toBeInTheDocument();
+    const history = within(screen.getByRole('table', { name: /Registros noturnos de sono/i }));
+    expect(history.getByText('Dormiu')).toBeInTheDocument();
+    expect(history.getByText('Acordou')).toBeInTheDocument();
     expect(screen.getAllByText('Eficiência').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Taxa Resp.').length).toBeGreaterThanOrEqual(1);
 
@@ -346,4 +349,3 @@ describe('SleepView', () => {
     expect(screen.getByText('Nenhum registro encontrado')).toBeInTheDocument();
   });
 });
-

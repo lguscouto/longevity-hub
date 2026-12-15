@@ -16,7 +16,6 @@ export interface RoutineTodayViewProps {
 }
 
 export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
-  selectedDate,
   supplements,
   pausedItems = [],
   takenIds,
@@ -26,37 +25,16 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
   onOpenAddModal,
 }) => {
   return (
-    <div className="space-y-6">
-      {/* Card de Progresso Geral da Adesão */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Activity className="h-4 w-4 text-emerald-500" />
-              Registros de uso em {formatIsoDatePtBr(selectedDate)}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Marque apenas o uso confirmado na data selecionada. Sem registro, o uso é desconhecido. Pausas na data selecionada ficam fora do percentual do plano atual.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              {takenIds.length} de {supplements.length} itens registrados
-            </span>
-            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              {supplements.length ? `${completionPct}%` : '—'}
-            </span>
-          </div>
+    <div className="space-y-4">
+      <section className="bio-routine-progress" aria-labelledby="routine-progress-title">
+        <h3 id="routine-progress-title"><Activity aria-hidden="true" /> Registros do dia</h3>
+        <div className="bio-routine-progress-label">
+          {supplements.length > 0 && <strong>{completionPct}%</strong>}
+          <span>{takenIds.length} de {supplements.length} itens registrados</span>
         </div>
-
-        {/* Barra de Progresso */}
-        <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
-          <div
-            className="bg-emerald-500 h-2.5 rounded-full transition-all duration-300 ease-out"
-            style={{ width: `${completionPct}%` }}
-          />
-        </div>
-      </div>
+        {supplements.length > 0 && <progress aria-labelledby="routine-progress-title" value={takenIds.length} max={supplements.length} />}
+        <p>Marque apenas o uso confirmado. Sem registro, o uso é desconhecido.</p>
+      </section>
 
       {pausedItems.length > 0 && (
         <section className="rounded-radius-lg border border-border-default bg-surface-panel p-4" aria-labelledby="routine-paused-title">
@@ -99,21 +77,18 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
             return (
               <div key={period.key} className="space-y-3">
                 {/* Cabeçalho do Período */}
-                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+                <div className="bio-routine-period">
                   <div className="flex items-center gap-2">
                     <div className={`p-1.5 rounded-lg border ${period.accentColor}`}>
                       <PeriodIcon className="h-4 w-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                      <h4>
                         {period.label}
                       </h4>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {period.description}
-                      </span>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span>
                     {takenCount} de {items.length} com registro
                   </span>
                 </div>
@@ -130,31 +105,18 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                         onClick={() => onToggleLog(supp.id)}
                         aria-pressed={isTaken}
                         aria-label={`Marcar dose de ${supp.name} · ${isTaken ? 'Tomado' : 'Sem registro'}`}
-                        className={`w-full p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 text-left focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none ${
-                          isTaken
-                            ? 'bg-emerald-500/10 dark:bg-emerald-950/20 border-emerald-500/30 dark:border-emerald-500/40 text-slate-900 dark:text-white shadow-sm'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
-                        }`}
+                        className="bio-routine-dose"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="shrink-0" aria-hidden="true">
+                          <span className="bio-routine-dose-icon" aria-hidden="true">
                             {isTaken ? (
-                              <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+                              <CheckCircle2 />
                             ) : (
-                              <Circle className="h-6 w-6 text-slate-400 dark:text-slate-600" />
+                              <Circle />
                             )}
                           </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h5
-                                className={`text-sm font-bold truncate ${
-                                  isTaken
-                                    ? 'line-through text-slate-500 dark:text-slate-400'
-                                    : 'text-slate-900 dark:text-white'
-                                }`}
-                              >
-                                {supp.name}
-                              </h5>
+                          <span className="bio-routine-dose-body">
+                            <strong>{supp.name}</strong>
+                            <span className="bio-routine-dose-tags">
                               <span
                                 className={`text-xs uppercase font-extrabold px-1.5 py-0.5 rounded border ${getCategoryBadgeClasses(
                                   supp.category
@@ -162,25 +124,11 @@ export const RoutineTodayView: React.FC<RoutineTodayViewProps> = ({
                               >
                                 {supp.category || 'Suplemento'}
                               </span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1 text-xs text-content-secondary mt-0.5">
-                              <span className="font-extrabold text-cyan-600 dark:text-cyan-400">
-                                {supp.dosage}
-                              </span>
-                              <span>•</span>
-                              <span>Plano · {[supp.frequency, supp.timing].filter(Boolean).join(' · ') || 'Sem horário ou frequência'}</span>
-                            </div>
-                            {supp.notes && (
-                              <p className="text-xs text-content-secondary break-words mt-1">
-                                {supp.notes}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <span className="text-xs font-semibold text-content-secondary shrink-0">
-                          {isTaken ? 'Tomado' : 'Sem registro'}
-                        </span>
+                              <span className="bio-routine-dose-status">{isTaken ? 'Tomado' : 'Sem registro'}</span>
+                            </span>
+                            <span><b>{supp.dosage}</b> · Plano · {[supp.frequency, supp.timing].filter(Boolean).join(' · ') || 'Sem horário ou frequência'}</span>
+                            {supp.notes && <span>{supp.notes}</span>}
+                          </span>
                       </button>
                     );
                   })}

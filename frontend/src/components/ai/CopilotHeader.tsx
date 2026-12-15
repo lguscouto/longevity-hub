@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, Sparkles, Cpu, ShieldCheck, RefreshCw, Settings } from 'lucide-react';
+import { ChevronDown, Sparkles, ShieldCheck, Settings } from 'lucide-react';
 import { Button, IconButton } from '../ui';
 import { TimeWindow } from './types';
 
@@ -26,110 +26,81 @@ export const CopilotHeader: React.FC<CopilotHeaderProps> = ({
   onOpenSettings,
   onGenerateAnalysis,
 }) => {
+  const periods = [
+    { window: 'today', label: 'Hoje (24h)', description: 'Recuperação, sono da última noite e medições de hoje' },
+    { window: '7d', label: 'Semana (7d)', description: 'Médias dos últimos 7 dias, recuperação semanal e carga de treinos' },
+    { window: '30d', label: 'Mês (30d)', description: 'Visão geral dos últimos 30 dias com exames de sangue, estimativas de idade biológica e rotina' },
+  ] as const;
+
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-radius-lg p-4 sm:p-6 shadow-xs relative overflow-hidden">
-      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-radius-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 text-xs font-bold uppercase tracking-wider flex items-center gap-1 shrink-0">
-              <Sparkles className="h-3 w-3" aria-hidden="true" /> Copiloto de IA
-            </span>
-            {/* Peso visual contido para o modelo (U22-P1-46) */}
-            <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Cpu className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" aria-hidden="true" />
-              Modelo: <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{selectedModel.split('/')[1] || selectedModel}</span> ({activeProvider})
-            </span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-            Copiloto de Longevidade
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl">
-            Visão integrada dos seus exames de sangue, estimativas de idade biológica, sono,
-            recuperação, glicemia e rotina diária.
-          </p>
-          <div
-            role="status"
-            aria-label="Aviso de envio para IA externa"
-            className="mt-3 max-w-2xl rounded-radius-md border border-cyan-500/20 bg-cyan-500/5 p-3 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2"
-          >
-            <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" aria-hidden="true" />
-            <div className="space-y-1">
-              <p>
-                Envio externo:{' '}
-                <strong className="text-slate-900 dark:text-white">
-                  {activeProvider.toUpperCase()}
-                </strong>{' '}
-                · <strong className="text-slate-900 dark:text-white">{selectedModel}</strong> ·{' '}
-                <strong className="text-slate-900 dark:text-white">{privacyModeLabel}</strong>
-              </p>
-              <p className="text-slate-500 dark:text-slate-400">{privacyModeDescription}</p>
-              <p>As respostas são informativas e podem conter erros. Dados insuficientes de recuperação limitam recomendações de treino; confirme decisões de saúde com um profissional.</p>
-            </div>
+    <section data-bio-theme-surface className="copilot-intro" aria-labelledby="copilot-heading">
+      <div className="copilot-intro-main">
+        <div className="flex items-start gap-3">
+          <span className="copilot-intro-icon" aria-hidden="true"><Sparkles size={22} /></span>
+          <div>
+            <h2 id="copilot-heading" className="font-extrabold tracking-tight text-xl sm:text-2xl">
+              Copiloto de Longevidade
+            </h2>
+            <p className="text-sm leading-snug text-content-secondary">
+              Explore seus dados de saúde por período.
+            </p>
           </div>
         </div>
+        <IconButton
+          icon={Settings}
+          onClick={onOpenSettings}
+          aria-label="Configurar chaves de API e provedores"
+          title="Configurar chaves de API e provedores"
+          variant="secondary"
+          size="md"
+        />
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          <IconButton
-            icon={Settings}
-            onClick={onOpenSettings}
-            aria-label="Configurar chaves de API e provedores"
-            title="Configurar chaves de API e provedores"
-            variant="secondary"
-            size="md"
-          />
-
-          {/* Grupo de Análise Rápida: Hoje (24h) | Semana (7d) | Mês (30d) com prevenção de concorrência (U22-P1-50) */}
-          <div className="flex items-center gap-1.5 p-1 rounded-radius-md bg-slate-200/60 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/60 shrink-0">
+      <div className="copilot-intro-controls">
+        <div role="group" aria-label="Gerar análise por período" className="copilot-periods">
+          {periods.map(({ window, label, description }) => (
             <Button
+              key={window}
               type="button"
-              variant={generatingWindow === 'today' ? 'primary' : 'secondary'}
+              variant={generatingWindow === window ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => onGenerateAnalysis('today')}
+              onClick={() => onGenerateAnalysis(window)}
               disabled={isGenerating || !hasApiKey}
-              loading={generatingWindow === 'today'}
-              loadingText="Analisando..."
-              leftIcon={generatingWindow !== 'today' ? RefreshCw : undefined}
-              title="Recuperação, sono da última noite e medições de hoje"
-              className="text-xs font-bold min-h-0 h-auto py-1.5 px-3"
+              loading={generatingWindow === window}
+              loadingText="Analisando"
+              title={description}
+              className="copilot-period"
             >
-              Hoje (24h)
+              {label}
             </Button>
+          ))}
+        </div>
 
-            <Button
-              type="button"
-              variant={generatingWindow === '7d' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => onGenerateAnalysis('7d')}
-              disabled={isGenerating || !hasApiKey}
-              loading={generatingWindow === '7d'}
-              loadingText="Analisando..."
-              leftIcon={generatingWindow !== '7d' ? RefreshCw : undefined}
-              title="Médias dos últimos 7 dias, recuperação semanal e carga de treinos"
-              className="text-xs font-bold min-h-0 h-auto py-1.5 px-3"
-            >
-              Semana (7d)
-            </Button>
-
-            <Button
-              type="button"
-              variant={generatingWindow === '30d' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => onGenerateAnalysis('30d')}
-              disabled={isGenerating || !hasApiKey}
-              loading={generatingWindow === '30d'}
-              loadingText="Analisando..."
-              leftIcon={generatingWindow !== '30d' ? RefreshCw : undefined}
-              title="Visão geral dos últimos 30 dias com exames de sangue, estimativas de idade biológica e rotina"
-              className="text-xs font-bold min-h-0 h-auto py-1.5 px-3"
-            >
-              Mês (30d)
-            </Button>
+        <div className="copilot-disclosure">
+          <div role="status" aria-label="Aviso de envio para IA externa" className="flex items-start gap-2">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="font-semibold">Envio externo com revisão prévia</p>
+              <p className="text-content-secondary [overflow-wrap:anywhere]">
+                <strong>{activeProvider.toUpperCase()}</strong> · <span>{selectedModel}</span> · {privacyModeLabel}
+              </p>
+            </div>
           </div>
+          <details className="copilot-privacy">
+            <summary>
+              <ChevronDown size={16} aria-hidden="true" />
+              Orientações e privacidade
+            </summary>
+            <div className="space-y-2 text-content-secondary">
+              <p>{privacyModeDescription}</p>
+              <p>As respostas são informativas e podem conter erros. Dados insuficientes de recuperação limitam recomendações de treino. Confirme decisões de saúde com um profissional.</p>
+            </div>
+          </details>
         </div>
       </div>
 
       {!hasApiKey && (
-        <div className="mt-4 p-3 rounded-radius-md bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between">
+        <div className="mt-3 p-3 rounded-radius-md bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
@@ -141,12 +112,12 @@ export const CopilotHeader: React.FC<CopilotHeaderProps> = ({
             variant="ghost"
             size="sm"
             onClick={onOpenSettings}
-            className="font-bold underline hover:text-slate-900 dark:hover:text-white p-0 min-h-0 h-auto"
+            className="font-bold underline hover:text-slate-900 dark:hover:text-white min-h-[44px]"
           >
             Configurar agora
           </Button>
         </div>
       )}
-    </div>
+    </section>
   );
 };

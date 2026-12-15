@@ -65,6 +65,7 @@ import type { SyncProgress, SyncResult } from './components/SyncProgressModal'
 import { DashboardEditor } from './components/dashboard/DashboardEditor'
 import { CustomDashboard } from './components/dashboard/CustomDashboard'
 import { ReadinessPanel } from './components/dashboard/ReadinessPanel'
+import { LongevityHistory } from './components/dashboard/FormaViva'
 import { HealthPillars } from './components/dashboard/HealthPillars'
 import { HealthHeatmap, HubInsights, WeeklySummary } from './components/dashboard/HubFollowup'
 import { calendarRange } from './components/dashboard/dateRange'
@@ -335,6 +336,7 @@ export default function App({
     ? profileDateFormatter(profile.timezone, { dateStyle: 'short', timeStyle: 'short' }).format(lastSyncDate)
     : null
   const [syncState, setSyncState] = useState<SyncState>('never')
+  const [syncErrorMessage, setSyncErrorMessage] = useState<string | null>(null)
   const [dataCoveredUntil, setDataCoveredUntil] = useState<string | null>(null)
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null)
   const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null)
@@ -630,7 +632,7 @@ export default function App({
         needsAge ? optional<any>('/api/kdm/latest', 'KDM', null) : null,
         activeTab === 'n-of-1' ? optional<any[]>('/api/n-of-1', 'Experimentos', []) : [],
 
-        optional<{ last_sync?: string | null; last_status?: string | null } | null>('/api/metrics/sync/status', 'Sincronização', null),
+        optional<{ last_sync?: string | null; last_status?: string | null; last_error?: string | null } | null>('/api/metrics/sync/status', 'Sincronização', null),
       ])
       if (sequence !== refreshSequence.current) return
       setModuleErrors(errorsMap)
@@ -639,9 +641,11 @@ export default function App({
         const timestamp = syncStatus.last_sync.replace(' ', 'T')
         setLastSyncAt(/(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp) ? timestamp : `${timestamp}Z`)
       } else setLastSyncAt(null)
+      setSyncErrorMessage(syncStatus?.last_error ?? null)
       if (syncStatus?.last_status === 'success' || syncStatus?.last_status === 'ok') setSyncState('success')
       else if (syncStatus?.last_status === 'partial') setSyncState('partial')
-      else if (syncStatus?.last_status === 'error' || syncStatus?.last_status === 'interrupted') setSyncState('error')
+      else if (syncStatus?.last_status === 'interrupted') setSyncState('interrupted')
+      else if (syncStatus?.last_status === 'error') setSyncState('error')
       else if (syncStatus?.last_status === 'not_configured') setSyncState('disconnected')
       else if (syncStatus?.last_status === 'running') setSyncState('syncing')
       else if (syncStatus) setSyncState('never')
@@ -780,6 +784,7 @@ export default function App({
           })
         } else {
           setSyncState('success')
+          setSyncErrorMessage(null)
           showToast({
             title: 'Sincronização concluída',
             message: importedTotal > 0 ? `${importedTotal} novos registros sincronizados (Zepp, Google e Hevy).` : 'Sincronização concluída. Não encontramos dados novos.',
@@ -799,7 +804,7 @@ export default function App({
         })
         showToast({
           title: 'Sincronização em andamento',
-          message: 'A sincronização do Zepp já está em andamento. Aguarde a conclusão.',
+          message: caught.message || 'A sincronização do Zepp já está em andamento. Aguarde a conclusão.',
           type: 'warning',
         })
       } else {
@@ -808,6 +813,7 @@ export default function App({
         const errMsg = caught instanceof ApiError ? caught.message : 'Falha ao sincronizar as fontes.'
         const isExp = errMsg.toLowerCase().includes('token') || errMsg.toLowerCase().includes('expirad')
         setSyncState(isExp ? 'expired' : 'error')
+        setSyncErrorMessage(errMsg)
         setSyncResult({
           status: isExp ? 'expired' : 'error',
           message: errMsg,
@@ -1049,6 +1055,9 @@ export default function App({
         return <ReadinessPanel
           selectedDate={selectedDate}
           refreshKey={guidanceRevision}
+          formaViva={dashboardPreferences.active === 'hub3'}
+          daily={customActiveMetric}
+          measurements={customMetrics}
           favoriteMetrics={dashboardPreferences.favoriteMetrics}
           onToggleFavorite={metric => setDashboardPreferences(current => ({
             ...current,
@@ -1071,13 +1080,13 @@ export default function App({
       case 'insights':
         return <HubInsights selectedDate={selectedDate} refreshKey={guidanceRevision} />
       case 'weekly':
-        return <WeeklySummary selectedDate={selectedDate} refreshKey={guidanceRevision} onSelectDate={day => {
+        return <WeeklySummary selectedDate={selectedDate} formaViva={dashboardPreferences.active === 'hub3'} refreshKey={guidanceRevision} onSelectDate={day => {
           setSelectedDate(day)
           document.getElementById('dashboard-date-controls')?.focus()
         }} />
       case 'longevity':
         return (
-          <section aria-label="Painel de longevidade" className="surface-card space-y-4 rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
+          <section aria-label="Painel de longevidade" className="surface-card fv-longevity space-y-4 rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
             <header>
               <h3 className="text-lg font-bold text-slate-950 dark:text-white">Longevidade</h3>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Idades biológicas e medidas relacionadas são exibidas separadamente, com método e data disponíveis.</p>
@@ -1087,7 +1096,7 @@ export default function App({
               <div className="rounded-radius-md bg-surface-canvas p-3"><p className="text-xs text-content-secondary">VO₂ máximo · {customActiveMetric?.vo2_max_measured_at ?? 'data não informada'}</p><p className="mt-1 font-semibold tabular-nums">{customActiveMetric?.vo2_max != null ? `${formatDecimal(customActiveMetric.vo2_max)} mL/kg/min` : 'Sem registro nesta data'}</p></div>
               <div className="rounded-radius-md bg-surface-canvas p-3"><p className="text-xs text-content-secondary">Estimativas biológicas</p><p className="mt-1 text-sm text-slate-700 dark:text-slate-300">PhenoAge e KDM têm metodologias e limitações distintas.</p></div>
             </div>
-            {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <>{historicalAgeNotice}<PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} /></>}
+            {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <>{historicalAgeNotice}<PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} />{dashboardPreferences.active === 'hub3' && <LongevityHistory history={phenoHistory} selectedDate={selectedDate} />}</>}
           </section>
         )
       case 'metrics':
@@ -1153,8 +1162,10 @@ export default function App({
             </div>
           </details>
         )
-      case 'energy':
-        return <EnergyCircadianWidget selectedDate={selectedDate} />
+      case 'energy': {
+        const energy = <EnergyCircadianWidget selectedDate={selectedDate} />
+        return dashboardPreferences.active === 'hub3' ? <details className="fv-evidence"><summary>Energia e ritmo circadiano</summary>{energy}</details> : energy
+      }
       case 'age':
         return moduleErrors['PhenoAge'] || moduleErrors['KDM']
           ? <div role="status" className="surface-card rounded-radius-xl p-4">Não foi possível carregar as estimativas de idade biológica.</div>
@@ -1249,6 +1260,7 @@ export default function App({
           lastSyncTime={lastSyncTime}
           syncState={moduleErrors['Sincronização'] ? 'unavailable' :
             syncState === 'success' && evaluateSyncStale(lastSyncAt) ? 'stale' : syncState}
+          syncErrorMessage={syncErrorMessage}
           dataCoveredUntil={dataCoveredUntil}
           onOpenSyncStatus={() => isSyncing || isSyncingGoogle ? setIsSyncModalOpen(true) : handleSelectTab('integrations')}
         />

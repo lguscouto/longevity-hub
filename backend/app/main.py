@@ -103,12 +103,71 @@ LOCAL_ALLOWED_ORIGIN_REGEX = _get_cors_origin_regex()
 
 
 def _run_startup_reconcile(db_path: Path) -> None:
+    import time
+    from longevidade.context.safe_reconcile import needs_timeline_reconcile, reconcile_with_backup
+    from longevidade.sync_lock import SyncLockTimeoutError, read_sync_lock_owner
+    from longevidade.sync_logging import append_sync_log
+
+    if not needs_timeline_reconcile(db_path):
+        append_sync_log(
+            db_path,
+            "INFO",
+            origin="startup",
+            source="reconcile",
+            event="startup_reconcile_skipped",
+            status="skipped",
+            message="Reconciliação inicial dispensada: linha do tempo já atualizada (sync.lock livre).",
+        )
+        return
+
+    started = time.monotonic()
+    append_sync_log(
+        db_path,
+        "INFO",
+        origin="startup",
+        source="reconcile",
+        event="startup_reconcile_start",
+        status="running",
+        message="Iniciando backup e reconciliação da linha do tempo na inicialização do servidor.",
+    )
     try:
         from longevidade.context.service import get_timeline_service
         service = get_timeline_service(db_path)
-        from longevidade.context.safe_reconcile import reconcile_with_backup
-        reconcile_with_backup(service, db_path)
-    except Exception:
+        reconcile_with_backup(service, db_path, lock_owner="startup_reconcile")
+        append_sync_log(
+            db_path,
+            "INFO",
+            origin="startup",
+            source="reconcile",
+            event="startup_reconcile_done",
+            status="success",
+            duration_s=time.monotonic() - started,
+            message="Backup e reconciliação inicial da linha do tempo concluídos.",
+        )
+    except SyncLockTimeoutError:
+        holder = read_sync_lock_owner(db_path.parent / "sync.lock")
+        holder_msg = f" (operação ativa: {holder['label']})" if holder and holder.get("label") else ""
+        append_sync_log(
+            db_path,
+            "WARNING",
+            origin="startup",
+            source="reconcile",
+            event="lock_busy",
+            status="lock_busy",
+            message=f"Reconciliação inicial adiada: lock ocupado{holder_msg}.",
+        )
+    except Exception as exc:
+        append_sync_log(
+            db_path,
+            "WARNING",
+            origin="startup",
+            source="reconcile",
+            event="startup_reconcile_error",
+            status="error",
+            duration_s=time.monotonic() - started,
+            error_type=type(exc).__name__,
+            message="Reconciliação inicial não concluída; consulte o estado da linha do tempo.",
+        )
         logging.getLogger(__name__).warning('Reconciliação inicial não concluída; consulte o estado da linha do tempo.')
 
 

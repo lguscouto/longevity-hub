@@ -413,6 +413,7 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
   onOpenExerciseMedia,
 }) => {
   const isHevy = workout.source?.toLowerCase() === 'hevy'
+  const isZepp = workout.source?.toLowerCase() === 'zepp'
   const exercises: WorkoutExercise[] = Array.isArray(details.exercises) ? details.exercises : []
   const zeppExtraMetrics = ZEPP_DETAIL_METRICS.flatMap((metric) => {
     const value = findZeppNumber(details.zepp_summary, metric.aliases) ?? findZeppNumber(details.zepp_detail, metric.aliases)
@@ -424,7 +425,7 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
     (workout.training_effect != null && workout.training_effect > 0 ? workout.training_effect / 10 : null)
 
   return (
-    <div className="bg-white dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700/80 rounded-radius-xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-200">
+    <article className="bio-workout-session" data-workout-source={isHevy ? 'Hevy' : isZepp ? 'Zepp' : undefined}>
       {/* Header do Card (Clicável) */}
       {/* ds-exception: DSX-015 */}
       <button
@@ -432,16 +433,12 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
         onClick={() => onToggleExpand(workout.id)}
         aria-expanded={isExpanded}
         aria-label={`${isExpanded ? 'Recolher' : 'Expandir'} detalhes do treino ${workout.title || workout.category}`}
-        className="w-full text-left p-4 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+        className="bio-workout-session-toggle"
       >
-        <div className="flex items-center gap-3.5">
+        <div className="bio-workout-session-heading">
           {/* Badge de Ícone da Fonte */}
           <div
-            className={`p-2.5 rounded-radius-lg border flex-shrink-0 ${
-              isHevy
-                ? 'bg-purple-50 dark:bg-purple-500/10 border-purple-200 dark:border-purple-500/30 text-purple-600 dark:text-purple-400'
-                : 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-            }`}
+            className="bio-workout-session-icon"
           >
             {isHevy ? (
               <Dumbbell className="h-5 w-5" aria-hidden="true" />
@@ -450,22 +447,16 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
             )}
           </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-slate-900 dark:text-white text-base">
                 {workout.title || workout.category}
               </span>
-              <span
-                className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-radius-full border ${
-                  isHevy
-                    ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/20'
-                    : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/20'
-                }`}
-              >
+              <span className="bio-workout-session-source">
                 {workout.source || 'Origem não informada'}
               </span>
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
+            <div className="bio-workout-session-meta">
               <span>{formatDate(workout.workout_date)}</span>
               {workout.workout_time && workout.workout_time !== '00:00' && (
                 <>
@@ -480,8 +471,8 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
         </div>
 
         {/* Resumo da Sessão (unificado para Hevy e Zepp) */}
-        <div className="flex items-center gap-4 text-right">
-          <div className="flex items-center flex-wrap justify-end gap-3 text-xs">
+        <div className="bio-workout-session-stats">
+          <div className="bio-workout-session-values">
             {workout.volume_kg != null && workout.volume_kg > 0 ? (
               <div className="text-right">
                 <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">Volume</span>
@@ -512,7 +503,7 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
 
             {resolvedAerobicTe != null && resolvedAerobicTe > 0 && (
               <div className="text-right">
-                <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">TE</span>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">Efeito aeróbico</span>
                 <span className="font-bold text-cyan-700 dark:text-cyan-300">{resolvedAerobicTe.toFixed(1)}</span>
               </div>
             )}
@@ -524,7 +515,7 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
           </div>
 
           {/* Chevron */}
-          <div className="text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-white p-1">
+          <div className="bio-workout-session-chevron" aria-hidden="true">
             {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
           </div>
         </div>
@@ -726,6 +717,6 @@ export const WorkoutSessionCard: React.FC<WorkoutSessionCardProps> = ({
           )}
         </div>
       )}
-    </div>
+    </article>
   )
 }

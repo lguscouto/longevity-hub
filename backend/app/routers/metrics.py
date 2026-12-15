@@ -1,5 +1,6 @@
 import threading
 import logging
+import time
 from datetime import date, datetime, timezone
 from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Query
@@ -12,6 +13,7 @@ from longevidade.db.schema import initialize_db
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.zepp_importer import import_zepp_data
 from longevidade.ingestion.google_importer import import_google_health_data
+from longevidade.sync_logging import append_sync_log
 from longevidade.sync_status import SyncRun, get_sync_snapshot, record_sync_contention, sync_outcome, track_sync
 
 router = APIRouter(prefix="/api/metrics", tags=["Metrics"])
@@ -198,25 +200,51 @@ def sync_all_sources(days: Optional[int] = Query(None), full: bool = Query(False
 
 
 def _execute_sync(days: Optional[int] = None, full: bool = False, include_hevy: bool = True):
+    db_path = get_db_path()
+    origin = "http" if include_hevy else "http-zepp"
     if not _zepp_sync_lock.acquire(blocking=False):
-        record_sync_contention(get_db_path(), "http")
+        record_sync_contention(db_path, origin)
+        append_sync_log(
+            db_path,
+            "WARNING",
+            origin=origin,
+            source="lock",
+            event="lock_busy",
+            status="lock_busy",
+            message="Sincronização recusada (HTTP 409): outra sincronização HTTP já está em andamento no servidor.",
+        )
         raise HTTPException(
             status_code=409,
             detail="Sincronização com a nuvem Zepp já está em andamento. Aguarde a conclusão da sincronização atual.",
         )
 
     try:
-        from longevidade.sync_lock import file_sync_lock, SyncLockTimeoutError
+        from longevidade.sync_lock import file_sync_lock, read_sync_lock_owner, SyncLockTimeoutError
 
-        lock_file = get_db_path().parent / "sync.lock"
+        lock_file = db_path.parent / "sync.lock"
+        lock_owner = "http_sync" if include_hevy else "http_zepp"
         try:
-            with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1):
+            with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1, owner=lock_owner):
                 return _execute_sync_locked(days=days, full=full, include_hevy=include_hevy)
         except SyncLockTimeoutError:
-            record_sync_contention(get_db_path(), "http")
+            record_sync_contention(db_path, origin)
+            holder = read_sync_lock_owner(lock_file)
+            holder_note = f" ({holder['label']})" if holder and holder.get("label") else ""
+            append_sync_log(
+                db_path,
+                "WARNING",
+                origin=origin,
+                source="lock",
+                event="lock_busy",
+                status="lock_busy",
+                message=f"Sincronização recusada (HTTP 409): lock de arquivo ocupado{holder_note}.",
+            )
             raise HTTPException(
                 status_code=409,
-                detail="Outra operação de sincronização está em andamento no sistema operacional (lock de arquivo ocupado).",
+                detail=(
+                    f"Outra operação de sincronização está em andamento no sistema operacional"
+                    f"{holder_note} (lock de arquivo ocupado)."
+                ),
             )
     finally:
         _zepp_sync_lock.release()
@@ -231,6 +259,9 @@ def _execute_sync_locked(days: Optional[int] = None, full: bool = False, include
 
 
 def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_hevy: bool):
+    started_monotonic = time.monotonic()
+    origin = run.origin
+    db_path = run.repo.db_path
     _zepp_sync_state["is_syncing"] = True
     _zepp_sync_state["started_at"] = datetime.now(timezone.utc).isoformat()
     _zepp_sync_state["last_status"] = "running"
@@ -241,22 +272,63 @@ def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_he
         "hevy": "pending" if include_hevy else "skipped",
     }
     _zepp_sync_state["current_source"] = "zepp"
+    append_sync_log(
+        db_path,
+        "INFO",
+        origin=origin,
+        source="sync",
+        event="sync_start",
+        status="running",
+        message=f"Iniciando sincronização manual (modo={'full' if full else 'incremental'}, days={days or 'auto'}, hevy={'sim' if include_hevy else 'não'}).",
+    )
     try:
         repo = run.repo
 
         # 1. Importa dados do Zepp (Fonte primária de wearable)
         run.start("zepp")
+        zepp_started = time.monotonic()
         zepp_result = import_zepp_data(ZEPP_DATA_DIR, repo, days=days, full=full)
         zepp_outcome = run.finish("zepp", zepp_result)
+        zepp_elapsed = time.monotonic() - zepp_started
 
         # Não mascarar falha de coleta Zepp como sucesso nem reconciliar fontes
         # secundárias sobre snapshots sabidamente antigos.
         if zepp_outcome == "error":
             _set_sync_progress("zepp", zepp="error")
+            exc_type = zepp_result.get("exception_type") if isinstance(zepp_result, dict) else None
+            safe_diag = (
+                zepp_result.get("exception_message")
+                if isinstance(zepp_result, dict) and exc_type in {"ZeppCloudFetchError", "ZeppAuthError", "MISSING_CONFIGURATION"}
+                else None
+            )
+            append_sync_log(
+                db_path,
+                "ERROR",
+                origin=origin,
+                source="zepp",
+                event="source_failed",
+                status="error",
+                duration_s=zepp_elapsed,
+                error_type=str(exc_type) if exc_type else "ZeppSyncError",
+                message=f"Falha na sincronização Zepp: {safe_diag}" if safe_diag else "Falha na sincronização Zepp.",
+            )
             detail = "Não foi possível atualizar os dados do Zepp."
             _zepp_sync_state["last_status"] = "error"
             _zepp_sync_state["last_error"] = detail
             raise HTTPException(status_code=502, detail=detail)
+        append_sync_log(
+            db_path,
+            "INFO" if zepp_outcome in {"success", "no_new_data"} else "WARNING",
+            origin=origin,
+            source="zepp",
+            event="source_done",
+            status=zepp_outcome,
+            duration_s=zepp_elapsed,
+            message=(
+                f"Zepp concluído: outcome={zepp_outcome}, "
+                f"inseridos={zepp_result.get('records_inserted', 0) if isinstance(zepp_result, dict) else zepp_result}."
+            ),
+        )
         _set_sync_progress(
             "google_health",
             zepp=_sync_source_status(zepp_result),
@@ -268,15 +340,38 @@ def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_he
         from longevidade.ingestion.google_importer import sync_google_health_api
 
         run.start("google_health")
+        gh_started = time.monotonic()
+        gh_mode = "local"
+        gh_reauth = False
+        gh_err_type: str | None = None
         try:
             gh_client = GoogleHealthClient()
-            if gh_client.is_authenticated() and not gh_client.is_reauthentication_required():
+            gh_reauth = gh_client.is_reauthentication_required()
+            if gh_client.is_authenticated() and not gh_reauth:
+                gh_mode = "api_v4"
                 google_result = sync_google_health_api(repo=repo, days=days or 90, client=gh_client)
             else:
                 google_result = import_google_health_data(GOOGLE_DATA_DIR, repo)
-        except Exception:
+        except Exception as exc:
+            gh_err_type = type(exc).__name__
             google_result = {"status": "error", "records_inserted": 0}
-        run.finish("google_health", google_result)
+        gh_outcome = run.finish("google_health", google_result)
+        gh_elapsed = time.monotonic() - gh_started
+        append_sync_log(
+            db_path,
+            "ERROR" if gh_outcome == "error" else ("WARNING" if gh_outcome == "partial" else "INFO"),
+            origin=origin,
+            source="google_health",
+            event="source_failed" if gh_outcome == "error" else "source_done",
+            status=gh_outcome,
+            duration_s=gh_elapsed,
+            error_type=gh_err_type,
+            message=(
+                f"Google Health ({gh_mode}) concluído: outcome={gh_outcome}, "
+                f"inseridos={google_result.get('records_inserted', 0) if isinstance(google_result, dict) else 0}"
+                f"{'; API v4 exige reautenticação' if gh_reauth and gh_mode == 'local' else ''}."
+            ),
+        )
         _set_sync_progress(
             "hevy" if include_hevy else "finalizing",
             google_health=_sync_source_status(google_result),
@@ -288,6 +383,8 @@ def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_he
         if include_hevy:
             _set_sync_progress("hevy", hevy="running")
             run.start("hevy")
+            hevy_started = time.monotonic()
+            hevy_err_type: str | None = None
             try:
                 from longevidade.ingestion.hevy_client import (
                     HevyClient,
@@ -309,14 +406,26 @@ def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_he
                         "reason": "Chave da API do Hevy não configurada.",
                         "records_inserted": 0,
                     }
-            except Exception:
+            except Exception as exc:
+                hevy_err_type = type(exc).__name__
                 hevy_result = {
                     "status": "error",
                     "records_inserted": 0,
                     "summary": "Não foi possível sincronizar o Hevy.",
                 }
             _set_sync_progress("finalizing", hevy=_sync_source_status(hevy_result))
-            run.finish("hevy", hevy_result)
+            hevy_outcome = run.finish("hevy", hevy_result)
+            append_sync_log(
+                db_path,
+                "ERROR" if hevy_outcome == "error" else ("WARNING" if hevy_outcome == "partial" else "INFO"),
+                origin=origin,
+                source="hevy",
+                event="source_failed" if hevy_outcome == "error" else "source_done",
+                status=hevy_outcome,
+                duration_s=time.monotonic() - hevy_started,
+                error_type=hevy_err_type,
+                message=f"Hevy concluído: outcome={hevy_outcome}, treinos={hevy_count}.",
+            )
 
         zepp_count = (
             zepp_result.get("records_inserted", 0)
@@ -369,6 +478,20 @@ def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_he
         except Exception:
             logging.getLogger(__name__).warning("Não foi possível registrar o resumo do sync integrado.")
 
+        append_sync_log(
+            db_path,
+            "WARNING" if partial else "INFO",
+            origin=origin,
+            source="sync",
+            event="sync_done",
+            status=run.outcome,
+            duration_s=time.monotonic() - started_monotonic,
+            message=(
+                f"Sincronização manual concluída: outcome={run.outcome}, "
+                f"Zepp={zepp_count}, Google={google_count}, Hevy={hevy_count}."
+            ),
+        )
+
         return {
             "status": {"partial": "partial", "not_configured": "disconnected"}.get(run.outcome, "ok"),
             "outcome": run.outcome,
@@ -389,13 +512,35 @@ def _execute_sync_tracked(run: SyncRun, days: int | None, full: bool, include_he
             _set_sync_progress(current_source, **{current_source: "error"})
         if not _zepp_sync_state.get("last_error"):
             _zepp_sync_state["last_error"] = str(exc.detail)
+        append_sync_log(
+            db_path,
+            "ERROR",
+            origin=origin,
+            source=current_source or "sync",
+            event="sync_failed",
+            status="error",
+            duration_s=time.monotonic() - started_monotonic,
+            error_type=f"HTTP{exc.status_code}",
+            message=f"Sincronização manual falhou na etapa {current_source or 'sync'}: {exc.detail}",
+        )
         raise
-    except Exception:
+    except Exception as exc:
         _zepp_sync_state["last_status"] = "error"
         current_source = _zepp_sync_state.get("current_source")
         if current_source in {"zepp", "google_health", "hevy"}:
             _set_sync_progress(current_source, **{current_source: "error"})
         _zepp_sync_state["last_error"] = 'Falha na sincronização integrada.'
+        append_sync_log(
+            db_path,
+            "ERROR",
+            origin=origin,
+            source=current_source or "sync",
+            event="sync_exception",
+            status="error",
+            duration_s=time.monotonic() - started_monotonic,
+            error_type=type(exc).__name__,
+            message=f"Exceção inesperada durante sincronização manual na etapa {current_source or 'sync'}.",
+        )
         raise
     finally:
         _zepp_sync_state["is_syncing"] = False

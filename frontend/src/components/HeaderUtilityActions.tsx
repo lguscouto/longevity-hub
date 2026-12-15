@@ -24,6 +24,7 @@ export interface HeaderUtilityActionsProps {
   isSyncingGoogle?: boolean;
   lastSyncTime?: string | null;
   syncState?: SyncState;
+  syncErrorMessage?: string | null;
   dataCoveredUntil?: string | null;
   onOpenSyncStatus?: () => void;
 }
@@ -47,6 +48,7 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
   isSyncingGoogle = false,
   lastSyncTime,
   syncState,
+  syncErrorMessage,
   dataCoveredUntil,
   onOpenSyncStatus,
 }) => {
@@ -119,6 +121,7 @@ export const HeaderUtilityActions: React.FC<HeaderUtilityActionsProps> = ({
           sourceLabel=""
           lastSyncTime={lastSyncTime}
           dataCoveredUntil={dataCoveredUntil}
+          errorMessage={syncErrorMessage}
           onClick={onOpenSyncStatus}
           hideMobileLabel
           className="shrink-0 max-md:min-h-11 max-md:min-w-11"

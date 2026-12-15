@@ -7,13 +7,13 @@ import {
   ShieldCheck,
   AlertCircle,
   RefreshCw,
-  Dumbbell,
   Copy,
   Check,
   ExternalLink,
   Microscope,
 } from 'lucide-react';
 import { Button, ConfirmDialog, useToast } from './ui';
+import './BioIntelligenceTheme.css';
 import { buildPersonalPortalShareUrl } from '../lib/shareUrl';
 import {
   Photo,
@@ -169,145 +169,82 @@ export const PhysicalAssessmentsView: React.FC<PhysicalAssessmentsViewProps> = (
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Header & Context Actions */}
-      <div className="flex flex-col gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Scale className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Avaliações físicas e fotos corporais
-            </h1>
-          </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Registro visual seguro, acompanhamento antropométrico e comparativo lado a lado.
-          </p>
-        </div>
-
-        {/* Sub-navigation Modes */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/90 dark:bg-slate-900/90 p-1.5 rounded-surface-md border border-slate-200 dark:border-slate-800">
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              leftIcon={Eye}
-              onClick={() => setActiveMode('history')}
-              className={
-                activeMode === 'history'
-                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
-              }
-            >
-              Histórico ({assessments.length})
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              leftIcon={Plus}
-              onClick={() => setActiveMode('create')}
-              className={
-                activeMode === 'create'
-                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
-              }
-            >
-              Nova Avaliação
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              leftIcon={ArrowLeftRight}
-              onClick={() => {
-                setActiveMode('compare');
-                if (assessments.length >= 2 && (!comparePrevId || !compareCurrId)) {
-                  setComparePrevId(assessments[assessments.length - 1].id);
-                  setCompareCurrId(assessments[0].id);
-                }
-              }}
-              className={
-                activeMode === 'compare'
-                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
-              }
-            >
-              Comparar Períodos
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              leftIcon={Microscope}
-              onClick={() => {
-                setActiveMode('report');
-                if (assessments.length >= 2 && reportIds.length < 2) {
-                  const defaultIds = assessments
-                    .slice(0, Math.min(3, assessments.length))
-                    .map(a => a.id)
-                    .reverse();
-                  setReportIds(defaultIds);
-                }
-              }}
-              className={
-                activeMode === 'report'
-                  ? '!bg-emerald-700 hover:!bg-emerald-800 !text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/60 dark:hover:bg-slate-800/60'
-              }
-            >
-              Relatório Científico
-            </Button>
-          </div>
-
+    <div className="bio-intelligence-theme bio-intelligence-assessments space-y-6">
+      <header className="bio-assessment-header" data-bio-theme-surface>
+        <h1><Scale aria-hidden="true" />Avaliações físicas e fotos corporais</h1>
+        <nav aria-label="Área de avaliações físicas" className="bio-assessment-nav">
           <Button
             type="button"
             size="sm"
-            variant="outline"
-            leftIcon={Dumbbell}
-            onClick={() => {
-              window.location.hash = 'personal';
-            }}
-            className="!text-cyan-700 dark:!text-cyan-300 !bg-cyan-500/10 hover:!bg-cyan-500/20 !border-cyan-500/30"
-            title="Abrir página dedicada para o personal trainer"
+            variant="ghost"
+            leftIcon={Eye}
+            onClick={() => setActiveMode('history')}
+            aria-pressed={activeMode === 'history' || activeMode === 'details'}
           >
-            Portal do Personal
+            Histórico ({assessments.length})
           </Button>
-        </div>
-      </div>
-
-      {/* Faixa compacta: acesso do Personal Trainer + garantia de privacidade */}
-      <div className="rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-        <div className="flex items-start sm:items-center gap-2.5 min-w-0 text-slate-600 dark:text-slate-300">
-          <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-          <p className="leading-relaxed">
-            <strong className="text-slate-900 dark:text-white">Fotos armazenadas localmente:</strong> não são enviadas automaticamente aos provedores de IA e podem ser compartilhadas no{' '}
-            <strong className="text-slate-900 dark:text-white">Portal do Personal</strong> autenticado.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
           <Button
             type="button"
-            variant="outline"
             size="sm"
-            onClick={handleCopyPersonalLink}
-            leftIcon={copiedPersonalLink ? Check : Copy}
+            variant="ghost"
+            leftIcon={Plus}
+            onClick={() => setActiveMode('create')}
+            aria-pressed={activeMode === 'create'}
           >
+            Nova Avaliação
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            leftIcon={ArrowLeftRight}
+            onClick={() => {
+              setActiveMode('compare');
+              if (assessments.length >= 2 && (!comparePrevId || !compareCurrId)) {
+                setComparePrevId(assessments[assessments.length - 1].id);
+                setCompareCurrId(assessments[0].id);
+              }
+            }}
+            aria-pressed={activeMode === 'compare'}
+          >
+            Comparar Períodos
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            leftIcon={Microscope}
+            onClick={() => {
+              setActiveMode('report');
+              if (assessments.length >= 2 && reportIds.length < 2) {
+                const defaultIds = assessments
+                  .slice(0, Math.min(3, assessments.length))
+                  .map(a => a.id)
+                  .reverse();
+                setReportIds(defaultIds);
+              }
+            }}
+            aria-pressed={activeMode === 'report'}
+          >
+            Relatório Científico
+          </Button>
+        </nav>
+      </header>
+
+      <aside className="bio-assessment-privacy" aria-label="Privacidade das fotos">
+        <div>
+          <ShieldCheck aria-hidden="true" />
+          <p><strong>Fotos armazenadas localmente.</strong> O Hub não as envia automaticamente à IA. O compartilhamento usa o Portal do Personal autenticado.</p>
+        </div>
+        <div>
+          <Button type="button" variant="outline" size="sm" onClick={handleCopyPersonalLink} leftIcon={copiedPersonalLink ? Check : Copy}>
             {copiedPersonalLink ? 'Link copiado!' : 'Copiar Link'}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              window.location.hash = 'personal';
-            }}
-            rightIcon={ExternalLink}
-          >
+          <Button type="button" variant="secondary" size="sm" onClick={() => { window.location.hash = 'personal'; }} rightIcon={ExternalLink}>
             Abrir Portal
           </Button>
         </div>
-      </div>
+      </aside>
 
       {/* Loading & Error States */}
       {loading && (

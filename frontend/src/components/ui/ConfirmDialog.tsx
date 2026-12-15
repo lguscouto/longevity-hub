@@ -14,6 +14,7 @@ export interface ConfirmDialogProps {
   isDestructive?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
+  keepActionsVisible?: boolean;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -27,6 +28,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isDestructive = false,
   loading = false,
   icon,
+  keepActionsVisible = false,
 }) => {
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -40,6 +42,29 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     </div>
   );
 
+  const actions = (
+    <div className={`flex flex-wrap items-center justify-end gap-2.5 ${keepActionsVisible ? '' : 'pt-3 border-t border-slate-100 dark:border-slate-800'}`}>
+      <Button
+        ref={cancelBtnRef}
+        variant="outline"
+        size="sm"
+        onClick={onClose}
+        disabled={loading}
+      >
+        {cancelLabel}
+      </Button>
+      <Button
+        variant={isDestructive ? 'destructive' : 'primary'}
+        size="sm"
+        onClick={onConfirm}
+        loading={loading}
+        loadingText={confirmLabel}
+      >
+        {confirmLabel}
+      </Button>
+    </div>
+  );
+
   return (
     <Modal
       isOpen={isOpen}
@@ -50,6 +75,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       role="alertdialog"
       initialFocusRef={cancelBtnRef}
       closeButtonAriaLabel="Fechar diálogo de confirmação"
+      footer={keepActionsVisible ? actions : undefined}
+      className={keepActionsVisible ? 'max-sm:overflow-hidden' : undefined}
+      contentClassName={keepActionsVisible ? 'max-sm:min-h-0 max-sm:shrink max-sm:overflow-y-auto' : undefined}
     >
       <div className="space-y-4">
         {description && (
@@ -58,27 +86,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-          <Button
-            ref={cancelBtnRef}
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-            disabled={loading}
-          >
-            {cancelLabel}
-          </Button>
-
-          <Button
-            variant={isDestructive ? 'destructive' : 'primary'}
-            size="sm"
-            onClick={onConfirm}
-            loading={loading}
-            loadingText={confirmLabel}
-          >
-            {confirmLabel}
-          </Button>
-        </div>
+        {!keepActionsVisible && actions}
       </div>
     </Modal>
   );

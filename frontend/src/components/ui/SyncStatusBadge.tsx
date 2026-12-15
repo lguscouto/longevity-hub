@@ -17,6 +17,7 @@ export type SyncState =
   | 'syncing'
   | 'success'
   | 'partial'
+  | 'interrupted'
   | 'error'
   | 'expired'
   | 'disconnected'
@@ -100,6 +101,16 @@ const STATE_CONFIGS: Record<SyncState, StateConfig> = {
     iconClass: 'text-amber-600 dark:text-amber-400',
     textClass: 'text-amber-800 dark:text-amber-300 font-semibold',
     ariaDescription: 'Sincronização concluída parcialmente com registros não processados.',
+  },
+  interrupted: {
+    label: 'Sincronização interrompida',
+    badgeLabel: 'Interrompida',
+    icon: AlertTriangle,
+    containerClass:
+      'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300',
+    iconClass: 'text-amber-600 dark:text-amber-400',
+    textClass: 'text-amber-800 dark:text-amber-300 font-semibold',
+    ariaDescription: 'A sincronização anterior foi interrompida antes de concluir.',
   },
   error: {
     label: 'Falha na sincronização',

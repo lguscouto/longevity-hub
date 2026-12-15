@@ -3,6 +3,7 @@ import { Bot, Sparkles, History, AlertCircle } from 'lucide-react';
 
 import { ApiError, requestJson } from '../lib/api';
 import { Button } from './ui';
+import './BioIntelligenceTheme.css';
 import { CopilotHeader } from './ai/CopilotHeader';
 import { AnalysisPanel } from './ai/AnalysisPanel';
 import { CopilotChat } from './ai/CopilotChat';
@@ -293,7 +294,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="bio-intelligence-theme bio-intelligence-copilot space-y-4">
       <CopilotHeader
         selectedModel={selectedModel}
         activeProvider={activeProvider}
@@ -314,7 +315,7 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
       )}
 
       {/* Navegação entre as 3 Tarefas Principais */}
-      <div className="flex flex-wrap items-center p-1 rounded-radius-md bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 w-full sm:w-fit">
+      <div role="group" aria-label="Modos do Copiloto" className="copilot-modes">
         {[
           { key: 'analyze', label: 'Analisar tendências', icon: Sparkles },
           { key: 'chat', label: 'Conversar com Copiloto', icon: Bot },
@@ -323,15 +324,12 @@ export const AICopilotView: React.FC<AICopilotViewProps> = ({
           <Button
             key={key}
             type="button"
-            variant={mode === key ? 'secondary' : 'ghost'}
+            variant="ghost"
             size="sm"
             onClick={() => setMode(key as AICopilotMode)}
+            aria-pressed={mode === key}
             leftIcon={Icon}
-            className={`text-xs font-bold min-h-0 h-auto py-1.5 px-3 flex-1 sm:flex-initial transition ${
-              mode === key
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
+            className="copilot-mode"
           >
             {label}
           </Button>

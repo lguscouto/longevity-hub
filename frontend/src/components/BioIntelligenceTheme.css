@@ -1,0 +1,1348 @@
+/* Paleta aprovada de Bio Intelligence, compartilhada por módulos já refinados. */
+.bio-intelligence-theme {
+  --surface-canvas: #eaf1ee;
+  --surface-panel: #f8fbf8;
+  --surface-muted: #eaf2ef;
+  --surface-tint: #d8ebe5;
+  --surface-card: #f8fbf8;
+  --border-default: #d3e0dc;
+  --border-strong: #7c9992;
+  --text-primary: #172526;
+  --text-secondary: #526d6a;
+  --text-tertiary: #627978;
+  --text-inverse: #f0f8f5;
+  --brand-pulse: #0e6e69;
+  --action-primary: #0e6e69;
+  --action-hover: #0b5d59;
+  --action-pressed: #084c49;
+  --focus-ring: #0e6e69;
+  --state-favorable: #28745c;
+  --state-attention: #8a5b1f;
+  --state-caution: #98520e;
+  --state-alert: #a01c36;
+  --state-missing: #526d6a;
+  --data-observed: #0e6e69;
+  --data-derived: #156283;
+  --data-model: #5a45ac;
+  --data-inference: #923c70;
+  --data-reference: #526d6a;
+  --hub3-hero: #d8e9e4;
+  --color-slate-50: #edf3f0;
+  --color-slate-100: #e5eeea;
+  --color-slate-200: #d3e0dc;
+  --color-slate-300: #bdcfca;
+  --color-slate-400: #8ca5a0;
+  --color-slate-500: #627978;
+  --color-slate-600: #526d6a;
+  --color-slate-700: #405c59;
+  --color-slate-800: #294744;
+  --color-slate-900: #172526;
+  --color-slate-950: #112021;
+  --color-emerald-500: #2a928b;
+  --color-emerald-600: #1c7e77;
+  --color-emerald-700: #0e6e69;
+  --color-emerald-800: #0b5d59;
+  --color-emerald-900: #084c49;
+}
+
+.dark .bio-intelligence-theme {
+  --surface-canvas: #111719;
+  --surface-panel: #172124;
+  --surface-muted: #1d2a2d;
+  --surface-tint: #1e3b3d;
+  --surface-card: #172124;
+  --border-default: #2a3b3d;
+  --border-strong: #6e908b;
+  --text-primary: #e6eeea;
+  --text-secondary: #b0c6c0;
+  --text-tertiary: #93a5a3;
+  --text-inverse: #102122;
+  --brand-pulse: #55c6bb;
+  --action-primary: #55c6bb;
+  --action-hover: #79d8cd;
+  --action-pressed: #43b4aa;
+  --focus-ring: #55c6bb;
+  --state-favorable: #9bdcc7;
+  --state-attention: #e4bc78;
+  --state-caution: #e4ae68;
+  --state-alert: #ff9baa;
+  --state-missing: #b0c6c0;
+  --data-observed: #55c6bb;
+  --data-derived: #89cff4;
+  --data-model: #c2b5ff;
+  --data-inference: #ffb8de;
+  --data-reference: #b0c6c0;
+  --hub3-hero: #152629;
+  --color-slate-50: #111719;
+  --color-slate-100: #e6eeea;
+  --color-slate-200: #d3e0dc;
+  --color-slate-300: #bdcfca;
+  --color-slate-400: #9ab0aa;
+  --color-slate-500: #8ca5a0;
+  --color-slate-600: #627978;
+  --color-slate-700: #405c59;
+  --color-slate-800: #294744;
+  --color-slate-900: #172526;
+  --color-slate-950: #111719;
+  --color-emerald-500: #55c6bb;
+  --color-emerald-600: #55c6bb;
+  --color-emerald-700: #55c6bb;
+  --color-emerald-800: #43b4aa;
+  --color-emerald-900: #378f88;
+}
+
+.bio-intelligence-exams.glass-panel {
+  border-color: var(--border-default);
+  border-radius: 1.1875rem;
+  background: var(--surface-panel);
+  box-shadow: none;
+  color: var(--text-primary);
+}
+
+.bio-intelligence-exams.glass-panel > div:first-child {
+  border-bottom: 1px solid var(--border-default);
+  padding-bottom: 1rem;
+}
+
+.bio-intelligence-exams.glass-panel h3 {
+  color: var(--text-primary);
+  font-size: 1.125rem;
+}
+
+.bio-intelligence-exams.glass-panel h3 svg,
+.bio-intelligence-exams .text-cyan-600,
+.bio-intelligence-exams .text-cyan-700,
+.bio-intelligence-exams .text-cyan-800,
+.dark .bio-intelligence-exams .dark\:text-cyan-300,
+.dark .bio-intelligence-exams .dark\:text-cyan-400 {
+  color: var(--brand-pulse);
+}
+
+.bio-exams-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem 1rem;
+}
+
+.bio-exams-title {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  flex-basis: 100%;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.bio-exams-title svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: .5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface-tint);
+}
+
+.bio-exams-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
+.bio-exams-actions button { min-height: 2.75rem; font-size: .875rem; }
+.bio-exams-history .text-xs { font-size: .875rem; line-height: 1.4; }
+
+.bio-lab-compare.bio-intelligence-theme {
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  border-color: var(--border-default);
+}
+
+.bio-lab-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.bio-lab-compare-grid label { display: block; margin-bottom: .25rem; font-weight: 650; }
+.bio-lab-compare-grid select { font-size: .875rem; min-height: 2.75rem; }
+.bio-lab-compare-markers { display: grid; gap: .75rem; margin-top: .875rem; }
+.bio-lab-compare-markers > li {
+  padding: .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+}
+.bio-lab-compare-markers h3 { margin-bottom: .5rem; font-size: 1rem; font-weight: 750; }
+.bio-lab-collection {
+  min-width: 0;
+  padding: .625rem;
+  border: 1px solid var(--border-default);
+  border-radius: .75rem;
+  background: var(--surface-muted);
+  font-size: .875rem;
+}
+.bio-lab-collection h4 { margin-bottom: .25rem; color: var(--text-secondary); font-weight: 650; }
+.bio-lab-collection strong { font-size: 1.125rem; }
+.bio-lab-collection-result + .bio-lab-collection-result {
+  margin-top: .5rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--border-default);
+}
+.bio-lab-collection dl { margin-top: .375rem; }
+.bio-lab-collection dt,
+.bio-lab-collection p { color: var(--text-secondary); }
+.bio-lab-collection dt:not(:first-child) { margin-top: .25rem; }
+
+@media (max-width: 639px) {
+  .bio-exams-header, .bio-exams-actions { width: 100%; }
+  .bio-exams-actions .bio-exams-primary { width: 100%; }
+  .bio-lab-compare-markers > li { padding: .5rem; }
+  .bio-lab-collection { padding: .5rem; }
+}
+
+.bio-intelligence-biomarkers > div {
+  border-color: var(--border-default);
+  border-radius: 1.1875rem;
+  background: var(--surface-panel);
+  box-shadow: none;
+  color: var(--text-primary);
+}
+
+.dark .bio-intelligence-biomarkers > div {
+  background: var(--surface-panel);
+}
+
+.bio-intelligence-biomarkers > div > div:first-child {
+  border-color: var(--border-default);
+}
+
+.bio-intelligence-biomarkers > div > div:first-child h3 {
+  color: var(--text-primary);
+  font-size: 1.125rem;
+}
+
+.bio-intelligence-biomarkers > div > div:first-child h3 svg {
+  color: var(--brand-pulse);
+}
+
+.bio-marker-card {
+  --marker-accent: var(--border-strong);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .625rem;
+  padding: .875rem;
+  border: 1px solid var(--border-default);
+  border-inline-start: 3px solid var(--marker-accent);
+  border-radius: 1rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-card), var(--marker-accent) 8%), var(--surface-card) 68%);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.bio-marker-card[data-marker-state="optimal"] { --marker-accent: var(--state-favorable); }
+.bio-marker-card[data-marker-state="normal"] { --marker-accent: var(--data-derived); }
+.bio-marker-card[data-marker-state="attention"],
+.bio-marker-card[data-marker-state="missing_inputs"] { --marker-accent: var(--state-attention); }
+.bio-marker-card[data-marker-state="alert"],
+.bio-marker-card[data-marker-state="invalid_inputs"] { --marker-accent: var(--state-alert); }
+.bio-marker-card,
+.bio-intelligence-biomarkers .bio-marker-card .text-xs {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.bio-marker-overview { display: grid; gap: .25rem; }
+.bio-marker-overview > p { color: var(--text-secondary); }
+.bio-marker-heading { display: flex; gap: .25rem .5rem; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+.bio-marker-heading h4 { min-width: 0; font-size: 1rem; font-weight: 750; line-height: 1.25; }
+.bio-marker-heading > span { max-width: 100%; }
+.bio-marker-value { font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.bio-marker-missing { color: var(--state-attention); font-weight: 650; }
+.bio-marker-history {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .125rem .5rem;
+  padding: .375rem .5rem;
+  border-radius: .625rem;
+  background: color-mix(in srgb, var(--surface-card), var(--data-model) 9%);
+  color: var(--text-secondary);
+}
+.bio-marker-details { margin-top: auto; border-top: 1px solid var(--border-default); }
+.bio-marker-details summary {
+  min-height: 2.75rem;
+  padding: .625rem 0 .375rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-weight: 650;
+}
+.bio-marker-details summary:focus-visible, .bio-marker-details a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.bio-marker-details > div { display: grid; gap: .375rem; color: var(--text-secondary); }
+.bio-marker-details a { color: var(--data-model); text-decoration: underline; justify-self: start; }
+
+.bio-intelligence-sleep [data-sleep-header] {
+  border-color: var(--border-default);
+  border-radius: 1.1875rem;
+  background: var(--surface-panel);
+  box-shadow: none;
+}
+
+.bio-intelligence-sleep-summary .glass-panel .text-xs {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.bio-sleep-summary-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .375rem .75rem;
+  color: var(--text-secondary);
+  font-size: .9375rem;
+}
+.bio-sleep-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .625rem; }
+.bio-sleep-kpis > div { min-width: 0; padding: .75rem; }
+.bio-sleep-kpis svg { flex-shrink: 0; }
+.bio-sleep-duration {
+  background: linear-gradient(145deg, var(--surface-tint), var(--surface-panel) 80%);
+}
+.bio-sleep-phases { min-width: 0; padding: clamp(.75rem, 2vw, 1.25rem); color: var(--text-primary); }
+.bio-sleep-phases .text-xs { font-size: .875rem; }
+.bio-sleep-night, .bio-sleep-coverage {
+  padding: .625rem .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background: var(--surface-muted);
+  color: var(--text-primary);
+  font-size: .875rem;
+}
+.bio-sleep-night { margin-top: .75rem; }
+.bio-sleep-night-heading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  margin-bottom: .375rem;
+}
+.bio-sleep-night-heading h4 { font-size: 1rem; font-weight: 750; }
+.bio-sleep-night-stages, .bio-sleep-night-context {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .375rem;
+}
+.bio-sleep-night-stages > div {
+  padding: .375rem .5rem;
+  border: 1px solid var(--border-default);
+  border-radius: .625rem;
+  background: var(--surface-panel);
+}
+.bio-sleep-night-stages dt, .bio-sleep-night-context dt {
+  display: flex;
+  gap: .375rem;
+  align-items: center;
+  color: var(--text-secondary);
+}
+.bio-sleep-night-stages dt span { width: .625rem; height: .625rem; border-radius: 50%; flex: none; }
+.bio-sleep-night-stages dd, .bio-sleep-night-context dd { font-variant-numeric: tabular-nums; font-weight: 700; }
+.bio-sleep-night-context svg { flex: none; width: .875rem; height: .875rem; }
+.bio-sleep-night details { margin-top: .375rem; }
+.bio-sleep-coverage p { color: var(--text-secondary); margin-bottom: .375rem; }
+.bio-sleep-coverage summary, .bio-sleep-night summary {
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 2.75rem;
+  padding-block: .625rem .375rem;
+}
+.bio-sleep-coverage summary:focus-visible, .bio-sleep-night summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .bio-sleep-kpis, .bio-sleep-night-stages, .bio-sleep-night-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bio-sleep-kpis-stages .bio-sleep-duration { grid-column: 1 / -1; }
+}
+
+.bio-intelligence-theme [data-bio-theme-surface] {
+  border-color: var(--border-default);
+  border-radius: 1.1875rem;
+  background: var(--surface-panel);
+  box-shadow: none;
+}
+
+.dark .bio-intelligence-theme [data-bio-theme-surface] {
+  background: var(--surface-panel);
+}
+
+.bio-intelligence-profile .bg-white,
+.bio-intelligence-assessments .bg-white,
+.bio-intelligence-workouts .bg-white,
+.bio-intelligence-routine .bg-white,
+.bio-intelligence-copilot .bg-white,
+.bio-intelligence-settings .bg-white {
+  background: var(--surface-card);
+}
+
+.dark .bio-intelligence-profile .dark\:bg-slate-900,
+.dark .bio-intelligence-assessments .dark\:bg-slate-900,
+.dark .bio-intelligence-workouts .dark\:bg-slate-900,
+.dark .bio-intelligence-routine .dark\:bg-slate-900,
+.dark .bio-intelligence-copilot .dark\:bg-slate-900,
+.dark .bio-intelligence-settings.dark\:bg-slate-900 {
+  background: var(--surface-card);
+}
+
+.bio-intelligence-settings.bio-intelligence-theme {
+  background: var(--surface-panel);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.dark .bio-intelligence-settings.bio-intelligence-theme {
+  background: var(--surface-panel);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.bio-intelligence-workouts { --workout-source: var(--brand-pulse); }
+.bio-intelligence-workouts [data-workout-source="Hevy"] { --workout-source: var(--data-model); }
+.bio-intelligence-workouts [data-workout-source="Zepp"] { --workout-source: var(--data-observed); }
+.bio-workout-header { display: grid; gap: .75rem; padding: clamp(.75rem, 2vw, 1.25rem); border: 1px solid var(--border-default); }
+.bio-workout-header h2 { display: flex; align-items: center; gap: .625rem; font-size: 1.5rem; font-weight: 750; line-height: 1.2; }
+.bio-workout-header h2 svg {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: .625rem;
+  border-radius: 50%;
+  color: var(--brand-pulse);
+  background: var(--surface-tint);
+}
+.bio-workout-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.bio-workout-controls > button { min-height: 2.75rem; font-size: .875rem; }
+.bio-workout-segment {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  padding: .125rem;
+  gap: .125rem;
+  border: 1px solid var(--border-default);
+  border-radius: .75rem;
+  background: var(--surface-muted);
+}
+.bio-workout-segment button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  padding: .25rem .5rem;
+  border-radius: .625rem;
+  color: var(--text-primary);
+  font-size: .875rem;
+  font-weight: 650;
+}
+.bio-workout-segment button[aria-pressed="true"] {
+  background: var(--surface-panel);
+  color: var(--workout-source);
+  box-shadow: inset 0 -2px var(--workout-source);
+}
+.bio-workout-segment button:focus-visible, .bio-workout-help summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.bio-workout-overview { display: grid; gap: .625rem; }
+.bio-workout-overview-heading, .bio-workout-search { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.bio-workout-overview-heading h3, .bio-workout-search h3, .bio-workout-comparison h3 { font-size: 1.0625rem; font-weight: 750; color: var(--text-primary); }
+.bio-workout-search input { min-height: 2.75rem; }
+.bio-workout-search > :last-child { flex: 0 1 23rem; }
+.bio-workout-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .625rem; }
+.bio-workout-kpi {
+  --workout-tone: var(--brand-pulse);
+  min-width: 0;
+  padding: .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--surface-panel), var(--workout-tone) 9%);
+}
+.bio-workout-kpi[data-workout-tone="volume"] { --workout-tone: var(--data-model); }
+.bio-workout-kpi[data-workout-tone="duration"] { --workout-tone: var(--data-derived); }
+.bio-workout-kpi[data-workout-tone="energy"] { --workout-tone: var(--state-attention); }
+.bio-workout-kpi h4 { display: flex; align-items: flex-start; gap: .375rem; font-size: .875rem; font-weight: 700; }
+.bio-workout-kpi h4 svg { width: 1rem; height: 1rem; flex: none; margin-top: .125rem; color: var(--workout-tone); }
+.bio-workout-kpi strong { display: block; margin-top: .25rem; font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.bio-workout-kpi p { font-size: .875rem; color: var(--text-secondary); }
+.bio-workout-kpi p [data-workout-source] { color: var(--workout-source); font-weight: 700; }
+.bio-workout-source-bar { display: flex; height: .375rem; gap: .125rem; margin-top: .375rem; overflow: hidden; border-radius: 1rem; }
+.bio-workout-source-bar span { flex-basis: 0; background: var(--workout-source); }
+
+.bio-workout-session {
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-inline-start: 3px solid var(--workout-source);
+  border-radius: 1rem;
+  background: var(--surface-panel);
+}
+.bio-workout-session-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  padding: .75rem;
+  text-align: left;
+}
+.bio-workout-session-toggle:hover { background: color-mix(in srgb, var(--surface-panel), var(--workout-source) 6%); }
+.bio-workout-session-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.bio-workout-session-heading { display: flex; min-width: 0; align-items: center; gap: .625rem; }
+.bio-workout-session-icon, .bio-workout-session-source {
+  flex: none;
+  color: var(--workout-source);
+  background: color-mix(in srgb, var(--surface-panel), var(--workout-source) 12%);
+}
+.bio-workout-session-icon { padding: .5rem; border-radius: .75rem; }
+.bio-workout-session-source { padding: .125rem .5rem; border-radius: 2rem; font-size: .875rem; font-weight: 700; }
+.bio-workout-session-meta { display: flex; flex-wrap: wrap; gap: .125rem .375rem; color: var(--text-secondary); font-size: .875rem; }
+.bio-workout-session-stats { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.bio-workout-session-values { display: flex; flex-wrap: wrap; gap: .375rem .75rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.bio-workout-session-values .text-xs { font-size: .875rem; text-transform: none; }
+.bio-workout-session-chevron { color: var(--workout-source); }
+.bio-workout-help, .bio-workout-comparison {
+  padding: .625rem .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.bio-workout-help summary { min-height: 2.75rem; padding-block: .625rem .25rem; cursor: pointer; font-weight: 650; color: var(--text-primary); }
+.bio-workout-help p, .bio-workout-comparison p { margin-top: .25rem; }
+.bio-workout-compare-grid { display: flex; flex-wrap: wrap; gap: .375rem; }
+.bio-workout-compare-grid li { flex: 1 1 8rem; padding: .375rem .5rem; border: 1px solid var(--border-default); border-radius: .625rem; background: var(--surface-panel); }
+.bio-workout-compare-grid p { color: var(--text-primary); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 639px) {
+  .bio-workout-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bio-workout-period { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bio-workout-period button { min-width: 0; padding-inline: .125rem; }
+  .bio-workout-controls > button { flex: 1 1 8rem; padding-inline: .5rem; }
+  .bio-workout-views { width: 100%; }
+  .bio-workout-views button { flex: 1 1 0; }
+  .bio-workout-session-toggle { display: grid; }
+  .bio-workout-session-values > div { text-align: left; }
+  .bio-workout-search > :last-child { flex: 1 1 100%; }
+}
+
+.bio-assessment-header {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--border-default);
+}
+.bio-assessment-header h1 { display: flex; gap: .625rem; align-items: center; font-size: 1.5rem; line-height: 1.2; font-weight: 750; color: var(--text-primary); }
+.bio-assessment-header h1 svg {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: .625rem;
+  border-radius: 50%;
+  background: var(--surface-tint);
+  color: var(--brand-pulse);
+}
+.bio-assessment-nav, .bio-assessment-detail-actions, .bio-assessment-detail-controls { display: flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
+.bio-assessment-nav { width: fit-content; max-width: 100%; padding: .125rem; border: 1px solid var(--border-default); border-radius: .75rem; background: var(--surface-muted); }
+.bio-assessment-nav button, .bio-assessment-detail-actions button, .bio-assessment-privacy button { min-height: 2.75rem; font-size: .875rem; }
+.bio-assessment-nav button[aria-pressed="true"] { color: var(--brand-pulse); background: var(--surface-panel); box-shadow: inset 0 -2px var(--brand-pulse); }
+.bio-assessment-privacy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: .875rem;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+.bio-assessment-privacy > div { display: flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
+.bio-assessment-privacy > div:first-child { flex: 1 1 22rem; flex-wrap: nowrap; align-items: flex-start; }
+.bio-assessment-privacy > div:first-child svg { width: 1rem; height: 1rem; margin-top: .125rem; flex: none; color: var(--brand-pulse); }
+.bio-assessment-privacy strong { color: var(--text-primary); }
+.bio-assessment-history-title, .bio-assessment-record h3 { color: var(--text-primary); font-size: 1.125rem; font-weight: 750; }
+.bio-assessment-history-title { margin-bottom: .625rem; }
+.bio-assessment-history { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.bio-assessment-record, .bio-assessment-detail {
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background: var(--surface-panel);
+}
+.bio-assessment-record { display: flex; flex-direction: column; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
+.bio-assessment-record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .5rem;
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+.bio-assessment-record-meta :is(time, span) { display: inline-flex; align-items: center; gap: .3rem; }
+.bio-assessment-record-meta svg { width: 1rem; height: 1rem; flex: none; color: var(--brand-pulse); }
+.bio-assessment-measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6.75rem, 100%), 1fr)); gap: .375rem; }
+.bio-assessment-measures > div {
+  min-width: 0;
+  padding: .375rem .5rem;
+  border-radius: .625rem;
+  background: color-mix(in srgb, var(--surface-panel), var(--data-derived) 8%);
+}
+.bio-assessment-measures dt, .bio-assessment-note { color: var(--text-secondary); font-size: .875rem; }
+.bio-assessment-measures dd { color: var(--text-primary); font-size: 1.125rem; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bio-assessment-thumbnail { width: 100%; max-height: 11rem; border-radius: .75rem; object-fit: contain; background: var(--surface-muted); }
+.bio-assessment-record-actions { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: auto; padding-top: .375rem; border-top: 1px solid var(--border-default); }
+.bio-assessment-record-actions :is(button, a) { min-height: 2.75rem; min-width: 2.75rem; font-size: .875rem; }
+.bio-assessment-record-actions > button:first-child { flex: 1; }
+.bio-assessment-record-actions a { display: grid; place-items: center; color: var(--brand-pulse); border-radius: .5rem; }
+.bio-assessment-record-actions a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.bio-assessment-record-actions a svg { width: 1rem; height: 1rem; }
+.bio-assessment-detail-actions { justify-content: space-between; gap: .5rem; }
+.bio-assessment-detail-controls a { min-height: 2.75rem; font-size: .875rem; }
+.bio-assessment-detail-heading { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.bio-assessment-detail-heading h2 { font-size: 1.375rem; font-weight: 750; color: var(--text-primary); overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .bio-assessment-history { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .bio-assessment-history { grid-template-columns: minmax(0, 1fr); }
+  .bio-assessment-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .bio-assessment-nav button { padding-inline: .25rem; }
+  .bio-assessment-nav button svg { flex: none; }
+}
+
+.bio-routine-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .625rem;
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--border-default);
+}
+.bio-routine-header h2, .bio-routine-progress h3 { display: flex; align-items: center; gap: .5rem; color: var(--text-primary); font-weight: 750; }
+.bio-routine-header h2 { font-size: 1.5rem; line-height: 1.2; }
+.bio-routine-header h2 svg, .bio-routine-progress h3 svg { color: var(--brand-pulse); width: 1.25rem; height: 1.25rem; flex: none; }
+.bio-routine-header p { margin-top: .25rem; color: var(--text-secondary); font-size: .875rem; }
+.bio-routine-header time { color: var(--text-primary); font-weight: 700; }
+.bio-routine-actions, .bio-routine-tabs { display: flex; flex-wrap: wrap; gap: .375rem; }
+.bio-routine-actions > button { min-height: 2.75rem; font-size: .875rem; }
+.bio-routine-tabs {
+  padding: .125rem;
+  border: 1px solid var(--border-default);
+  border-radius: .75rem;
+  background: var(--surface-muted);
+}
+.bio-routine-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  padding: .375rem .625rem;
+  border-radius: .625rem;
+  color: var(--text-primary);
+  font-size: .875rem;
+  font-weight: 650;
+}
+.bio-routine-tabs svg { width: 1rem; height: 1rem; flex: none; }
+.bio-routine-tabs button[aria-pressed="true"] { color: var(--brand-pulse); background: var(--surface-panel); box-shadow: inset 0 -2px var(--brand-pulse); }
+.bio-routine-tabs button:focus-visible, .bio-routine-dose:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.bio-routine-overview { display: flex; flex-wrap: wrap; gap: .375rem .625rem; }
+.bio-routine-overview > div { display: flex; flex-wrap: wrap; gap: .125rem .375rem; padding: .375rem .625rem; border: 1px solid var(--border-default); border-radius: .75rem; font-size: .875rem; color: var(--text-secondary); }
+.bio-routine-overview strong { color: var(--text-primary); }
+.bio-routine-progress {
+  display: grid;
+  gap: .375rem;
+  padding: .875rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background: linear-gradient(140deg, var(--surface-tint), var(--surface-panel));
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+.bio-routine-progress h3 { font-size: 1rem; }
+.bio-routine-progress-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .625rem; }
+.bio-routine-progress-label strong { font-size: 1.5rem; font-weight: 750; color: var(--brand-pulse); }
+.bio-routine-progress progress, .bio-experiment-period progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: .5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--surface-canvas);
+}
+.bio-intelligence-routine progress::-webkit-progress-bar { background: var(--surface-canvas); }
+.bio-intelligence-routine progress::-webkit-progress-value { border-radius: 1rem; background: var(--progress-color, var(--brand-pulse)); }
+.bio-intelligence-routine progress::-moz-progress-bar { border-radius: 1rem; background: var(--progress-color, var(--brand-pulse)); }
+.bio-routine-period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .375rem; border-bottom: 1px solid var(--border-default); padding-bottom: .375rem; }
+.bio-routine-period h4 { font-size: .9375rem; color: var(--text-primary); font-weight: 750; }
+.bio-routine-period > span { font-size: .875rem; color: var(--text-secondary); }
+.bio-routine-dose {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .625rem;
+  width: 100%;
+  padding: .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  text-align: left;
+}
+.bio-routine-dose[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--border-default), var(--state-favorable) 40%);
+  background: color-mix(in srgb, var(--surface-panel), var(--state-favorable) 8%);
+}
+.bio-routine-dose-body { display: grid; gap: .25rem; color: var(--text-secondary); font-size: .875rem; overflow-wrap: anywhere; }
+.bio-routine-dose-body strong { color: var(--text-primary); font-size: 1rem; }
+.bio-routine-dose-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
+.bio-routine-dose-tags > span { font-size: .875rem; }
+.bio-routine-dose-icon { color: var(--border-strong); }
+.bio-routine-dose-icon svg { width: 1.375rem; height: 1.375rem; }
+.bio-routine-dose[aria-pressed="true"] :is(.bio-routine-dose-icon, .bio-routine-dose-status) { color: var(--state-favorable); }
+
+.bio-experiments button { min-height: 2.75rem; }
+.bio-experiment-card { font-size: .875rem; }
+.bio-experiment-result, .bio-experiment-period { padding: .625rem; border: 1px solid var(--border-default); border-radius: .75rem; }
+.bio-experiment-result { background: color-mix(in srgb, var(--surface-panel), var(--data-model) 8%); }
+.bio-experiment-result p:last-child { font-size: 1.25rem; }
+.bio-experiment-periods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem; }
+.bio-experiment-period { min-width: 0; background: color-mix(in srgb, var(--surface-panel), var(--progress-color, var(--data-derived)) 8%); }
+.bio-experiment-period[data-period="control"] { --progress-color: var(--data-derived); }
+.bio-experiment-period[data-period="treatment"] { --progress-color: var(--data-model); }
+.bio-experiment-period progress { margin-top: .375rem; }
+
+@media (max-width: 639px) {
+  .bio-routine-actions { width: 100%; }
+  .bio-routine-actions > button { flex: 1 1 7.5rem; padding-inline: .5rem; }
+  .bio-routine-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bio-routine-tabs button { padding-inline: .25rem; }
+}
+
+.copilot-intro {
+  display: grid;
+  gap: .75rem;
+  padding: clamp(.875rem, 2vw, 1.25rem);
+  border: 1px solid var(--border-default);
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 12% 0%, var(--hub3-hero), transparent 70%), var(--surface-panel);
+  color: var(--text-primary);
+}
+
+.copilot-intro-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.copilot-intro-icon {
+  display: grid;
+  flex: 0 0 2.625rem;
+  height: 2.625rem;
+  place-items: center;
+  border-radius: 54% 46% 60% 40% / 46% 58% 42% 54%;
+  background: var(--surface-tint);
+  color: var(--brand-pulse);
+}
+
+.copilot-intro-controls {
+  display: grid;
+  gap: .75rem;
+}
+
+.copilot-periods,
+.copilot-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: .25rem;
+}
+
+.copilot-period,
+.copilot-mode {
+  min-height: 2.75rem;
+  padding-inline: .375rem;
+  white-space: normal;
+}
+
+.copilot-modes {
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+  padding: .25rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  background: var(--surface-muted);
+}
+
+.copilot-modes .copilot-mode {
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+.copilot-modes .copilot-mode[aria-pressed='true'] {
+  background: var(--surface-tint);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px var(--brand-pulse);
+}
+
+.copilot-disclosure {
+  padding: .625rem .75rem 0;
+  border: 1px solid var(--border-default);
+  border-radius: .875rem;
+  background: var(--surface-panel);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.copilot-privacy summary {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  color: var(--brand-pulse);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.copilot-privacy summary::-webkit-details-marker {
+  display: none;
+}
+
+.copilot-privacy[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.copilot-privacy > div {
+  padding: 0 0 .75rem 1.375rem;
+}
+
+.copilot-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  height: clamp(23.75rem, calc(100svh - 12rem), 48rem);
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--border-default);
+  border-radius: 1.25rem;
+  background: var(--surface-panel);
+}
+
+.copilot-message {
+  max-width: min(92%, 44rem);
+  padding: .75rem 1rem;
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+
+.copilot-message-user {
+  border-end-end-radius: .25rem;
+  background: var(--surface-tint);
+}
+
+.copilot-message-answer {
+  border-end-start-radius: .25rem;
+  background: var(--surface-muted);
+}
+
+.copilot-review {
+  display: grid;
+  gap: .75rem;
+  color: var(--text-primary);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.copilot-review-context,
+.copilot-review-payload {
+  padding: .625rem .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: .75rem;
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+.copilot-review-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem .75rem;
+}
+
+.copilot-review-context dt {
+  color: var(--text-secondary);
+}
+
+.copilot-review-context dd {
+  font-weight: 650;
+}
+
+.copilot-review-payload {
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.copilot-review-system {
+  max-height: 8rem;
+}
+
+.copilot-review summary {
+  min-height: 2.75rem;
+  padding-block: .625rem;
+  color: var(--brand-pulse);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+@media (min-width: 800px) {
+  .copilot-intro-controls {
+    grid-template-columns: minmax(15rem, 1fr) minmax(17rem, 1.5fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 639px) {
+  .copilot-modes {
+    width: 100%;
+  }
+
+  .copilot-modes .copilot-mode {
+    flex-direction: column;
+    gap: .375rem;
+    min-height: 3.5rem;
+    font-size: .8125rem;
+  }
+}
+
+.profile-identity {
+  padding: clamp(.875rem, 2vw, 1.5rem);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl, 1.25rem);
+  background: radial-gradient(ellipse at 12% 0%, var(--hub3-hero), transparent 70%), var(--surface-panel);
+}
+
+.profile-identity-layout,
+.profile-identity-person {
+  display: flex;
+  gap: .875rem;
+}
+
+.profile-identity-layout {
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.profile-identity-person {
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.profile-portrait {
+  display: grid;
+  flex: none;
+  width: clamp(2.625rem, 6vw, 4.5rem);
+  height: clamp(2.625rem, 6vw, 4.5rem);
+  place-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: 58% 42% 43% 57% / 49% 60% 40% 51%;
+  background: var(--surface-tint);
+  color: var(--brand-pulse);
+  font-size: clamp(1.25rem, 3vw, 1.875rem);
+  font-weight: 800;
+}
+
+.profile-identity-name {
+  color: var(--text-primary);
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.profile-goal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  max-width: 100%;
+  padding: .125rem .5rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md, .75rem);
+  background: var(--surface-tint);
+  color: var(--text-primary);
+  font-size: .875rem;
+}
+
+.profile-goal-tag svg {
+  flex: none;
+}
+
+.profile-identity-actions,
+.profile-source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.profile-identity-actions button,
+.profile-source-actions button,
+.profile-integrations-header button,
+.profile-summary-item button {
+  min-height: 2.75rem;
+  white-space: normal;
+}
+
+.profile-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.profile-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  padding: clamp(.625rem, 1.3vw, 1rem);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  font-size: .875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.profile-summary-goal {
+  background: var(--surface-tint);
+}
+
+.profile-summary-item dt {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  color: var(--text-secondary);
+  font-weight: 650;
+}
+
+.profile-summary-item dt svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--brand-pulse);
+}
+
+.profile-summary-item strong {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.profile-summary-detail {
+  color: var(--text-secondary);
+}
+
+.profile-integrations-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.profile-sync-overview,
+.profile-source {
+  padding: clamp(.875rem, 1.6vw, 1.25rem);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg, 1rem);
+  color: var(--text-primary);
+}
+
+.profile-sync-overview {
+  background: var(--surface-tint);
+}
+
+.profile-sources {
+  display: grid;
+  gap: .75rem;
+}
+
+.profile-source {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--surface-panel);
+}
+
+.profile-source-status {
+  display: grid;
+  gap: .375rem;
+  padding: .625rem .75rem;
+  border-radius: var(--radius-md, .75rem);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+
+.profile-source-result {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.profile-source-result:is([data-status='success'], [data-status='ok']) {
+  color: var(--state-favorable);
+}
+
+.profile-source-result:is([data-status='partial'], [data-status='lock_busy']) {
+  color: var(--state-attention);
+}
+
+.profile-source-result:is([data-status='interrupted'], [data-status='error']) {
+  color: var(--state-alert);
+}
+
+.profile-source-dates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .25rem .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-source-dates dd {
+  text-align: end;
+  color: var(--text-primary);
+}
+
+.profile-source-actions {
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border-default);
+}
+
+@media (min-width: 768px) {
+  .profile-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .profile-identity-layout {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .profile-sources {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.bio-intelligence-settings {
+  overflow: hidden;
+}
+
+.bio-intelligence-settings .settings-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0 clamp(.75rem, 3vw, 1.5rem) clamp(.75rem, 3vw, 1.25rem);
+  scroll-padding-block-start: 5rem;
+}
+
+.settings-sections {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1.15fr 1.1fr .75fr;
+  gap: .25rem;
+  padding-block: .5rem;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--surface-panel);
+}
+
+.bio-intelligence-settings .settings-section-button {
+  padding-inline: .375rem;
+  color: var(--text-secondary);
+  font-size: .875rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.bio-intelligence-settings .settings-section-button[aria-pressed='true'] {
+  background: var(--surface-tint);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px var(--brand-pulse);
+}
+
+.settings-groups {
+  display: grid;
+  gap: .75rem;
+  padding-top: .75rem;
+}
+
+.settings-panel {
+  min-width: 0;
+  padding: clamp(.75rem, 2.5vw, 1rem);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.settings-panel h3 {
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.settings-panel-heading,
+.settings-guided,
+.settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.settings-footer {
+  justify-content: flex-end;
+}
+
+.bio-intelligence-settings button,
+.settings-theme-choice {
+  min-height: 2.75rem;
+}
+
+.settings-provider-options,
+.settings-theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .375rem;
+}
+
+.settings-theme-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: .625rem;
+}
+
+.bio-intelligence-settings .settings-provider-choice,
+.settings-theme-choice {
+  min-width: 0;
+  padding: .4375rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md, .75rem);
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+
+.bio-intelligence-settings .settings-provider-choice {
+  justify-content: flex-start;
+  text-align: start;
+  font-size: .875rem;
+  white-space: normal;
+}
+
+.settings-provider-choice > span {
+  display: grid;
+  gap: .125rem;
+}
+
+.settings-provider-choice svg {
+  flex: none;
+  color: var(--brand-pulse);
+}
+
+.bio-intelligence-settings .settings-provider-choice[aria-pressed='true'],
+.settings-theme-choice:has(:checked) {
+  border-color: var(--brand-pulse);
+  background: var(--surface-tint);
+}
+
+.settings-theme-choice {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.settings-theme-choice > div {
+  width: auto;
+}
+
+.settings-theme-choice input {
+  width: 1rem;
+  min-height: 0;
+  height: 1rem;
+  padding: 0;
+  accent-color: var(--brand-pulse);
+}
+
+.settings-note {
+  padding: .625rem .75rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md, .75rem);
+  background: var(--surface-muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.settings-note:is(div[role], .settings-note-warning) {
+  display: flex;
+  gap: .5rem;
+  align-items: flex-start;
+}
+
+.settings-note-warning {
+  color: var(--state-attention);
+}
+
+.settings-details-summary,
+.settings-link {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  color: var(--brand-pulse);
+  font-weight: 650;
+}
+
+.settings-details-summary {
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.settings-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-link:hover {
+  text-decoration: underline;
+}
+
+.bio-intelligence-settings .settings-panel :is(input:not([type='radio']), select) {
+  min-height: 2.75rem;
+  font-size: .875rem;
+}
+
+@media (max-width: 639px) {
+  .bio-intelligence-settings .settings-section-button {
+    flex-direction: column;
+    gap: .25rem;
+    min-height: 3.5rem;
+  }
+}

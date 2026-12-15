@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { formatIsoDatePtBr } from '../../lib/formatters'
 import { Button, Modal, Select } from '../ui'
 import { getMetricDisplayName, normalizeLabMetricKey, recordOriginLabel, type LabResult } from './labMarkers'
 
@@ -18,9 +19,52 @@ export const LabCompareModal: React.FC<{ isOpen: boolean; dates: string[]; labs:
     }
     return Array.from(grouped.entries()).sort((a, b) => a[1].name.localeCompare(b[1].name))
   }, [labs, first, second])
-  const show = (items: LabResult[]) => items.length ? items.map((item, index) => <div key={item.id || index} className="mb-2"><strong>{item.value} {item.unit}</strong><div>Referência registrada: {item.ref_min ?? '—'} – {item.ref_max ?? '—'} {item.unit}</div><div>Origem: {recordOriginLabel(item.record_origin)}</div></div>) : 'Sem resultado nesta coleta'
-  return <Modal isOpen={isOpen} onClose={onClose} title="Comparar coletas" description="Cada coleta mantém a própria unidade e referência registrada." size="4xl" footer={<Button onClick={onClose} variant="secondary">Fechar</Button>}>
-    <div className="flex flex-wrap gap-4 mb-4"><label>Primeira coleta<Select aria-label="Primeira coleta" value={first} onChange={e => setFirst(e.target.value)}><option value="">Selecione</option>{dates.map(date => <option key={date}>{date}</option>)}</Select></label><label>Segunda coleta<Select aria-label="Segunda coleta" value={second} onChange={e => setSecond(e.target.value)}><option value="">Selecione</option>{dates.map(date => <option key={date}>{date}</option>)}</Select></label></div>
-    {!first || !second || first === second ? <p>Selecione duas datas diferentes.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Marcador</th><th>{first}</th><th>{second}</th></tr></thead><tbody>{rows.map(([key, row]) => <tr key={key}><th className="align-top">{row.name}</th><td className="align-top">{show(row.a)}</td><td className="align-top">{show(row.b)}</td></tr>)}</tbody></table></div>}
+  return <Modal isOpen={isOpen} onClose={onClose} title="Comparar coletas" description="Cada coleta mantém a própria unidade e referência registrada." size="4xl" className="bio-intelligence-theme bio-lab-compare" footer={<Button onClick={onClose} variant="secondary">Fechar</Button>}>
+    <div className="bio-lab-compare-grid">
+      <div>
+        <label htmlFor="lab-compare-first">Primeira coleta</label>
+        <Select id="lab-compare-first" value={first} onChange={event => setFirst(event.target.value)}>
+          <option value="">Selecione</option>
+          {dates.map(date => <option key={date} value={date}>{formatIsoDatePtBr(date)}</option>)}
+        </Select>
+      </div>
+      <div>
+        <label htmlFor="lab-compare-second">Segunda coleta</label>
+        <Select id="lab-compare-second" value={second} onChange={event => setSecond(event.target.value)}>
+          <option value="">Selecione</option>
+          {dates.map(date => <option key={date} value={date}>{formatIsoDatePtBr(date)}</option>)}
+        </Select>
+      </div>
+    </div>
+    {!first || !second || first === second ? <p>Selecione duas datas diferentes.</p> : (
+      <ul className="bio-lab-compare-markers" aria-label="Marcadores comparados">
+        {rows.map(([key, row]) => (
+          <li key={key}>
+            <h3>{row.name}</h3>
+            <div className="bio-lab-compare-grid">
+              <LabCollection date={first} results={row.a} />
+              <LabCollection date={second} results={row.b} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
   </Modal>
+}
+
+function LabCollection({ date, results }: { date: string; results: LabResult[] }) {
+  return <div className="bio-lab-collection">
+    <h4><time dateTime={date}>{formatIsoDatePtBr(date)}</time></h4>
+    {results.length === 0 ? <p>Sem resultado nesta coleta</p> : results.map((result, index) => (
+      <div key={result.id || index} className="bio-lab-collection-result">
+        <strong>{result.value} {result.unit}</strong>
+        <dl>
+          <dt>Referência</dt>
+          <dd>{result.ref_min ?? '—'} a {result.ref_max ?? '—'} {result.unit}</dd>
+          <dt>Origem</dt>
+          <dd>{recordOriginLabel(result.record_origin)}</dd>
+        </dl>
+      </div>
+    ))}
+  </div>
 }

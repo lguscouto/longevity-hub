@@ -58,8 +58,9 @@ describe('ProfileView (UX_UI_59 — Profile / Settings Information Architecture)
     // Stats
     expect(screen.getByText('41')).toBeInTheDocument();
     expect(screen.getByText(/180/)).toBeInTheDocument();
-    expect(screen.getByText(/78.5 kg/)).toBeInTheDocument();
-    expect(screen.getByText('75 kg')).toBeInTheDocument();
+    const measures = screen.getByLabelText('Medidas e metas pessoais');
+    expect(measures).toHaveTextContent('78.5 kg');
+    expect(measures).toHaveTextContent('75 kg');
     expect(screen.getByText(/IMC: 24.2 kg\/m²/)).toBeInTheDocument();
   });
 

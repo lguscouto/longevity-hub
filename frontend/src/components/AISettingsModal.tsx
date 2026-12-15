@@ -1,11 +1,9 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import {
-  Bot,
   Sparkles,
   RefreshCw,
   CheckCircle2,
   AlertCircle,
-  Cpu,
   Moon,
   Sun,
   Dumbbell,
@@ -14,13 +12,15 @@ import {
   ExternalLink,
   ShieldCheck,
   Settings,
+  Check,
 } from 'lucide-react'
 import { normalizePrivacyMode, PRIVACY_HISTORY_DESCRIPTIONS, PRIVACY_MODE_DESCRIPTIONS, type PrivacyMode } from './ai/types'
 
 import { ApiError, requestJson } from '../lib/api'
 import { useTheme } from '../context/ThemeContext'
 import { HevyStatus } from '../types'
-import { Modal, FormField, Input, Select, Button } from './ui'
+import { Modal, FormField, Input, Select, Button, StatusBadge } from './ui'
+import './BioIntelligenceTheme.css'
 
 interface AISettingsModalProps {
   isOpen: boolean
@@ -32,7 +32,13 @@ interface AISettingsModalProps {
 }
 
 type Provider = 'openai' | 'anthropic' | 'openrouter'
-type ModalTab = 'ai' | 'integrations'
+const sections = [
+  { key: 'ai', label: 'Inteligência Artificial', icon: Sparkles },
+  { key: 'integrations', label: 'Integrações e Hevy', icon: Dumbbell },
+  { key: 'general', label: 'Geral', icon: Settings },
+] as const
+
+type ModalTab = typeof sections[number]['key']
 
 type SettingsPayload = {
   active_provider?: Provider
@@ -55,6 +61,7 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({
   onOpenOnboarding,
 }) => {
   const { theme, setTheme } = useTheme()
+  const formId = useId()
   const [modalTab, setModalTab] = useState<ModalTab>('ai')
 
   // Estado de IA
@@ -75,7 +82,6 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({
   // Estado de Integrações (Hevy)
   const [hevyKey, setHevyKey] = useState('')
   const [hevyStatus, setHevyStatus] = useState<HevyStatus | null>(null)
-  const [isTestingHevy, setIsTestingHevy] = useState(false)
   const [isSavingHevy, setIsSavingHevy] = useState(false)
   const [hevyFeedback, setHevyFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
@@ -277,154 +283,132 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
+      className="bio-intelligence-theme bio-intelligence-settings"
       onClose={onClose}
       title="Configurações"
       description="Preferências do sistema, integrações, IA e assistente guiado"
       icon={
-        <div className="p-2.5 rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 shrink-0">
+        <div className="p-2.5 rounded-2xl bg-surface-tint text-brand border border-border-default shrink-0">
           <Settings className="h-6 w-6" />
         </div>
       }
       size="lg"
       closeButtonAriaLabel="Fechar"
-      contentClassName="space-y-5"
-    >
-      {/* Botão e Card do Assistente de Onboarding */}
-      {onOpenOnboarding && (
-        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-              <Sparkles className="h-4 w-4" />
-              <span>Assistente de Onboarding</span>
-            </div>
-            <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80">
-              Deseja reconfigurar perfil, dispositivos ou modelos de IA? Inicie o assistente guiado de primeiro uso.
-            </p>
+      contentClassName="settings-content"
+      footer={modalTab === 'ai' && (
+        <div className="space-y-2">
+          {saveError && <p className="settings-note text-state-alert" role="alert">{saveError}</p>}
+          <div className="settings-footer">
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              size="sm"
+              disabled={isSaving}
+              loading={isSaving}
+            >
+              {isSaving ? 'Salvando...' : 'Salvar Configurações'}
+            </Button>
           </div>
+        </div>
+      )}
+    >
+      <div role="group" aria-label="Seções de Configurações" className="settings-sections">
+        {sections.map(({ key, label, icon: Icon }) => (
           <Button
+            key={key}
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            onClick={() => {
-              onClose()
-              onOpenOnboarding()
-            }}
-            className="text-xs shrink-0 font-bold border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 self-start sm:self-auto"
+            aria-pressed={modalTab === key}
+            onClick={() => setModalTab(key)}
+            leftIcon={Icon}
+            className="settings-section-button"
           >
-            Assistente de Onboarding
+            {label}
           </Button>
+        ))}
+      </div>
+
+      {modalTab === 'general' && (
+        <div className="settings-groups">
+          <section className="settings-panel" aria-labelledby="settings-appearance">
+            <h3 id="settings-appearance">Aparência</h3>
+            <p>Escolha o tema visual utilizado pelo Longevidade Hub.</p>
+            <fieldset className="settings-theme-options" role="radiogroup" aria-label="Tema visual">
+              {([
+                { value: 'light', label: 'Claro', icon: Sun },
+                { value: 'dark', label: 'Escuro', icon: Moon },
+              ] as const).map(({ value, label, icon: Icon }) => (
+                <label className="settings-theme-choice" key={value}>
+                  <Input type="radio" name={formId + '-theme'} value={value} checked={theme === value} onChange={() => setTheme(value)} />
+                  <Icon size={18} aria-hidden="true" />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+          </section>
+          {onOpenOnboarding && (
+            <section className="settings-panel settings-guided" aria-labelledby="settings-guided">
+              <div>
+                <h3 id="settings-guided">Configuração guiada</h3>
+                <p>Revise perfil, dispositivos e provedores de IA com o assistente.</p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  onClose()
+                  onOpenOnboarding()
+                }}
+                leftIcon={Sparkles}
+              >
+                Assistente de Onboarding
+              </Button>
+            </section>
+          )}
         </div>
       )}
 
-        {/* Alternador de Abas */}
-        <div className="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={() => setModalTab('ai')}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
-              modalTab === 'ai'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-cyan-500" /> Inteligência Artificial
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalTab('integrations')}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${
-              modalTab === 'integrations'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Dumbbell className="h-3.5 w-3.5 text-purple-500" /> Integrações e Hevy
-          </button>
-        </div>
-
-        {/* Conteúdo Aba IA */}
-        {modalTab === 'ai' && (
-          <form onSubmit={handleSave} className="space-y-4 text-xs">
-            {/* Seção de Aparência / Tema Visual */}
-            <div className="border-b border-slate-200 dark:border-slate-800/80 pb-4">
-              <label className="block text-slate-800 dark:text-slate-300 font-bold mb-1">Aparência</label>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-2.5">
-                Escolha o tema visual utilizado pelo Longevidade Hub.
-              </p>
-              <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Tema visual">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === 'dark'}
-                  onClick={() => setTheme('dark')}
-                  className={`p-3 rounded-2xl border text-center font-bold transition flex items-center justify-center gap-2 ${
-                    theme === 'dark'
-                      ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300 shadow-md ring-1 ring-cyan-500/50'
-                      : 'bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <Moon className="h-4 w-4 text-cyan-600 dark:text-cyan-400" /> Escuro
-                </button>
-
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={theme === 'light'}
-                  onClick={() => setTheme('light')}
-                  className={`p-3 rounded-2xl border text-center font-bold transition flex items-center justify-center gap-2 ${
-                    theme === 'light'
-                      ? 'bg-amber-500/20 border-amber-500 text-amber-700 dark:text-amber-300 shadow-md ring-1 ring-amber-500/50'
-                      : 'bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <Sun className="h-4 w-4 text-amber-600 dark:text-amber-400" /> Claro
-                </button>
-              </div>
+      {modalTab === 'ai' && (
+        <form id={formId} onSubmit={handleSave} className="settings-groups">
+          {/* Provedor de IA */}
+          <section className="settings-panel space-y-3" aria-labelledby="settings-provider">
+            <div className="settings-panel-heading">
+              <h3 id="settings-provider">Provedor e modelo</h3>
+              <span className="font-semibold text-brand">Ativo: {activeMeta.label}</span>
             </div>
-
-            {/* Provedor de IA */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-slate-800 dark:text-slate-300 font-bold">Provedor de IA</label>
-                <span className="text-xs text-cyan-600 dark:text-cyan-400 font-semibold">
-                  Ativo: {activeMeta.label}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {(['openrouter', 'openai', 'anthropic'] as Provider[]).map((prov) => {
-                  const meta = providerMetaMap[prov]
-                  const isSelected = activeProvider === prov
-                  return (
-                    <button
-                      key={prov}
-                      type="button"
-                      onClick={() => {
-                        setActiveProvider(prov)
-                        if (prov === 'openrouter') setSelectedModel('deepseek/deepseek-v4-flash-0731')
-                        if (prov === 'openai') setSelectedModel('gpt-4o')
-                        if (prov === 'anthropic') setSelectedModel('claude-3-5-sonnet-20241022')
-                      }}
-                      className={`p-2.5 rounded-2xl border text-left transition flex flex-col justify-between ${
-                        isSelected
-                          ? 'bg-cyan-500/10 border-cyan-500 text-slate-900 dark:text-white ring-1 ring-cyan-500/40 shadow-sm'
-                          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-950/40 text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between w-full mb-1">
-                        <span className="font-bold text-xs">{meta.label}</span>
-                        {isSelected && (
-                          <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950">
-                            Ativo
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {meta.hasKey ? '● No Cofre' : '○ Sem chave'}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
+            <div className="settings-provider-options" role="group" aria-label="Provedor de IA">
+              {(['openrouter', 'openai', 'anthropic'] as Provider[]).map((prov) => {
+                const meta = providerMetaMap[prov]
+                const isSelected = activeProvider === prov
+                return (
+                  <Button
+                    key={prov}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setActiveProvider(prov)
+                      if (prov === 'openrouter') setSelectedModel('deepseek/deepseek-v4-flash-0731')
+                      if (prov === 'openai') setSelectedModel('gpt-4o')
+                      if (prov === 'anthropic') setSelectedModel('claude-3-5-sonnet-20241022')
+                    }}
+                    className="settings-provider-choice"
+                  >
+                    <span>{meta.label}</span>
+                    <span className="flex items-center gap-1 font-normal text-content-secondary">
+                      {meta.hasKey ? 'No cofre' : 'Sem chave'}
+                      {isSelected && <Check size={14} aria-hidden="true" />}
+                    </span>
+                  </Button>
+                )
+              })}
             </div>
 
             {/* Seletor de Modelos */}
@@ -459,328 +443,267 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({
                 )}
               </Select>
             </FormField>
+          </section>
 
-            {/* Modo de privacidade */}
-            <div>
-              <FormField id="ai-privacy-mode" label="Modo de privacidade do contexto IA:">
-                <Select
-                  id="ai-privacy-mode"
-                  aria-label="Modo de privacidade do contexto IA"
-                  value={privacyMode}
-                  onChange={(event) => setPrivacyMode(normalizePrivacyMode(event.target.value))}
-                >
-                  <option value="minimal">Mínimo (padrão)</option>
-                  <option value="full">Completo (opcional)</option>
-                </Select>
-              </FormField>
-              <p className="mt-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                {PRIVACY_MODE_DESCRIPTIONS[privacyMode]} {PRIVACY_HISTORY_DESCRIPTIONS[privacyMode]}
-              </p>
-              {privacyMode === 'full' && (
-                <div role="alert" className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
-                  <span>O modo completo compartilha mais informações do seu perfil e histórico com a IA. Confira o que será enviado antes de continuar.</span>
-                </div>
-              )}
+          <section className="settings-panel space-y-2" aria-labelledby="settings-privacy">
+            <h3 id="settings-privacy">Privacidade</h3>
+            <FormField id="ai-privacy-mode" label="Modo de privacidade do contexto IA">
+              <Select
+                id="ai-privacy-mode"
+                aria-label="Modo de privacidade do contexto IA"
+                value={privacyMode}
+                onChange={(event) => setPrivacyMode(normalizePrivacyMode(event.target.value))}
+              >
+                <option value="minimal">Mínimo (padrão)</option>
+                <option value="full">Completo (opcional)</option>
+              </Select>
+            </FormField>
+            <p className="settings-note">
+              {PRIVACY_MODE_DESCRIPTIONS[privacyMode]} {PRIVACY_HISTORY_DESCRIPTIONS[privacyMode]}
+            </p>
+            {privacyMode === 'full' && (
+              <div role="alert" className="settings-note settings-note-warning">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
+                <span>O modo completo compartilha mais informações do seu perfil e histórico com a IA. Confira o que será enviado antes de continuar.</span>
+              </div>
+            )}
+          </section>
+
+          <section className="settings-panel space-y-3" aria-labelledby="settings-credentials">
+            <div className="settings-panel-heading">
+              <h3 id="settings-credentials" className="flex items-center gap-1.5">
+                <Key className="h-3.5 w-3.5 text-cyan-500" />
+                Chave API — {activeMeta.label} (Provedor Selecionado)
+              </h3>
+              <StatusBadge variant={activeMeta.hasKey ? 'success' : 'warning'} dot>
+                {activeMeta.hasKey ? 'Chave Configurada' : 'Chave não configurada'}
+              </StatusBadge>
             </div>
 
-            {/* Chaves de API */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-800 dark:text-slate-300 font-bold text-xs flex items-center gap-1.5">
-                  <Key className="h-3.5 w-3.5 text-cyan-500" />
-                  Chave API — {activeMeta.label} (Provedor Selecionado)
-                </span>
-                {activeMeta.hasKey ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold text-xs bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                    <ShieldCheck className="h-3 w-3" /> Chave Configurada
+            {/* Input Chave Provedor Ativo */}
+            <div className="space-y-2">
+              <FormField
+                id={activeMeta.keyId}
+                label={
+                  <span className="flex items-center justify-between w-full">
+                    <span>{activeMeta.keyLabel}</span>
+                    {activeMeta.hasKey && (
+                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
+                        Cofre do Windows
+                      </span>
+                    )}
                   </span>
-                ) : (
-                  <span className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                    Chave não configurada
-                  </span>
+                }
+              >
+                <Input
+                  id={activeMeta.keyId}
+                  type="password"
+                  placeholder={activeMeta.placeholder}
+                  value={activeMeta.keyVal}
+                  onChange={(event) => activeMeta.setKeyVal(event.target.value)}
+                  className="font-mono"
+                />
+              </FormField>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {activeMeta.description}
+              </p>
+            </div>
+
+            {/* Gerenciar outros provedores */}
+            <details className="group settings-note">
+              <summary className="settings-details-summary">
+                <span>Gerenciar chaves dos outros provedores ({otherProviders.map((p) => providerMetaMap[p].label).join(', ')})</span>
+                <span aria-hidden="true" className="group-open:rotate-180">▾</span>
+              </summary>
+              <div className="mt-3 space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  As chaves ficam no cofre de credenciais local do Windows. Campos vazios ou valores mascarados preservam o estado atual no backend.
+                </p>
+                {otherProviders.map((prov) => {
+                  const meta = providerMetaMap[prov]
+                  return (
+                    <div key={prov} className="space-y-1">
+                      <FormField
+                        id={meta.keyId}
+                        label={
+                          <span className="flex items-center justify-between w-full">
+                            <span>{meta.keyLabel}</span>
+                            {meta.hasKey && (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
+                                Cofre do Windows
+                              </span>
+                            )}
+                          </span>
+                        }
+                      >
+                        <Input
+                          id={meta.keyId}
+                          type="password"
+                          placeholder={meta.placeholder}
+                          value={meta.keyVal}
+                          onChange={(event) => meta.setKeyVal(event.target.value)}
+                          className="font-mono"
+                        />
+                      </FormField>
+                    </div>
+                  )
+                })}
+              </div>
+            </details>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleTestConnection}
+              disabled={isTesting}
+              loading={isTesting}
+              leftIcon={RefreshCw}
+            >
+              {isTesting ? `Testando ${activeMeta.label}...` : `Testar Chave (${activeMeta.label})`}
+            </Button>
+            {testResult && (
+              <div className="settings-note" role="status">
+                {testResult.success ? <CheckCircle2 className="h-4 w-4 shrink-0 text-state-favorable" aria-hidden="true" /> : <AlertCircle className="h-4 w-4 shrink-0 text-state-alert" aria-hidden="true" />}
+                <span>{testResult.message}</span>
+              </div>
+            )}
+          </section>
+        </form>
+      )}
+
+      {/* Conteúdo Aba Integrações & Wearables */}
+      {modalTab === 'integrations' && (
+        <div className="settings-groups">
+          {/* Card Hevy */}
+          <div className="settings-panel space-y-3">
+            <div className="settings-panel-heading">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                  <Dumbbell className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3>Hevy Public API</h3>
+                  <p className="text-content-secondary">Sincronização de treinos de força, séries, repetições e cargas.</p>
+                </div>
+              </div>
+
+              <StatusBadge variant={hevyStatus?.connected ? 'success' : 'warning'} dot>
+                {hevyStatus?.connected ? 'Conectado' : 'Pendente'}
+              </StatusBadge>
+            </div>
+
+            {hevyStatus?.user && (
+              <div className="settings-note">
+                <span>Atleta conectado: <strong>{hevyStatus.user.name}</strong></span>
+                {hevyStatus.user.url && (
+                  <a
+                    href={hevyStatus.user.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-purple-400 hover:underline flex items-center gap-1 font-semibold"
+                  >
+                    Perfil Hevy <ExternalLink className="h-3 w-3" />
+                  </a>
                 )}
               </div>
+            )}
 
-              {/* Input Chave Provedor Ativo */}
-              <div className="p-3.5 rounded-2xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 space-y-2">
-                <FormField
-                  id={activeMeta.keyId}
-                  label={
-                    <span className="flex items-center justify-between w-full">
-                      <span>{activeMeta.keyLabel}</span>
-                      {activeMeta.hasKey && (
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
-                          Cofre do Windows
-                        </span>
-                      )}
-                    </span>
-                  }
-                >
-                  <Input
-                    id={activeMeta.keyId}
-                    type="password"
-                    placeholder={activeMeta.placeholder}
-                    value={activeMeta.keyVal}
-                    onChange={(event) => activeMeta.setKeyVal(event.target.value)}
-                    className="font-mono"
-                  />
-                </FormField>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {activeMeta.description}
-                </p>
-              </div>
-
-              {/* Gerenciar outros provedores */}
-              <details className="group border border-slate-200 dark:border-slate-800 rounded-2xl p-3 text-xs bg-slate-50/50 dark:bg-slate-950/40">
-                <summary className="cursor-pointer font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-between list-none">
-                  <span>Gerenciar chaves dos outros provedores ({otherProviders.map((p) => providerMetaMap[p].label).join(', ')})</span>
-                  <span className="text-slate-400 text-xs group-open:rotate-180 transition-transform">▼</span>
-                </summary>
-                <div className="mt-3 space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    As chaves ficam no cofre de credenciais local do Windows. Campos vazios ou valores mascarados preservam o estado atual no backend.
-                  </p>
-                  {otherProviders.map((prov) => {
-                    const meta = providerMetaMap[prov]
-                    return (
-                      <div key={prov} className="space-y-1">
-                        <FormField
-                          id={meta.keyId}
-                          label={
-                            <span className="flex items-center justify-between w-full">
-                              <span>{meta.keyLabel}</span>
-                              {meta.hasKey && (
-                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
-                                  Cofre do Windows
-                                </span>
-                              )}
-                            </span>
-                          }
-                        >
-                          <Input
-                            id={meta.keyId}
-                            type="password"
-                            placeholder={meta.placeholder}
-                            value={meta.keyVal}
-                            onChange={(event) => meta.setKeyVal(event.target.value)}
-                            className="font-mono"
-                          />
-                        </FormField>
-                      </div>
-                    )
-                  })}
-                </div>
-              </details>
+            {/* Input Hevy API Key */}
+            <div>
+              <FormField
+                id="hevy-key-input"
+                label="Chave de API do Hevy (UUID)"
+              >
+                <Input
+                  id="hevy-key-input"
+                  type="password"
+                  placeholder="Insira a chave do Hevy"
+                  value={hevyKey}
+                  onChange={(e) => setHevyKey(e.target.value)}
+                  className="font-mono"
+                />
+              </FormField>
+              <a
+                href="https://hevy.com/settings?developer"
+                target="_blank"
+                rel="noreferrer"
+                className="settings-link"
+              >
+                Obter Chave no Hevy Pro <ExternalLink size={14} aria-hidden="true" />
+              </a>
             </div>
 
-            {testResult && (
+            {hevyFeedback && (
               <div
                 className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
-                  testResult.success
+                  hevyFeedback.type === 'success'
                     ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
                     : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400'
                 }`}
               >
-                {testResult.success ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-                <span>{testResult.message}</span>
+                {hevyFeedback.type === 'success' ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                )}
+                <span>{hevyFeedback.message}</span>
               </div>
             )}
 
-            {saveError && (
-              <div className="p-3 rounded-xl border text-xs flex items-center gap-2 bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400" role="alert">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{saveError}</span>
-              </div>
-            )}
-
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-1">
               <Button
                 type="button"
-                variant="secondary"
+                variant="primary"
                 size="sm"
-                onClick={handleTestConnection}
-                disabled={isTesting}
-                loading={isTesting}
+                onClick={handleSaveHevy}
+                disabled={isSavingHevy}
+                loading={isSavingHevy}
                 leftIcon={RefreshCw}
-                className="w-full sm:w-auto"
               >
-                {isTesting ? `Testando ${activeMeta.label}...` : `Testar Chave (${activeMeta.label})`}
+                {isSavingHevy ? 'Testando e salvando...' : 'Testar e salvar Hevy'}
               </Button>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onClose}
-                  className="flex-1 sm:flex-none"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  disabled={isSaving}
-                  loading={isSaving}
-                  className="flex-1 sm:flex-none"
-                >
-                  {isSaving ? 'Salvando...' : 'Salvar Configurações'}
-                </Button>
-              </div>
-            </div>
-          </form>
-        )}
-
-        {/* Conteúdo Aba Integrações & Wearables */}
-        {modalTab === 'integrations' && (
-          <div className="space-y-5 text-xs">
-            {/* Card Hevy */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                    <Dumbbell className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">Hevy Public API</h4>
-                    <p className="text-xs text-slate-500">Sincronização de treinos de força, séries, repetições e cargas.</p>
-                  </div>
-                </div>
-
-                {hevyStatus?.connected ? (
-                  <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 font-bold text-xs">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Conectado
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 font-bold text-xs">
-                    Pendente
-                  </span>
-                )}
-              </div>
-
-              {hevyStatus?.user && (
-                <div className="p-2.5 rounded-xl bg-purple-500/5 border border-purple-500/20 text-xs text-purple-300 flex items-center justify-between">
-                  <span>Atleta conectado: <strong>{hevyStatus.user.name}</strong></span>
-                  {hevyStatus.user.url && (
-                    <a
-                      href={hevyStatus.user.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-purple-400 hover:underline flex items-center gap-1 font-semibold"
-                    >
-                      Perfil Hevy <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              )}
-
-              {/* Input Hevy API Key */}
-              <div>
-                <FormField
-                  id="hevy-key-input"
-                  label={
-                    <span className="flex items-center justify-between w-full">
-                      <span>Chave de API do Hevy (UUID)</span>
-                      <a
-                        href="https://hevy.com/settings?developer"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-purple-400 hover:underline flex items-center gap-1 font-normal"
-                      >
-                        Obter Chave no Hevy Pro <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </span>
-                  }
-                >
-                  <Input
-                    id="hevy-key-input"
-                    type="text"
-                    placeholder="c10ddad3-e147-496b-ba35-..."
-                    value={hevyKey}
-                    onChange={(e) => setHevyKey(e.target.value)}
-                    className="font-mono text-xs focus:border-purple-500"
-                  />
-                </FormField>
-              </div>
-
-              {hevyFeedback && (
-                <div
-                  className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
-                    hevyFeedback.type === 'success'
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
-                      : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400'
-                  }`}
-                >
-                  {hevyFeedback.type === 'success' ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 shrink-0" />
-                  )}
-                  <span>{hevyFeedback.message}</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={handleSaveHevy}
-                  disabled={isSavingHevy}
-                  loading={isSavingHevy}
-                  leftIcon={RefreshCw}
-                  className="bg-purple-600 hover:bg-purple-500 text-white"
-                >
-                  {isSavingHevy ? 'Testando e salvando...' : 'Testar e salvar Hevy'}
-                </Button>
-              </div>
-            </div>
-
-            {/* Outras Integrações */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-emerald-500" />
-                  <span className="font-bold text-slate-800 dark:text-slate-200">Zepp / Amazfit</span>
-                </div>
-                <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  Pronto para Sincronização
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">
-                Os dados de corrida, cardio e métricas diárias são importados diretamente dos snapshots do Zepp Life / Amazfit.
-              </p>
-
-              {onSyncZeppFull && (
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200/80 dark:border-slate-800/80">
-                  <div className="space-y-0.5">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Reimportação Histórica Total
-                    </span>
-                    <p className="text-xs text-slate-500">
-                      Baixa e reconcilia todo o histórico de atividades e métricas desde o início (2022).
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={onSyncZeppFull}
-                    disabled={isSyncingZepp}
-                    loading={isSyncingZepp}
-                    leftIcon={RefreshCw}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs shrink-0"
-                  >
-                    {isSyncingZepp ? 'Sincronizando...' : 'Sincronizar tudo'}
-                  </Button>
-                </div>
-              )}
             </div>
           </div>
-        )}
+
+          {/* Outras Integrações */}
+          <div className="settings-panel space-y-3">
+            <div className="settings-panel-heading">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-emerald-500" />
+                <h3>Zepp / Amazfit</h3>
+              </div>
+                <StatusBadge variant="success" dot>Pronto para Sincronização</StatusBadge>
+            </div>
+            <p className="text-content-secondary">
+              Os dados de corrida, cardio e métricas diárias são importados diretamente dos snapshots do Zepp Life / Amazfit.
+            </p>
+
+            {onSyncZeppFull && (
+              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200/80 dark:border-slate-800/80">
+                <div className="space-y-0.5">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Reimportação Histórica Total
+                  </span>
+                  <p className="text-content-secondary">
+                    Baixa e reconcilia todo o histórico de atividades e métricas desde o início (2022).
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={onSyncZeppFull}
+                  disabled={isSyncingZepp}
+                  loading={isSyncingZepp}
+                  leftIcon={RefreshCw}
+                                    >
+                  {isSyncingZepp ? 'Sincronizando...' : 'Sincronizar tudo'}
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </Modal>
   )
 }

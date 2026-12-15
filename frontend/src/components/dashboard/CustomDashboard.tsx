@@ -1,8 +1,18 @@
-import type { ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button, Select } from '../ui'
 import { DateNavigator } from '../DateNavigator'
 import { DASHBOARD_MODELS, type CustomModel, type DashboardLayout, type DashboardModel, type WidgetArea, type WidgetId } from './preferences'
+import '../BioIntelligenceTheme.css'
+import './Hub3BioIntelligence.css'
+
+const MOBILE_CONTROLS_QUERY = '(max-width: 639px)'
+function subscribeMobileControls(update: () => void) {
+  const media = window.matchMedia?.(MOBILE_CONTROLS_QUERY)
+  media?.addEventListener?.('change', update)
+  return () => media?.removeEventListener?.('change', update)
+}
+const usesMobileControls = () => window.matchMedia?.(MOBILE_CONTROLS_QUERY).matches ?? false
 
 function formatDashboardDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number)
@@ -43,6 +53,8 @@ export function CustomDashboard({
   onRetry,
   onCustomize,
 }: CustomDashboardProps) {
+  const isMobile = useSyncExternalStore(subscribeMobileControls, usesMobileControls, () => false)
+  const compactHubControls = isMobile && model === 'hub3'
   const count = layout.widgets.length
   const renderArea = (area: WidgetArea) => layout.widgets.filter(widget => widget.area === area).map(widget => (
     <div
@@ -54,13 +66,25 @@ export function CustomDashboard({
     </div>
   ))
 
-
+  const renderModelControls = (id: string) => (
+    <>
+      <div className="min-w-0 flex-1 space-y-1">
+        <label htmlFor={id} className="sr-only">Modelo</label>
+        <Select id={id} className="min-h-11" aria-label="Modelo" value={model}
+          onChange={event => onModelChange(event.target.value as DashboardModel)}>
+          {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+      </div>
+      <Button size="sm" variant="outline" onClick={onCustomize}
+        leftIcon={model === 'trends' ? SlidersHorizontal : undefined}>Personalizar</Button>
+    </>
+  )
 
   return (
     <section
       aria-label={DASHBOARD_MODELS[model]}
       data-testid={`dashboard-${model}`}
-      className="min-w-0 space-y-3 sm:space-y-5"
+      className={`min-w-0 space-y-3 sm:space-y-5${model === 'hub3' ? ' bio-intelligence-theme hub3-bio-intelligence' : ''}`}
     >
       <div id="dashboard-date-controls" tabIndex={-1} role="group" aria-label="Data dos indicadores" className="focus-visible:outline focus-visible:outline-border-focus flex flex-wrap items-center justify-between gap-2">
         <DateNavigator
@@ -74,28 +98,17 @@ export function CustomDashboard({
           onDaysRangeChange={onDaysRangeChange}
         />
 
-        <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full sm:min-w-72 sm:max-w-sm">
-          <div className="min-w-0 flex-1 space-y-1">
-            <label htmlFor="dashboard-model" className="sr-only">Modelo</label>
-            <Select
-              id="dashboard-model"
-              className="min-h-11"
-              aria-label="Modelo"
-              value={model}
-              onChange={event => onModelChange(event.target.value as DashboardModel)}
-
-            >
-              {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </Select>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onCustomize}
-            leftIcon={model === 'trends' ? SlidersHorizontal : undefined}
-
-          >Personalizar</Button>
-        </div>
+        {compactHubControls ? <details className="fv-mobile-options" onKeyDown={event => {
+          if (event.key === 'Escape' && event.currentTarget.open) {
+            event.currentTarget.open = false
+            event.currentTarget.querySelector('summary')?.focus()
+          }
+        }}>
+          <summary aria-label="Opções do painel" title="Opções do painel"><SlidersHorizontal aria-hidden="true" className="size-5" /></summary>
+          <div className="fv-mobile-options-panel">{renderModelControls('dashboard-model')}</div>
+        </details> : <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full sm:min-w-72 sm:max-w-sm">
+          {renderModelControls('dashboard-model')}
+        </div>}
       </div>
 
       {storageError && (
@@ -157,7 +170,7 @@ export function CustomDashboard({
       ) : model === 'hub3' ? (
         <section aria-label="Dashboard de saúde">
           <h3 className="sr-only">Painel Longevidade Hub 3.0</h3>
-          <div className="min-w-0 space-y-5">{renderArea('main')}</div>
+          <div data-hub3-grid className="hub3-bio-intelligence__grid min-w-0">{renderArea('main')}</div>
         </section>
       ) : (
         <section aria-label="Widgets do painel modular">

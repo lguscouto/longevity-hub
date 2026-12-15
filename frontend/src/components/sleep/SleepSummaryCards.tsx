@@ -18,10 +18,10 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
   monthlySummaries,
 }) => {
   return (
-    <div className="space-y-4">
+    <section className="bio-intelligence-sleep-summary space-y-4" aria-label="Resumo do sono">
       {/* Active Context Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
-        <div className="flex items-center gap-2">
+      <div className="bio-sleep-summary-header">
+        <div className="flex flex-wrap items-center gap-2">
           <span>
             {selectedMonth !== 'all' ? (
               <>
@@ -33,16 +33,16 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
             ) : (
               <>
                 Médias gerais:{' '}
-                <strong className="text-slate-900 dark:text-white font-bold">Histórico Completo Consolidado</strong>
+                <strong className="text-content-primary">Histórico completo</strong>
               </>
             )}
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-800 dark:text-cyan-300 font-semibold border border-cyan-500/20 text-xs">
+          <span className="px-2 py-0.5 rounded-full bg-surface-tint text-brand font-semibold border border-border-default text-xs">
             {stats.count} {stats.count === 1 ? 'noite' : 'noites'}
           </span>
         </div>
         {stats.count > 0 && (
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
             {stats.avgHrv != null && (
               <span>
                 VFC Média: <strong className="text-slate-800 dark:text-slate-200">{stats.avgHrv} ms</strong>
@@ -53,33 +53,14 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
                 FC Repouso: <strong className="text-slate-800 dark:text-slate-200">{stats.avgRhr} bpm</strong>
               </span>
             )}
-            <span>
-              Eficiência: <strong className="text-slate-800 dark:text-slate-200">{stats.efficiencyPct == null ? '—' : `${stats.efficiencyPct}%`}</strong>
-            </span>
-            {stats.avgRespRate != null && (
-              <span>
-                Resp. Média: <strong className="text-slate-800 dark:text-slate-200">{stats.avgRespRate} rpm</strong>
-              </span>
-            )}
-            <span className="flex items-center gap-1.5">
-              Regularidade:
-              <strong className={`px-1.5 py-0.5 rounded text-xs border font-bold ${stats.regularity.badgeClass}`}>
-                {stats.regularity.score != null && `${stats.regularity.score}% · `}{stats.regularity.label}
-              </strong>
-            </span>
           </div>
         )}
       </div>
 
-      <p className="text-xs text-content-secondary">
-        Noites com registro (de {stats.count}) · Duração {stats.coverage.duration} · Profundo {stats.coverage.deep} ·
-        {' '}REM {stats.coverage.rem} · Leve {stats.coverage.light} · Acordado {stats.coverage.awake} · Horário de início {stats.regularity.count}.
-        {' '}O traço indica dado indisponível.
-      </p>
       {/* KPI Summary Cards - Linha 1: Arquitetura do Sono */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="bio-sleep-kpis bio-sleep-kpis-stages">
         {/* Total Sleep */}
-        <div className="glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+        <div className="glass-panel bio-sleep-duration p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 text-xs font-semibold">
             <span>Tempo Total Médio</span>
             <Clock className="h-4 w-4 text-data-derived" />
@@ -160,7 +141,7 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
       </div>
 
       {/* KPI Summary Cards - Linha 2: Ritmo Circadiano, Eficiência e Fisiologia */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="bio-sleep-kpis">
         {/* Horário Médio de Dormir */}
         <div className="glass-panel p-4 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-indigo-800 dark:text-indigo-300 text-xs font-semibold">
@@ -275,6 +256,18 @@ export const SleepSummaryCards: React.FC<SleepSummaryCardsProps> = ({
           </div>
         </div>
       </div>
-    </div>
+      <details className="bio-sleep-coverage">
+        <summary>Cobertura dos registros</summary>
+        <p>Entre {stats.count} noites no período, veja quantas têm cada medição. O traço indica dado indisponível.</p>
+        <dl className="bio-sleep-night-context">
+          <div><dt>Duração</dt><dd>{stats.coverage.duration}</dd></div>
+          <div><dt>Profundo</dt><dd>{stats.coverage.deep}</dd></div>
+          <div><dt>REM</dt><dd>{stats.coverage.rem}</dd></div>
+          <div><dt>Leve</dt><dd>{stats.coverage.light}</dd></div>
+          <div><dt>Acordado</dt><dd>{stats.coverage.awake}</dd></div>
+          <div><dt>Horário de início</dt><dd>{stats.regularity.count}</dd></div>
+        </dl>
+      </details>
+    </section>
   );
 };

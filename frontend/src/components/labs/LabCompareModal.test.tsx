@@ -9,10 +9,11 @@ describe('LabCompareModal', () => {
       { id: 2, collected_at: '2025-01-01', metric_key: 'total_testosterone', metric_name: 'Testosterona', value: 20, unit: 'nmol/L', ref_min: 8, ref_max: 30, record_origin: 'imported' },
       { id: 3, collected_at: '2025-01-01', metric_key: 'total_testosterone', metric_name: 'Testosterona', value: 21, unit: 'nmol/L', ref_min: 8, ref_max: 30, record_origin: 'imported' },
     ]} onClose={vi.fn()} />)
-    const table = screen.getByRole('table')
-    expect(within(table).getByText('700 ng/dL')).toBeVisible()
-    expect(within(table).getByText('20 nmol/L')).toBeVisible()
-    expect(within(table).getByText('21 nmol/L')).toBeVisible()
-    expect(within(table).getByText(/200 – 800 ng\/dL/)).toBeVisible()
+    const markers = within(screen.getByRole('list', { name: 'Marcadores comparados' }))
+    expect(markers.getByText('700 ng/dL')).toBeVisible()
+    expect(markers.getByText('20 nmol/L')).toBeVisible()
+    expect(markers.getByText('21 nmol/L')).toBeVisible()
+    expect(markers.getByText('200 a 800 ng/dL')).toBeVisible()
+    expect(markers.getAllByText('8 a 30 nmol/L')).toHaveLength(2)
   })
 })

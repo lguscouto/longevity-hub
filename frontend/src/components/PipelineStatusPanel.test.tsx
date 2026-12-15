@@ -95,4 +95,47 @@ describe('PipelineStatusPanel', () => {
     expect(screen.getByText('Falha')).toBeInTheDocument()
     expect(screen.getByText(/100 recs/)).toBeInTheDocument()
   })
+
+  it('renders interrupted, lock_busy and uppercase SUCESSO states with full messages', () => {
+    const runs: PipelineRun[] = [
+      {
+        id: 3,
+        source: 'SyncAll',
+        run_at: '2026-12-15 17:04:45',
+        records_inserted: 0,
+        status: 'interrupted',
+        log_summary: 'Sincronização interrompida na etapa Zepp antes da conclusão (origem: interface web).',
+      },
+      {
+        id: 2,
+        source: 'SyncLock',
+        run_at: '2026-12-15 15:14:52',
+        records_inserted: 0,
+        status: 'lock_busy',
+        log_summary: 'Sincronização bloqueada: outra operação ocupava o lock (origem: interface web).',
+      },
+      {
+        id: 1,
+        source: 'ScheduledSync',
+        run_at: '2026-12-15 10:06:37',
+        records_inserted: 0,
+        status: 'SUCESSO',
+        log_summary: 'Sincronização agendada concluída em 394.8s. Status: SUCESSO.',
+      },
+    ]
+    render(
+      <PipelineStatusPanel
+        runs={runs}
+        loading={false}
+        onRefresh={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Interrompida')).toBeInTheDocument()
+    expect(screen.getByText('Lock ocupado')).toBeInTheDocument()
+    expect(screen.getByText('Sucesso')).toBeInTheDocument()
+    expect(screen.getByText(/etapa Zepp antes da conclusão/)).toBeInTheDocument()
+    expect(screen.getByText(/outra operação ocupava o lock/)).toBeInTheDocument()
+    expect(screen.getByText(/Sincronização agendada concluída/)).toBeInTheDocument()
+  })
 })

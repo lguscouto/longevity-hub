@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FlaskConical, Plus, Scale } from 'lucide-react';
 import { ConfounderBalanceModal } from './contextInsights/ConfounderBalanceModal';
 import { Card, EmptyState, Modal, Button, FormField, Input, Select } from './ui';
+import './BioIntelligenceTheme.css';
 import { formatIsoDatePtBr, formatLocalDateKey } from '../lib/formatters';
 
 const METRIC_LABELS: Record<string, string> = {
@@ -121,7 +122,7 @@ function PeriodSummary({ experiment, period, label }: {
   const observations = experiment[`${period}_observations`];
   const missing = experiment[`${period}_missing`];
   return (
-    <div className="rounded-radius-md bg-surface-elevated p-3">
+    <div className="bio-experiment-period" data-period={period}>
       <dt className="font-semibold text-content-primary">{label}</dt>
       <dd className="mt-1 text-content-secondary">
         {formatIsoDatePtBr(experiment[`${period}_start`])} a {formatIsoDatePtBr(experiment[`${period}_end`])}
@@ -133,6 +134,9 @@ function PeriodSummary({ experiment, period, label }: {
           : `${observations ?? '—'}/${days} dias com observação (${coverage == null ? '—' : numberFormat.format(coverage) + '%'}) · ${missing ?? '—'} sem dados`}
         {!!excluded && <span className="block">{excluded} {excluded === 1 ? 'dia excluído' : 'dias excluídos'}</span>}
       </dd>
+      {days != null && days > 0 && coverage != null && Number.isFinite(coverage) && coverage >= 0 && coverage <= 100 && (
+        <dd><progress aria-label={`Cobertura do período de ${label.toLowerCase()}`} value={coverage} max={100} /></dd>
+      )}
     </div>
   );
 }
@@ -161,14 +165,14 @@ export const NOf1Tracker: React.FC<NOf1TrackerProps> = ({ experiments, onCreateE
   };
 
   return (
-    <div className="surface-panel rounded-radius-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div className="bio-intelligence-theme bio-intelligence-routine bio-experiments surface-panel rounded-radius-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <FlaskConical className="h-5 w-5 text-violet-600 dark:text-violet-400" aria-hidden="true" /> Experimentos pessoais
           </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400">Compare períodos diferentes para observar se uma mudança coincide com alterações nos seus indicadores.</p>
-          <p className="text-xs text-slate-600 dark:text-slate-400">Estatísticas exploratórias não demonstram causalidade nem substituem avaliação clínica.</p>
+          <p className="text-sm text-content-secondary">Compare seus indicadores entre períodos de controle e intervenção.</p>
+          <p className="text-sm text-content-secondary">Estatísticas exploratórias não demonstram causalidade nem substituem avaliação clínica.</p>
         </div>
 
         <Button
@@ -198,7 +202,7 @@ export const NOf1Tracker: React.FC<NOf1TrackerProps> = ({ experiments, onCreateE
           </div>
         ) : (
           experiments.map((exp, idx) => (
-              <Card key={exp.id ?? idx} className="min-w-0 space-y-4 p-4 text-xs sm:p-5">
+              <Card key={exp.id ?? idx} className="bio-experiment-card min-w-0 space-y-3 p-3 sm:p-4">
                   <div>
                     <h4 className="break-words text-base font-bold text-content-primary">{exp.title}</h4>
                     <p className="mt-1 text-content-secondary">{METRIC_LABELS[exp.metric_key] ?? exp.metric_key}</p>
@@ -209,19 +213,18 @@ export const NOf1Tracker: React.FC<NOf1TrackerProps> = ({ experiments, onCreateE
                     <strong className="text-content-primary">Hipótese</strong> · {exp.hypothesis}
                   </p>
                 )}
-                <div>
+                <div className="bio-experiment-result">
                   <p className="text-content-secondary">Diferença observada (intervenção − controle)</p>
                   <p className="text-base font-bold tabular-nums text-content-primary">
                     {exp.diff_mean == null ? 'Indisponível' : `${signedFormat.format(exp.diff_mean)} ${metricUnit(exp.metric_key)}`}
                   </p>
                 </div>
-                <p className="text-xs text-content-secondary">Comparação exploratória entre médias. A cobertura pode variar entre períodos e a diferença não comprova causa.</p>
-                <dl className="grid gap-2 sm:grid-cols-2">
+                <dl className="bio-experiment-periods">
                   <PeriodSummary experiment={exp} period="control" label="Controle" />
                   <PeriodSummary experiment={exp} period="treatment" label="Intervenção" />
                 </dl>
                 <details className="rounded-radius-md border border-border-subtle px-3">
-                  <summary className="cursor-pointer py-2 font-semibold text-content-primary focus-visible:outline focus-visible:outline-border-focus">
+                  <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-content-primary focus-visible:outline focus-visible:outline-border-focus">
                     Séries por dia
                   </summary>
                   <div className="grid gap-3 pb-3 text-content-secondary">

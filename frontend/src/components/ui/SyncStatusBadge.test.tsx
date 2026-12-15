@@ -15,6 +15,7 @@ describe('SyncStatusBadge Component', () => {
     'syncing',
     'success',
     'partial',
+    'interrupted',
     'error',
     'expired',
     'disconnected',

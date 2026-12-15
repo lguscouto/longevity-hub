@@ -43,12 +43,12 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-radius-lg p-3 sm:p-6 flex flex-col h-[calc(100vh-230px)] min-h-[380px] sm:min-h-[480px] max-h-[820px] shadow-sm space-y-3 sm:space-y-4">
+    <div className="copilot-conversation">
       {/* Header do Chat */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-radius-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+          <Bot className="h-5 w-5 text-brand" aria-hidden="true" />
+          <h3 className="text-base font-bold text-content-primary">
             Conversar com o Copiloto
           </h3>
         </div>
@@ -70,7 +70,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           size="sm"
           onClick={() => onSendMessage('Como foi meu sono e recuperação nos últimos 3 dias?')}
           leftIcon={Moon}
-          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[32px] py-1 shrink-0"
+          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[44px] py-1 shrink-0"
         >
           Sono e recuperação
         </Button>
@@ -79,7 +79,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           size="sm"
           onClick={() => onSendMessage('Quais padrões e correlações pessoais foram detectados no meu histórico?')}
           leftIcon={Sparkles}
-          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[32px] py-1 shrink-0"
+          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[44px] py-1 shrink-0"
         >
           Padrões encontrados
         </Button>
@@ -88,7 +88,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           size="sm"
           onClick={() => onSendMessage('Como minha carga de treino dos últimos 14 dias impactou minha recuperação e sono?')}
           leftIcon={Dumbbell}
-          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[32px] py-1 shrink-0"
+          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[44px] py-1 shrink-0"
         >
           Carga de treino e HRV
         </Button>
@@ -97,7 +97,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           size="sm"
           onClick={() => onSendMessage('Qual o impacto dos eventos recentes da minha Linha do Tempo (como viagens ou álcool) na minha saúde?')}
           leftIcon={Calendar}
-          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[32px] py-1 shrink-0"
+          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[44px] py-1 shrink-0"
         >
           Linha do tempo e hábitos
         </Button>
@@ -106,7 +106,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           size="sm"
           onClick={() => onSendMessage('Qual a relação do meu ApoB e exames laboratoriais com longevidade?')}
           leftIcon={Activity}
-          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[32px] py-1 shrink-0"
+          className="rounded-radius-full text-xs font-normal bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 text-slate-700 dark:text-slate-300 min-h-[44px] py-1 shrink-0"
         >
           Exames e colesterol
         </Button>
@@ -119,7 +119,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
         aria-live="polite"
         aria-label="Mensagens da conversa"
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere] space-y-3 pr-1 sm:pr-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500 rounded-radius-md"
+        className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere] space-y-3 pr-1 sm:pr-2 text-sm sm:text-base focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500 rounded-radius-md"
       >
         {chatMessages.map((msg, idx) => (
           <div
@@ -127,14 +127,14 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
             className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
           >
             <div
-              className={`p-3 sm:p-3.5 rounded-radius-lg max-w-[90%] sm:max-w-[75%] leading-relaxed ${
+              className={`copilot-message ${
                 msg.sender === 'user'
-                  ? 'bg-cyan-500 text-slate-950 font-semibold rounded-br-none shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-bl-none shadow-xs'
+                  ? 'copilot-message-user'
+                  : 'copilot-message-answer'
               }`}
             >
               {msg.reviewed && (
-                <div aria-label="Contexto autorizado" className="mb-2 space-y-1 border-b border-border-subtle pb-2 text-xs text-content-secondary [overflow-wrap:anywhere]">
+                <div aria-label="Contexto autorizado" className="mb-2 space-y-1 border-b border-border-subtle pb-2 text-sm text-content-secondary [overflow-wrap:anywhere]">
                   <p className="font-semibold">{msg.reviewed.provider} · {msg.reviewed.model}</p>
                   <p>{msg.reviewed.window && TIME_WINDOW_LABELS[msg.reviewed.window] || 'Janela não informada'} · {msg.reviewed.privacy === 'minimal' || msg.reviewed.privacy === 'full' ? PRIVACY_MODE_LABELS[msg.reviewed.privacy] : 'Privacidade não informada'}</p>
                   <p>Contexto autorizado para o envio. A janela não comprova cobertura nem quais dados embasaram a resposta.</p>
@@ -157,9 +157,11 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
 
       {/* Formulário de Envio com Foco Acessível (U22-P1-49) */}
       <form onSubmit={handleSubmit} className="pt-2 sm:pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 shrink-0">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Input
             ref={inputRef}
+            aria-label="Sua pergunta"
+            className="min-h-[44px] text-base"
             type="text"
             placeholder={
               hasApiKey
@@ -179,7 +181,7 @@ export const CopilotChat: React.FC<CopilotChatProps> = ({
           disabled={!hasApiKey || isSendingChat || !chatInput.trim()}
           loading={isSendingChat}
           leftIcon={Send}
-          className="shrink-0"
+          className="min-h-[44px] shrink-0"
         >
           Enviar
         </Button>

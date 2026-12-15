@@ -178,24 +178,49 @@ def sync_hevy(req: HevySyncRequest = HevySyncRequest()) -> Dict[str, Any]:
     db_path = get_db_path()
     client = HevyClient()
 
-    from longevidade.sync_lock import file_sync_lock, SyncLockTimeoutError
+    from longevidade.sync_lock import file_sync_lock, read_sync_lock_owner, SyncLockTimeoutError
+    from longevidade.sync_logging import append_sync_log
     from longevidade.sync_status import record_sync_contention, track_sync
+    import time
 
     lock_file = db_path.parent / "sync.lock"
+    started = time.monotonic()
     try:
-        with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1):
+        with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1, owner="http_hevy"):
             initialize_db(db_path)
             repo = LongevityRepository(db_path)
             with track_sync(repo, "http-hevy") as run:
                 run.start("hevy")
                 result = sync_hevy_workouts(repo=repo, client=client, max_pages=req.max_pages or 100)
-                result = {**result, "outcome": run.finish("hevy", result)}
+                outcome = run.finish("hevy", result)
+                result = {**result, "outcome": outcome}
+            append_sync_log(
+                db_path,
+                "ERROR" if outcome == "error" else ("WARNING" if outcome == "partial" else "INFO"),
+                origin="http-hevy",
+                source="hevy",
+                event="source_failed" if outcome == "error" else "source_done",
+                status=outcome,
+                duration_s=time.monotonic() - started,
+                message=f"Sincronização manual Hevy finalizada: outcome={outcome}, inseridos={result.get('records_inserted', 0)}.",
+            )
             return result
     except SyncLockTimeoutError:
         record_sync_contention(db_path, "http-hevy")
+        holder = read_sync_lock_owner(lock_file)
+        holder_note = f" ({holder['label']})" if holder and holder.get("label") else ""
+        append_sync_log(
+            db_path,
+            "WARNING",
+            origin="http-hevy",
+            source="lock",
+            event="lock_busy",
+            status="lock_busy",
+            message=f"Sincronização Hevy recusada (HTTP 409): lock ocupado{holder_note}.",
+        )
         raise HTTPException(
             status_code=409,
-            detail="Outra operação de sincronização está em andamento no sistema operacional (lock de arquivo ocupado).",
+            detail=f"Outra operação de sincronização está em andamento no sistema operacional{holder_note} (lock de arquivo ocupado).",
         )
 
 

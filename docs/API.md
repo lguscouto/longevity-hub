@@ -46,7 +46,8 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `POST` | `/api/personal/accounts/{username}/reset-password` | Proprietário | Redefine senha da conta de Personal Trainer (`min_length=12`) e revoga sessões ativas |
 | `GET` | `/api/health` | Proprietário | Status, conexão SQLite, `PRAGMA user_version` e versão `2.5.0` |
 | `GET` | `/api/version` | Proprietário | `{ "version": "2.5.0", "system": "Longevidade Hub" }` |
-| `GET` | `/api/pipeline-runs` | Proprietário | Histórico sanitizado de execuções de sincronização (`?limit=20`) |
+| `GET` | `/api/pipeline-runs` | Proprietário | Histórico sanitizado de execuções de sincronização (`?limit=20`), incluindo interrupções e contenções de lock |
+| `GET` | `/api/pipeline-runs/logs` | Proprietário | Logs estruturados e sanitizados de `sync.log` (`?limit=100&level=&source=&origin=&q=`, `Cache-Control: no-store`) |
 | `GET` | `/api/quality/daily` | Proprietário | Diagnóstico de qualidade e cobertura observacional diária |
 | `GET` | `/api/daily-guidance?date_ref=AAAA-MM-DD` | Proprietário | Usa `health-scoring@2.1.0` com a mesma qualidade, baseline, curva de duração e ajuste de histórico de sono de `/api/dashboard/day`. Rejeita datas futuras no fuso do perfil. `Cache-Control: no-store`. |
 | `GET` | `/api/energy-circadian` | Proprietário | Energy Bank e janelas circadianas |
@@ -69,7 +70,7 @@ No registro manual, `date_ref` é o dia civil da medição em `AAAA-MM-DD`. Data
 
 Nas novas projeções de Google Health e Zepp, `metric_provenance[metric]` pode incluir `measured_at` em UTC quando a fonte comprova um instante e `ingested_at` com o horário da primeira ingestão da observação selecionada. `date_ref` preserva o dia civil da fonte. `device_id` pode ser nulo quando a fonte não atribui um dispositivo único. `sample_count` contabiliza os pontos usados quando verificável e `coverage_pct: null` indica cobertura desconhecida. O valor zero observado é retornado normalmente. O endpoint mantém o formato legado e omite referências internas e identificadores dos pontos brutos.
 
-O estado da sincronização mantém `is_syncing`, `started_at`, `current_source` e `source_statuses` para acompanhamento da última execução. `last_attempt` e `last_attempt_status` identificam a tentativa mais recente, inclusive `lock_busy`. `last_sync` indica a última execução concluída com sucesso ou parcialmente. Quando o processo anterior perdeu o lock sem registrar conclusão, a execução aparece como `interrupted`. Com `details=true`, cada item de `sources` retorna `status`, `last_attempt`, `last_success`, `latest_data` (dia da última observação atribuível à fonte) e `recovery` (`retry`, `wait` ou `configure`, quando aplicável).
+O estado da sincronização mantém `is_syncing`, `started_at`, `current_source`, `source_statuses` e `lock_holder` (operação detentora do `sync.lock` quando ativo) para acompanhamento da última execução. `last_attempt` e `last_attempt_status` identificam a tentativa mais recente, inclusive `lock_busy`. `last_sync` indica a última execução concluída com sucesso ou parcialmente. Quando o processo anterior perdeu o lock sem registrar conclusão, a execução aparece como `interrupted`. Com `details=true`, cada item de `sources` retorna `status`, `last_attempt`, `last_success`, `latest_data` (dia da última observação atribuível à fonte) e `recovery` (`retry`, `wait` ou `configure`, quando aplicável).
 
 As rotas de sincronização retornam `outcome` com `success`, `partial`, `error`, `not_configured` ou `no_new_data` quando aplicável. O HTTP 409 sinaliza o lock ocupado. O erro da coleta primária Zepp continua retornando HTTP 502 antes da importação secundária.
 

@@ -9,10 +9,12 @@ import {
 } from 'lucide-react'
 
 import { requestJson } from '../lib/api'
+import { formatIsoDatePtBr } from '../lib/formatters'
 import { WorkoutSession, WorkoutsSummary, ExerciseMedia } from '../types'
 import { ExerciseDetailModal } from './ExerciseDetailModal'
 import { ExerciseCatalogView } from './ExerciseCatalogView'
 import { EmptyState, LoadingIndicator, ErrorState, Input, Button } from './ui'
+import './BioIntelligenceTheme.css'
 import { WorkoutSummaryCards } from './workouts/WorkoutSummaryCards'
 import { WorkoutSessionCard } from './workouts/WorkoutSessionCard'
 
@@ -193,27 +195,13 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="bio-intelligence-theme bio-intelligence-workouts space-y-6">
       {/* Cabeçalho e Ações */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
-              <Dumbbell className="h-6 w-6" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Treinos e desempenho</h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Histórico unificado de musculação e força (<span className="text-purple-600 dark:text-purple-400 font-bold">Hevy</span>) e atividades aeróbicas (<span className="text-emerald-600 dark:text-emerald-400 font-bold">Zepp</span>).
-              </p>
-            </div>
-          </div>
-        </div>
+      <header data-bio-theme-surface className="bio-workout-header">
+        <h2><Dumbbell aria-hidden="true" />Treinos e desempenho</h2>
 
-        {/* Botões de Ação */}
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Seletor de Período */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-radius-md border border-slate-200 dark:border-slate-800 text-xs">
+        <div className="bio-workout-controls">
+          <div role="group" aria-label="Período dos treinos" className="bio-workout-segment bio-workout-period">
             {([
               { id: 7 as PeriodFilter, label: '7 dias' },
               { id: 30 as PeriodFilter, label: '30 dias' },
@@ -223,12 +211,9 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
             ]).map((p) => (
               <button
                 key={p.id}
+                type="button"
+                aria-pressed={selectedPeriod === p.id}
                 onClick={() => setSelectedPeriod(p.id)}
-                className={`px-3 py-1.5 rounded-radius-sm font-medium transition ${
-                  selectedPeriod === p.id
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
               >
                 {p.label}
               </button>
@@ -263,31 +248,25 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
             </Button>
           )}
         </div>
-      </div>
+      </header>
 
       {/* Navegação entre Abas Principais: Treinos vs Biblioteca */}
-      <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-950/80 rounded-radius-lg border border-slate-200 dark:border-slate-800 w-fit">
+      <div role="group" aria-label="Área de treinos" className="bio-workout-segment bio-workout-views">
         <button
+          type="button"
+          aria-pressed={activeMainTab === 'workouts'}
           onClick={() => setActiveMainTab('workouts')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-radius-md text-xs font-bold transition ${
-            activeMainTab === 'workouts'
-              ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
         >
-          <Dumbbell className="h-4 w-4" />
+          <Dumbbell className="h-4 w-4" aria-hidden="true" />
           Histórico de Treinos
         </button>
 
         <button
+          type="button"
+          aria-pressed={activeMainTab === 'catalog'}
           onClick={() => setActiveMainTab('catalog')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-radius-md text-xs font-bold transition ${
-            activeMainTab === 'catalog'
-              ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
         >
-          <BookOpen className="h-4 w-4" />
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
           Biblioteca de Exercícios
         </button>
       </div>
@@ -323,51 +302,41 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
             </div>
           )}
 
-          {/* Cards de Resumo / KPIs */}
-          {summary && <>
-            <p className="text-xs text-content-secondary">Resumo por período e origem · A busca e a categoria filtram apenas as sessões abaixo.</p>
-            <WorkoutSummaryCards summary={summary} />
-          </>}
-
-          {/* Barra de Filtros e Busca */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900/40 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-            {/* Filtro de Fonte */}
-            <div className="flex items-center gap-1.5 w-full md:w-auto">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold mr-1 hidden sm:inline">Fonte:</span>
+          <section aria-label="Resumo por período e origem" className="bio-workout-overview">
+            <div className="bio-workout-overview-heading">
+              <h3>Resumo por período e origem</h3>
+              <div role="group" aria-label="Origem dos treinos" className="bio-workout-segment">
               {(['all', 'Hevy', 'Zepp'] as SourceFilter[]).map((src) => (
                 <button
                   key={src}
+                  type="button"
                   onClick={() => setSourceFilter(src)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${
-                    sourceFilter === src
-                      ? src === 'Hevy'
-                        ? 'bg-purple-600 text-white font-bold shadow-xs'
-                        : src === 'Zepp'
-                        ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                        : 'bg-slate-900 dark:bg-slate-800 text-white font-bold shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800'
-                  }`}
+                  aria-pressed={sourceFilter === src}
+                  data-workout-source={src}
                 >
-                  {src === 'all' ? 'Todas as Fontes' : src === 'Hevy' ? 'Hevy (Musculação)' : 'Zepp (Cardio)'}
+                  {src === 'all' ? 'Todas as fontes' : src}
                 </button>
               ))}
+              </div>
             </div>
+            {summary && <WorkoutSummaryCards summary={summary} />}
+          </section>
 
-            {/* Busca Textual */}
-            <div className="w-full md:w-80">
-              <Input
-                type="text"
-                placeholder="Buscar exercício ou treino (ex: Supino, Ombros)..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                leftIcon={<Search className="h-4 w-4" />}
-              />
-            </div>
+          <div className="bio-workout-search">
+            <h3>Sessões de treino</h3>
+            <Input
+              type="text"
+              aria-label="Buscar exercício ou treino"
+              placeholder="Buscar exercício ou treino"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
+            />
           </div>
 
           {/* Contagem e Status de Treinos */}
           {!loading && !error && (
-            <div aria-live="polite" className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 py-0.5">
+            <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 text-sm text-content-secondary px-1">
               <span>
                 Exibindo <strong className="text-slate-900 dark:text-white font-bold">{workouts.length}</strong>{' '}
                 {workouts.length === 1 ? 'treino' : 'treinos'}
@@ -392,10 +361,12 @@ export const WorkoutsView: React.FC<WorkoutsViewProps> = ({
           )}
 
           {!loading && !error && workouts.length > 0 && (
-            <section aria-label="Leitura do histórico" className="space-y-1 text-xs text-content-secondary">
+            <details className="bio-workout-help">
+              <summary>Como ler os treinos</summary>
+              <p>A busca filtra apenas a lista de sessões. O resumo considera período e origem.</p>
               <p>Frequência conta sessões no período. Volume soma peso × repetições em kg. A carga cardiovascular é uma estimativa separada da Zepp.</p>
               <p>Abra duas sessões com o mesmo exercício para comparar séries normais com peso e repetições registrados.</p>
-            </section>
+            </details>
           )}
           {/* Lista de Sessões de Treino */}
           {loading ? (
@@ -492,17 +463,20 @@ function SessionComparison({ sessions }: { sessions: WorkoutSession[] }) {
   }
   const matches = [...groups].filter(([, group]) => group.sessions.size > 1)
   return (
-    <section className="space-y-2 rounded-radius-lg border border-border-subtle bg-surface-card p-4 text-xs text-content-secondary [overflow-wrap:anywhere]" aria-label="Comparação das sessões abertas">
-      <h3 className="text-sm font-semibold text-content-primary">Séries normais · peso × repetições</h3>
+    <section className="bio-workout-comparison" aria-label="Comparação das sessões abertas">
+      <h3>Séries normais · peso × repetições</h3>
       <p>{matches.length ? 'Mesma origem e identificador. Confirme equipamento e execução antes de interpretar a progressão.' : 'Sem séries compatíveis nas sessões abertas. A comparação exige origem e identificador comuns, peso e repetições.'}</p>
       {matches.map(([key, group]) => (
         <div key={key} className="space-y-1 border-t border-border-subtle pt-2">
           <h4 className="font-semibold text-content-primary">{group.name}</h4>
-          {sessions.map(session => group.sessions.has(session.id) && (
-            <p key={session.id} className="tabular-nums">
-              {session.workout_date.split('-').reverse().join('/')} {session.workout_time} · {group.sessions.get(session.id)?.join(' / ')}
-            </p>
-          ))}
+          <ul className="bio-workout-compare-grid">
+            {sessions.map(session => group.sessions.has(session.id) && (
+              <li key={session.id}>
+                <time dateTime={session.workout_date}>{formatIsoDatePtBr(session.workout_date)}</time> {session.workout_time}
+                <p>{group.sessions.get(session.id)?.join(' / ')}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
     </section>

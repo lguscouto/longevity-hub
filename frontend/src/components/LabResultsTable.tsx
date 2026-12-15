@@ -16,6 +16,7 @@ import { LabBatchEntryModal } from './labs/LabBatchEntryModal';
 import { LabReviewModal } from './labs/LabReviewModal';
 import { LabCompareModal } from './labs/LabCompareModal';
 import type { LabBatchRecord } from './labs/labMarkers';
+import './BioIntelligenceTheme.css';
 
 export type { LabResult };
 
@@ -226,24 +227,19 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
   ];
 
   return (
-    <div className="glass-panel rounded-radius-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Dna className="h-5 w-5 text-cyan-600 dark:text-cyan-400" /> Exames laboratoriais e referências
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Histórico dos seus exames em ordem cronológica
-          </p>
-        </div>
+    <div className="glass-panel bio-intelligence-theme bio-intelligence-exams rounded-radius-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+      <div className="bio-exams-header">
+        <h3 className="bio-exams-title">
+          <Dna aria-hidden="true" /> Exames laboratoriais e referências
+        </h3>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div role="group" aria-label="Ações de coleta" className="bio-exams-actions">
           <Button
             variant="primary"
             size="sm"
             onClick={() => setShowBatchModal(true)}
             leftIcon={Plus}
-            className="w-full sm:w-auto shrink-0"
+            className="bio-exams-primary"
           >
             Novo Painel de Exames
           </Button>
@@ -253,16 +249,14 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
           <Button variant="secondary" size="sm" onClick={() => setShowCompareModal(true)} disabled={sortedDates.length < 2}>
             Comparar coletas
           </Button>
-
-          <span aria-hidden="true" className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block mx-0.5" />
-
+        </div>
+        <div role="group" aria-label="Exportações" className="bio-exams-actions">
           {panelRows.length > 0 && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => window.open('/api/labs/export', '_blank')}
               leftIcon={Download}
-              className="w-full sm:w-auto shrink-0 text-slate-600 dark:text-slate-300"
               title="Baixar todos os exames em formato CSV"
             >
               Baixar Todos (CSV)
@@ -273,7 +267,6 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
             size="sm"
             onClick={() => window.open('/api/reports/measurements-export', '_blank')}
             leftIcon={Download}
-            className="text-slate-600 dark:text-slate-300"
           >
             Exportar medições (ZIP)
           </Button>
@@ -283,7 +276,7 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
       {deleteError && <InlineError message={deleteError} />}
 
       {excludedLabsCount > 0 && (
-        <div role="status" className="rounded-radius-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+        <div role="status" className="rounded-radius-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
           {excludedLabsCount} resultado(s) sem origem verificável continuam visíveis no histórico, mas não entram nos cálculos e análises porque a origem não pôde ser verificada.
         </div>
       )}
@@ -303,6 +296,7 @@ export const LabResultsTable: React.FC<LabResultsTableProps> = ({ labs = [], onA
         </div>
       ) : (
         <ResponsiveDataTable
+          className="bio-exams-history"
           caption={`Exames cadastrados (${panelRows.length})`}
           columns={panelColumns}
           rows={panelRows}

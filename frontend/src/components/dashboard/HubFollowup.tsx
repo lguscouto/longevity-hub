@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, CalendarDays, Download, Lightbulb, Moon } from 'lucide-react'
+import { Activity, CalendarDays, ChevronLeft, ChevronRight, Download, Lightbulb, Moon } from 'lucide-react'
 import { requestJson } from '../../lib/api'
 import { Button, Select } from '../ui'
 
 type SeriesPoint = { date_ref: string; value: number | null; status: string; observed_value: number | null; has_observation?: boolean }
 type SeriesResponse = { label: string; points: SeriesPoint[] }
-type InsightEvidence = { metric?: string; days?: number; values?: number[]; unit?: string; deficit_minutes?: number; observed_days?: number; eligible_dates?: string[]; expected_days?: number }
+type InsightEvidence = { metric?: string; days?: number; values?: number[]; unit?: string; deficit_minutes?: number; observed_days?: number; eligible_dates?: string[]; expected_days?: number; previous_window_deficit_minutes?: number | null; previous_window_observed_days?: number }
 type Insight = { id: string; category: string; relevance: string; period: { start: string; end: string }; metrics: string[]; evidence: InsightEvidence[]; message: string }
 
 const METRICS = {
@@ -52,14 +52,18 @@ function formatDate(value: string): string {
   return new Date(year, month - 1, day, 12).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function cellStyle(point: SeriesPoint | undefined): string {
-  if (!point || (!point.has_observation && point.value == null)) return 'border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900'
-  if (point.value == null) return 'border-slate-400 bg-slate-300 dark:border-slate-600 dark:bg-slate-700'
-  if (point.value >= 90) return 'border-emerald-800 bg-emerald-700 dark:border-emerald-300 dark:bg-emerald-500'
-  if (point.value >= 75) return 'border-emerald-500 bg-emerald-300 dark:border-emerald-700 dark:bg-emerald-800'
-  if (point.value >= 60) return 'border-yellow-500 bg-yellow-300 dark:border-yellow-700 dark:bg-yellow-800'
-  if (point.value >= 40) return 'border-orange-500 bg-orange-300 dark:border-orange-700 dark:bg-orange-800'
-  return 'border-red-600 bg-red-400 dark:border-red-500 dark:bg-red-700'
+const CALENDAR_BANDS = [
+  { min: 90, tone: 'top', label: '90–100' },
+  { min: 75, tone: 'good', label: '75–89' },
+  { min: 60, tone: 'notice', label: '60–74' },
+  { min: 40, tone: 'caution', label: '40–59' },
+  { min: -Infinity, tone: 'low', label: '0–39' },
+]
+
+function calendarTone(point: SeriesPoint | undefined): string {
+  if (point?.value == null) return point?.has_observation ? 'unscored' : 'missing'
+  const value = point.value
+  return CALENDAR_BANDS.find(band => value >= band.min)?.tone ?? 'missing'
 }
 
 export function HealthHeatmap({ selectedDate, todayDate = selectedDate, onSelectDate, refreshKey = 0 }: { selectedDate: string; todayDate?: string; onSelectDate: (date: string) => void; refreshKey?: number }) {
@@ -130,7 +134,7 @@ export function HealthHeatmap({ selectedDate, todayDate = selectedDate, onSelect
     return `${formatDate(dateRef)} · ${Math.round(point.value)}/100`
   }
   const renderCell = (day: string | null, index: number) => {
-    if (!day) return <span key={`blank-${index}`} aria-hidden="true" className="h-11 w-11" />
+    if (!day) return <span key={`blank-${index}`} aria-hidden="true" />
     const point = byDate.get(day)
     const label = describe(day, point)
     return <button key={day} type="button" onClick={() => { setFocusDate(day); onSelectDate(day) }}
@@ -146,50 +150,45 @@ export function HealthHeatmap({ selectedDate, todayDate = selectedDate, onSelect
         if (next) event.currentTarget.closest('[data-calendar-days]')?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)?.focus()
       }}
       data-date={day} aria-label={label} aria-pressed={day === selectedDate} title={label}
-      className={`h-11 w-11 shrink-0 rounded-radius-sm border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 ${cellStyle(point)} ${day === selectedDate ? 'ring-2 ring-inset ring-slate-950 dark:ring-white' : ''}`}>
-        <span aria-hidden="true" className="rounded-radius-sm bg-surface-panel px-1 text-xs font-semibold text-content-primary">{day.slice(-2)}</span>
+      className="fv-day" data-tone={calendarTone(point)}>
+        <strong aria-hidden="true">{day.slice(-2)}</strong>
+        <span aria-hidden="true">{point?.value != null ? Math.round(point.value) : point?.has_observation ? '•' : '–'}</span>
       </button>
 
   }
 
   return (
-    <section aria-label="Calendário de saúde" className="surface-card rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <CalendarDays aria-hidden="true" className="mt-0.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-          <div><h3 className="font-bold text-slate-950 dark:text-white">Calendário de saúde</h3><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Selecione um dia para abrir os indicadores daquela data.</p></div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <section aria-label="Calendário de saúde" className="fv-followup fv-calendar">
+      <header className="fv-followup-heading">
+        <CalendarDays aria-hidden="true" />
+        <h3>Calendário de saúde</h3>
+      </header>
+      <div className="fv-calendar-controls">
           <label className="sr-only" htmlFor="healthmap-metric">Indicador do calendário</label>
-          <Select id="healthmap-metric" value={metric} onChange={event => setMetric(event.target.value as HeatMetric)} className="min-h-9 max-md:min-h-11 px-2 text-xs">{Object.entries(METRICS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</Select>
-          <div role="group" aria-label="Período do calendário" className="flex rounded-radius-md border border-slate-300 p-0.5 dark:border-slate-700">
-            {(['month', 'year'] as const).map(item => <button key={item} type="button" aria-pressed={range === item} onClick={() => setRange(item)} className={`min-h-8 max-md:min-h-11 max-md:min-w-11 rounded px-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${range === item ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-600 dark:text-slate-300'}`}>{item === 'month' ? 'Mês' : 'Ano'}</button>)}
+          <Select id="healthmap-metric" value={metric} onChange={event => setMetric(event.target.value as HeatMetric)}>{Object.entries(METRICS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</Select>
+          <div role="group" aria-label="Período do calendário" className="fv-calendar-period">
+            {(['month', 'year'] as const).map(item => <button key={item} type="button" aria-pressed={range === item} onClick={() => setRange(item)}>{item === 'month' ? 'Mês' : 'Ano'}</button>)}
           </div>
-        </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" className="min-h-11" onClick={() => movePeriod(-1)}>Anterior</Button>
-        <span aria-live="polite" className="text-sm font-semibold text-content-primary">{periodLabel}</span>
-        <Button variant="secondary" size="sm" className="min-h-11" disabled={last >= todayDate} onClick={() => movePeriod(1)}>Próximo</Button>
+      <div className="fv-calendar-nav">
+        <Button variant="secondary" size="sm" aria-label="Período anterior" title="Período anterior" onClick={() => movePeriod(-1)}><ChevronLeft aria-hidden="true" /></Button>
+        <strong aria-live="polite">{periodLabel}</strong>
+        <Button variant="secondary" size="sm" aria-label="Próximo período" title="Próximo período" disabled={last >= todayDate} onClick={() => movePeriod(1)}><ChevronRight aria-hidden="true" /></Button>
       </div>
       {loading && <p role="status" className="mt-2 text-sm text-content-secondary">Carregando medições do calendário…</p>}
       {error && <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar a série deste calendário.</p>}
       {(data || !loading) && !error && (
-        <div data-calendar-days role="group" aria-label="Dias do período selecionado. Use as setas para navegar e Enter para abrir o dia." aria-busy={loading} className="mt-4 overflow-x-auto p-1">
-          {range === 'month' ? <div className="grid w-fit grid-cols-7 gap-0.5">
-            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(weekday => <span key={weekday} aria-hidden="true" className="flex justify-center text-xs text-content-secondary">{weekday}</span>)}
+        <div data-calendar-days role="group" aria-label="Dias do período selecionado. Use as setas para navegar e Enter para abrir o dia." aria-busy={loading} className="fv-calendar-days">
+          {range === 'month' ? <div className="fv-calendar-month">
+            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(weekday => <span key={weekday} aria-hidden="true">{weekday}</span>)}
             {monthlyCells.map(renderCell)}
-          </div> : <div className="flex w-fit gap-0.5">{weeks.map((week, index) => <div key={index} className="flex w-11 flex-col gap-0.5">{Array.from({ length: 7 }, (_, day) => renderCell(week[day] ?? null, index * 7 + day))}</div>)}</div>}
+          </div> : <div className="fv-calendar-year">{weeks.map((week, index) => <div key={index}>{Array.from({ length: 7 }, (_, day) => renderCell(week[day] ?? null, index * 7 + day))}</div>)}</div>}
         </div>
       )}
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-400" aria-label="Legenda do calendário">
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-900" />Sem observação</li>
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border border-slate-400 bg-slate-300 dark:border-slate-600 dark:bg-slate-700" />Dado sem nota</li>
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-emerald-700 dark:bg-emerald-500" />90–100</li>
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-emerald-300 dark:bg-emerald-800" />75–89</li>
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-yellow-300 dark:bg-yellow-800" />60–74</li>
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-orange-300 dark:bg-orange-800" />40–59</li>
-        <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-red-400 dark:bg-red-700" />0–39</li>
+      <ul className="fv-calendar-legend" aria-label="Legenda do calendário">
+        {CALENDAR_BANDS.map(band => <li key={band.tone} data-tone={band.tone}><span className="fv-band-key" aria-hidden="true" />{band.label}</li>)}
+        <li data-tone="missing"><span aria-hidden="true">–</span> Sem observação</li>
+        <li data-tone="unscored"><span aria-hidden="true">•</span> Dado sem nota</li>
       </ul>
     </section>
   )
@@ -200,29 +199,106 @@ type InsightsResponse = {
   sleep_deficit: Record<string, { window_days: number; observed_days: number; required_days: number; deficit_minutes: number | null; status: string }>
 }
 
+const insightNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+const formatDeficit = (minutes: number) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}min`
+
+function InsightVisual({ evidence }: { evidence: InsightEvidence }) {
+  const { values, unit, deficit_minutes: current, previous_window_deficit_minutes: previous,
+    observed_days: nights, previous_window_observed_days: previousNights } = evidence
+  if (current != null && previous != null && nights && nights === previousNights) {
+    const scale = Math.max(current, previous, 1)
+    return <figure className="fv-insight-visual">
+      <figcaption>Déficit por janela · {nights} noites elegíveis em cada</figcaption>
+      {[{ label: 'Anterior', value: previous }, { label: 'Atual', value: current }].map(({ label, value }) => (
+        <div key={label} className="fv-insight-bar-row">
+          <span>{label}</span>
+          <span className="fv-insight-bar" aria-hidden="true"><span style={{ width: `${100 * value / scale}%` }} /></span>
+          <strong>{formatDeficit(value)}</strong>
+        </div>
+      ))}
+    </figure>
+  }
+  if (!values || values.length < 2 || !values.every(Number.isFinite)) return null
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  const formatValue = (value: number) => `${insightNumber.format(value)}${unit ? ` ${unit}` : ''}`
+  const points = values.map((value, index) => {
+    const x = 4 + index * 232 / (values.length - 1)
+    const y = low === high ? 22 : 40 - (value - low) * 36 / (high - low)
+    return `${x},${y}`
+  }).join(' ')
+  return <figure className="fv-insight-visual">
+    <figcaption>Início {formatValue(values[0])} · fim {formatValue(values[values.length - 1])}</figcaption>
+    <svg viewBox="0 0 240 44" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={points} vectorEffect="non-scaling-stroke" />
+    </svg>
+    <p>Faixa observada {formatValue(low)} a {formatValue(high)}</p>
+  </figure>
+}
+
 export function HubInsights({ selectedDate, refreshKey = 0 }: { selectedDate: string; refreshKey?: number }) {
-  const [payload, setPayload] = useState<InsightsResponse | null>(null)
   const [windowDays, setWindowDays] = useState<'7' | '14' | '30'>('7')
-  const [error, setError] = useState(false)
+  const [result, setResult] = useState<{ key: string; payload: InsightsResponse | null } | null>(null)
+  const key = `${selectedDate}:${refreshKey}`
   useEffect(() => {
     let current = true
-    setError(false)
     requestJson<InsightsResponse>(`/api/dashboard/insights?date_ref=${encodeURIComponent(selectedDate)}`)
-      .then(result => { if (current) setPayload(result) })
-      .catch(() => { if (current) { setPayload(null); setError(true) } })
+      .then(payload => { if (current) setResult({ key, payload }) })
+      .catch(() => { if (current) setResult({ key, payload: null }) })
     return () => { current = false }
-  }, [selectedDate, refreshKey])
+  }, [selectedDate, key])
+  const loaded = result?.key === key
+  const payload = loaded && Array.isArray(result.payload?.insights) ? result.payload : null
   const deficit = payload?.sleep_deficit?.[windowDays]
+  const minutes = deficit?.status === 'available' ? deficit.deficit_minutes : null
   return (
-    <section aria-label="Insights de saúde" className="surface-card rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
-      <div className="flex items-start gap-2.5"><Lightbulb aria-hidden="true" className="mt-0.5 h-4 w-4 text-amber-600 dark:text-amber-400" /><div className="min-w-0 flex-1"><h3 className="font-bold text-slate-950 dark:text-white">Insights e fatores recentes</h3><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">Regras determinísticas com evidências rastreáveis; associações não comprovam causalidade.</p></div></div>
-      {error ? <p role="alert" className="mt-4 text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar os insights.</p> : <>
-        <div className="mt-4 rounded-radius-lg bg-slate-50 p-3 dark:bg-slate-900/70">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><Moon aria-hidden="true" className="h-4 w-4 text-indigo-600 dark:text-indigo-300" /><h4 className="text-sm font-semibold">Déficit estimado de sono</h4></div><label className="sr-only" htmlFor="sleep-deficit-window">Janela de sono</label><Select id="sleep-deficit-window" value={windowDays} onChange={event => setWindowDays(event.target.value as typeof windowDays)} className="min-h-9 max-md:min-h-11 px-2 text-xs">{['7', '14', '30'].map(value => <option key={value} value={value}>{value} dias</option>)}</Select></div>
-          <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{deficit?.status === 'available' && deficit.deficit_minutes != null ? `${Math.floor(deficit.deficit_minutes / 60)}h ${String(deficit.deficit_minutes % 60).padStart(2, '0')}min estimados · ${deficit.observed_days}/${windowDays} noites com dados` : `Dados elegíveis insuficientes (${deficit?.observed_days ?? 0}/${deficit?.required_days ?? '—'} noites necessárias).`}</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Estimativa em relação à meta pessoal de sono configurada. Noites ausentes não contam como déficit.</p>
+    <section aria-label="Insights de saúde" className="fv-followup fv-insights">
+      <header className="fv-followup-heading">
+        <Lightbulb aria-hidden="true" />
+        <div><h3>Insights e fatores recentes</h3></div>
+      </header>
+      {!loaded ? <p role="status">Carregando insights…</p> : !payload ? (
+        <p role="alert">Não foi possível carregar os insights.</p>
+      ) : <>
+        <div className="fv-insight-sleep">
+          <div className="fv-insight-sleep-top">
+            <h4><Moon aria-hidden="true" /> Déficit estimado de sono</h4>
+            <label className="sr-only" htmlFor="sleep-deficit-window">Janela de sono</label>
+            <Select id="sleep-deficit-window" value={windowDays} onChange={event => setWindowDays(event.target.value as typeof windowDays)}>
+              {['7', '14', '30'].map(value => <option key={value} value={value}>{value} dias</option>)}
+            </Select>
+          </div>
+          <div aria-live="polite" className="fv-sleep-result">
+            {minutes != null && <strong className="fv-sleep-duration">{formatDeficit(minutes)}</strong>}
+            {!deficit && <strong>Meta pessoal de sono indisponível</strong>}
+            {deficit && <>
+              <div className="fv-sleep-coverage">
+                <label htmlFor="fv-sleep-coverage">{deficit.observed_days === 0 ? 'Sem noites elegíveis' : 'Noites elegíveis'}</label>
+                <strong>{deficit.observed_days}/{deficit.window_days}</strong>
+              </div>
+              <progress id="fv-sleep-coverage" value={deficit.observed_days} max={deficit.window_days} />
+              {minutes == null && <p>São necessárias {deficit.required_days} noites elegíveis.</p>}
+            </>}
+          </div>
+          <details><summary>Como a estimativa é feita</summary>
+            <p>O Hub soma quanto faltou para atingir sua meta de sono em cada noite elegível. Noites sem dados ficam fora da conta.</p>
+          </details>
         </div>
-        {payload?.insights?.length ? <ul className="mt-3 space-y-2">{payload.insights.map(insight => <li key={insight.id} className="rounded-radius-lg border border-slate-200 p-3 text-sm text-slate-800 dark:border-slate-800 dark:text-slate-200"><p>{insight.message}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{formatDate(insight.period.start)} a {formatDate(insight.period.end)} · relevância {RELEVANCE_LABELS[insight.relevance] ?? insight.relevance}</p>{insight.evidence.length > 0 && <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400" aria-label="Evidências do insight">{insight.evidence.map((item, index) => <li key={`${item.metric ?? 'evidence'}-${index}`}>{describeEvidence(item)}</li>)}</ul>}</li>)}</ul> : <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">Nenhum padrão recente atingiu os limites definidos para gerar um insight.</p>}
+        <div className="fv-insight-patterns">
+          {payload.insights.length ? <>
+            <h4>Padrões recentes</h4>
+            <p>Associações não comprovam causalidade.</p>
+            <ul className="fv-insight-list">
+            {payload.insights.map(insight => <li key={insight.id}>
+              <strong>{insight.message}</strong>
+              <p>{formatDate(insight.period.start)} a {formatDate(insight.period.end)} · relevância {RELEVANCE_LABELS[insight.relevance] ?? insight.relevance}</p>
+              {insight.evidence.map((item, index) => <InsightVisual key={`visual-${index}`} evidence={item} />)}
+              {insight.evidence.length > 0 && <details><summary>Ver evidências</summary>
+                <ul aria-label="Evidências do insight">{insight.evidence.map((item, index) => <li key={`${item.metric ?? 'evidence'}-${index}`}>{describeEvidence(item)}</li>)}</ul>
+              </details>}
+            </li>)}
+          </ul></> : <p>Nenhum padrão recente foi sinalizado pelo Hub.</p>}
+        </div>
       </>}
     </section>
   )
@@ -254,7 +330,7 @@ type WeeklyResponse = {
   report_markdown: string
 }
 
-export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0 }: { selectedDate: string; onSelectDate?: (day: string) => void; refreshKey?: number }) {
+export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0, formaViva = false }: { selectedDate: string; onSelectDate?: (day: string) => void; refreshKey?: number; formaViva?: boolean }) {
   const [loaded, setPayload] = useState<WeeklyResponse | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -284,6 +360,19 @@ export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0 }: { 
       </div>
       {error ? <p role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar o resumo semanal.</p> : payload ? <>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{formatDate(payload.week_start)} a {formatDate(payload.week_end)} · {payload.in_progress ? 'semana em andamento' : 'semana fechada'} · {payload.coverage.days_elapsed}/7 dias decorridos</p>
+
+        {formaViva && onSelectDate && <div className="fv-week-strip" aria-label="Prontidão por dia">
+          {payload.days.map(day => {
+            const score = day.readiness
+            const hasScore = score != null && Number.isFinite(score)
+            return <Button key={day.date_ref} size="sm" variant="ghost" className="fv-week-day"
+              aria-current={day.date_ref === selectedDate ? 'date' : undefined}
+              aria-label={formatDate(day.date_ref) + ": " + (hasScore ? String(score) + " de 100" : "sem nota") + (day.readiness_comparable === false && hasScore ? ", fora da comparação" : "")} onClick={() => onSelectDate(day.date_ref)}>
+              <span>{day.date_ref.slice(8)}</span><span>{hasScore ? score : '—'}</span>
+              <span aria-hidden="true" className="fv-week-mark">{hasScore && <i style={{ width: String(Math.min(100, Math.max(0, score ?? 0))) + "%" }} />}</span>
+            </Button>
+          })}
+        </div>}
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Prontidão média comparável</p><p className="mt-1 font-semibold tabular-nums">{payload.average_readiness == null ? 'Sem dados comparáveis' : `${payload.average_readiness}/100`}</p><p className="text-xs text-content-secondary">{payload.coverage.days_with_readiness}/{payload.coverage.days_elapsed} dias compatíveis · {payload.coverage.scored_days} dias com nota</p><p className="mt-1 text-xs text-content-secondary">{previousWeekText}</p>{payload.previous_week.comparable && <p className="text-xs text-content-secondary">{payload.previous_week.comparable_days}/7 dias compatíveis na semana anterior</p>}</div>
           <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Sono médio observado</p><p className="mt-1 font-semibold tabular-nums">{sleepAverage == null ? 'Sem registro elegível' : `${Math.floor(sleepAverage / 60)}h ${String(sleepAverage % 60).padStart(2, '0')}min`}</p><p className="text-xs text-content-secondary">{sleepValues.length}/{payload.coverage.days_elapsed} noites elegíveis</p></div>

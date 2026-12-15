@@ -971,10 +971,12 @@ def fetch_all_data(
     print(f"{w_count} workouts")
     results["workout_history"] = workouts
     summary_items = (workouts.get("data") or {}).get("summary") or []
-    prior_details = safe_load_json(DATA_DIR / "workout_details.json")
+    details_path = DATA_DIR / "workout_details.json"
+    prior_details = safe_load_json(details_path)
     detail_by_track, pending = _prepare_workout_detail_queue(summary_items, prior_details)
     if "workout_details" in enabled_optional_streams:
-        for track in list(pending)[:25]:
+        tracks_to_fetch = list(pending)[:25]
+        for track in tracks_to_fetch:
             item = pending[track]
             detail = run_zepp_cmd(
                 "workout-detail",
@@ -993,8 +995,19 @@ def fetch_all_data(
                 item.pop("last_error", None)
             detail_by_track[track] = item
         detail_records = list(detail_by_track.values())
-        detail_payload = {"items": detail_records, "collection_complete": not any(item.get("status") != "complete" for item in detail_records)}
-        save_json(detail_payload, "workout_details.json")
+        collection_complete = not any(item.get("status") != "complete" for item in detail_records)
+        detail_payload = {"items": detail_records, "collection_complete": collection_complete}
+        prior_unchanged = (
+            not tracks_to_fetch
+            and not pending
+            and details_path.is_file()
+            and isinstance(prior_details, dict)
+            and bool(prior_details.get("collection_complete")) is collection_complete
+            and isinstance(prior_details.get("items"), list)
+            and len(prior_details["items"]) == len(detail_records)
+        )
+        if not prior_unchanged:
+            save_json(detail_payload, "workout_details.json")
         results["workout_details"] = detail_payload
 
     # ── Stress / HRV / Readiness ────────────────────────────────────

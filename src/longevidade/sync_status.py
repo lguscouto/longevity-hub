@@ -10,7 +10,13 @@ import sqlite3
 from typing import Any
 
 from longevidade.db.repository import LongevityRepository
-from longevidade.sync_lock import SyncLockTimeoutError, file_sync_lock
+from longevidade.sync_lock import SyncLockTimeoutError, file_sync_lock, read_sync_lock_owner
+
+_SOURCE_LABELS = {
+    "zepp": "Zepp",
+    "google_health": "Google Health",
+    "hevy": "Hevy",
+}
 
 
 SOURCES = {
@@ -128,9 +134,10 @@ def get_sync_snapshot(repo: LongevityRepository, *, live_details: bool = False) 
     overall = repo.get_latest_pipeline_event(run_names)
     active = False
     state = _saved_outcome(overall)
+    lock_path = Path(repo.db_path).parent / "sync.lock"
     if state == "running":
         try:
-            with file_sync_lock(lock_path=Path(repo.db_path).parent / "sync.lock", timeout_seconds=0):
+            with file_sync_lock(lock_path=lock_path, timeout_seconds=0):
                 # The writer may have finished between our read and the lock probe.
                 overall = repo.get_latest_pipeline_event(run_names)
                 state = _saved_outcome(overall)
@@ -142,6 +149,7 @@ def get_sync_snapshot(repo: LongevityRepository, *, live_details: bool = False) 
     last_sync = repo.get_latest_pipeline_event(run_names, (*_SUCCESS, "partial", "AVISO"))
     last_start = repo.get_latest_pipeline_event((_RUN,), ("running",)) if overall and overall["source"] == _RUN else None
     skip_hevy = bool(overall and overall["source"] == _RUN and overall["logs"] == "http-zepp")
+    lock_holder = read_sync_lock_owner(lock_path) if active else None
     result: dict[str, Any] = {
         "is_syncing": active, "current_source": None, "source_statuses": {"hevy": "skipped"} if skip_hevy else {},
         "started_at": overall["run_at"] if active else None,
@@ -153,8 +161,10 @@ def get_sync_snapshot(repo: LongevityRepository, *, live_details: bool = False) 
         }.get(state),
         "last_attempt": attempt["run_at"] if attempt else None,
         "last_attempt_status": "interrupted" if attempt == overall and state == "interrupted" else _saved_outcome(attempt),
+        "lock_holder": lock_holder,
     }
     sources = {}
+    interrupted_stages: list[str] = []
     latest_data = repo.get_latest_sync_data() if live_details else {}
     for source, legacy_names in SOURCES.items():
         progress_name = f"SyncState:{source}"
@@ -169,6 +179,8 @@ def get_sync_snapshot(repo: LongevityRepository, *, live_details: bool = False) 
                 result["current_source"] = source
             else:
                 status = "interrupted"
+                if in_run:
+                    interrupted_stages.append(_SOURCE_LABELS.get(source, source))
         if status is not None and (last_start is None or in_run):
             result["source_statuses"][source] = _DISPLAY.get(status, status)
         if live_details:
@@ -182,6 +194,8 @@ def get_sync_snapshot(repo: LongevityRepository, *, live_details: bool = False) 
                 "last_success": succeeded["run_at"] if succeeded else None,
                 "latest_data": latest_data.get(source),
             }
+    if state == "interrupted" and interrupted_stages:
+        result["last_error"] = f"A sincronização anterior foi interrompida na etapa {', '.join(interrupted_stages)}."
     if live_details:
         result["sources"] = sources
     if active and not result["current_source"]:

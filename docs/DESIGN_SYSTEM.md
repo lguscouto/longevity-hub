@@ -17,6 +17,49 @@
   2. **Zero dados fictícios:** ausência de dado nunca é renderizada como `0` nem como placeholder numérico falso.
   3. **Invariante KPI vs. Exibição:** se um card de resumo exibe contador `N`, filtrar por esse status deve renderizar exatamente `N` cartões, sem ocultar categorias por condicionais hardcoded.
 
+### 1.1 Hub 3.0 · Bio Intelligence
+
+O modelo opcional Hub 3.0 e as telas Saúde/Exames, Biomarcadores, Sono, Treinos, Avaliações físicas, Rotina, Copiloto, Perfil e Configurações usam a variação aprovada Bio Intelligence, com tokens semânticos e neutros definidos em `frontend/src/components/BioIntelligenceTheme.css`. Escopos por módulo mantêm a identidade restrita às superfícies refinadas; as demais áreas continuam usando os tokens globais. As alterações são visuais e preservam dados, cálculos, critérios e ações atuais. Cores que identificam estados clínicos ou estágios do sono permanecem distintas.
+
+No tema escuro, a escala neutra utilitária mantém as superfícies em tons escuros e os textos em tons claros; esse mapeamento deve preservar o contraste sem inverter a hierarquia de leitura entre temas.
+
+Nos cartões de biomarcadores e nos cartões de resumo do sono, rótulos, badges e notas usam no mínimo `14px` para permanecerem legíveis; os valores principais preservam sua escala maior. A tabela e o gráfico do sono mantêm suas escalas próprias para acomodar dados densos.
+
+A leitura de prontidão do Hub 3.0 apresenta uma única nota, cobertura dos três sinais objetivos e valor/origem registrados, mantendo fatores, componentes do modelo, orientações e comparações disponíveis.
+
+| Tema | Fundo | Superfície | Hero | Ação | Realce secundário | Texto principal | Borda |
+|---|---|---|---|---|---|---|---|
+| Claro | `#EAF1EE` | `#F8FBF8` | `#D8E9E4` | `#0E6E69` | `#B07C34` | `#172526` | `#D3E0DC` |
+| Escuro | `#111719` | `#172124` | `#152629` | `#55C6BB` | `#D9A963` | `#E6EEEA` | `#2A3B3D` |
+
+A apresentação Forma Viva integra a tela Hoje no modelo Hub 3.0. O primeiro painel usa a grade Bento do B3-B. O arco da prontidão representa a nota retornada pelo serviço, enquanto os contornos orgânicos são decorativos. A cobertura dos três sinais e a confiança aparecem ao lado da nota. Favoritos, fontes, método, fatores e contexto detalhado continuam acessíveis no painel. A versão de 375 px reorganiza as unidades em pares e mantém o espaço de rolagem da navegação fixa.
+
+O gráfico de prontidão usa a escala 0–100. Medições observadas têm escala conforme a série e a unidade. Faixas P16–P84 e medianas vêm do contrato da referência pessoal, com VFC e frequência cardíaca comparadas nas séries filtradas por método, origem e dispositivo. Metas não são faixas clínicas. Fases de sono mantêm as cores existentes e o texto de apoio separa período acordado, fases observadas e registros ausentes. As capturas aprovadas do B3-B em design-lab são referência visual para o Forma Viva.
+
+O calendário expande os sete dias na visão mensal e mantém a rolagem contida no painel anual. Além das cores, as células mostram a nota, um ponto quando há dado sem nota e um traço quando não há observação. O painel de insights separa cobertura da estimativa de sono e padrões detectados. Método e evidências ficam em seções expansíveis. Os painéis usam texto visível de no mínimo 14 px. O [comparativo da Fase 4](../design-lab/fase-4/index.html) reúne desktop e mobile em ambos os temas.
+
+Na Fase 4.1, a navegação do calendário usa ícones com nomes acessíveis e alvos de 44 px. A legenda usa amostras das cores semânticas ao lado das faixas. Nos insights, séries de um episódio podem ser exibidas com uma linha e a faixa observada. A comparação em barras entre janelas de déficit exige que ambas tenham totais válidos e o mesmo número de noites elegíveis. A seleção da janela, a cobertura, as evidências e o aviso sobre causalidade continuam visíveis ou acessíveis no painel. Consulte o [comparativo da Fase 4.1](../design-lab/fase-4-1/index.html).
+
+Na expansão Forma Viva para Saúde → Exames, o histórico agrupa ações de coleta e exportações. Na comparação, cada marcador mostra as coletas lado a lado com data, valor, unidade, referência registrada e origem. Os textos desses cartões usam pelo menos 14 px, com espaço para quebra de linha no mobile. As referências pertencem a cada coleta e não são compartilhadas entre as duas datas.
+
+Em Biomarcadores, o cartão dá prioridade ao nome, ao valor, à faixa e ao status textual. O acento lateral acompanha o estado semântico. A nota clínica, os insumos ausentes e o resumo da série histórica permanecem visíveis quando existem. Limitações, fonte e versão ficam em “Detalhes e fonte”, com texto integral e acesso por teclado. O padrão usa pelo menos 14 px nos cartões e preserva a correspondência entre contadores e resultados dos filtros. Consulte o [comparativo de Biomarcadores](../design-lab/fase-5-biomarcadores/index.html).
+
+Em Sono, a duração se destaca no resumo e a cobertura de cada medição fica em uma seção expansível. O detalhe da noite selecionada aparece abaixo do gráfico nos dois tamanhos de tela, com as cores de fase preservadas e acesso por teclado. Zero registrado e dados ausentes conservam apresentações distintas. A tabela alternativa permanece disponível. Consulte o [comparativo de Sono](../design-lab/fase-5-sono/index.html).
+
+Em Treinos, os controles de período e origem afetam o resumo e a lista. A busca fica junto à lista de sessões. Os cartões destacam frequência, volume de força, tempo e energia em blocos próprios. A distribuição por fonte só aparece quando Hevy e Zepp juntos representam o total exibido. Cada sessão conserva o rótulo de origem, seus indicadores e a expansão existente. A comparação de séries compatíveis agrupa os valores por sessão. Consulte o [comparativo de Treinos](../design-lab/fase-5-treinos/index.html).
+
+Em Avaliações físicas, os cartões priorizam data, título e medições registradas. Uma avaliação sem fotos usa um rótulo compacto. Miniaturas preservam o enquadramento da imagem. Os detalhes incluem perímetros existentes com o mesmo padrão visual e separador decimal em português. O acesso ao Portal do Personal fica junto ao aviso de privacidade. Consulte o [comparativo de Avaliações físicas](../design-lab/fase-5-avaliacoes/index.html).
+
+Em Rotina, a barra de registros usa a quantidade registrada sobre os itens ativos na data. Itens pausados ficam fora do denominador e sem registro significa uso desconhecido. Em Experimentos pessoais, as barras de controle e intervenção mostram a cobertura informada para cada período, com as médias e a diferença observada em texto. O aviso de interpretação exploratória e as séries diárias continuam disponíveis. Consulte o [comparativo de Rotina](../design-lab/fase-5-rotina/index.html).
+
+No Copiloto, os períodos de análise ficam junto ao aviso de envio externo e os modos mostram a seleção com texto, fundo e sublinhado. O aviso mantém provedor, modelo e privacidade à vista. As orientações ficam em uma seção expansível e a confirmação exibe os dados a revisar antes do envio. Consulte o [comparativo do Copiloto](../design-lab/fase-5-copiloto/index.html).
+
+Em Perfil, a identidade e as ações de consulta ficam no cabeçalho, acima de uma grade de medidas e metas pessoais com duas colunas em telas estreitas. Em Integrações, cada fonte apresenta seu resultado e separa a última tentativa, o último sucesso e a data da medição mais recente. Consulte o [comparativo do Perfil](../design-lab/fase-5-perfil/index.html).
+
+Em Configurações, a navegação mantém acessíveis as áreas de IA, Integrações e Geral durante a rolagem. O formulário de IA organiza provedor, privacidade e credenciais e mantém as ações de salvar e cancelar no rodapé. Tema e assistente guiado ficam em Geral. A chave do Hevy permanece mascarada durante a edição. Consulte o [comparativo de Configurações](../design-lab/fase-5-configuracoes/index.html).
+
+Os widgets complementares mantêm calendário e insights lado a lado no desktop, além de resumo semanal, longevidade e check-in. Em telas menores, os widgets voltam a uma coluna. Verificar `375×667` e `1280×800`, nos temas claro e escuro. Não inserir valores ausentes, novas métricas ou escalas clínicas para reproduzir o conceito.
+
 ---
 
 ## 2. Cores e Tokens Semânticos
@@ -73,7 +116,7 @@ Antes de criar controles nativos (`<button>`, `<input>`, `<select>`, `<textarea>
 - **Ações:** `Button` (`primary`, `secondary`, `outline`, `ghost`, `destructive`; tamanhos `sm`/`md`/`lg`), `IconButton` (exige `aria-label` e alvo mínimo `44×44px` em mobile), `TimeRangeControl`.
 - **Formulários:** `FormField`, `Input`, `Checkbox`, `Select`, `Textarea`, `CompoundCombobox`.
 - **Contêineres e Feedback:** `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`), `Modal`, `Drawer`, `ConfirmDialog`, `Toast` (`useToast`).
-- **Estados e Dados:** `EmptyState` (o que falta + próxima ação), `LoadingIndicator` (`role="status"` + respeito a `prefers-reduced-motion`), `ErrorState` (erro explícito + ação de recuperação), `StatusBadge`, `SyncStatusBadge` (9 estados: `unavailable`, `never`, `syncing`, `success`, `partial`, `error`, `expired`, `disconnected`, `stale`), `SourceTag`, `TermHelp`, `ResponsiveDataTable`.
+- **Estados e Dados:** `EmptyState` (o que falta + próxima ação), `LoadingIndicator` (`role="status"` + respeito a `prefers-reduced-motion`), `ErrorState` (erro explícito + ação de recuperação), `StatusBadge`, `SyncStatusBadge` (10 estados: `unavailable`, `never`, `syncing`, `success`, `partial`, `interrupted`, `error`, `expired`, `disconnected`, `stale`), `SourceTag`, `TermHelp`, `ResponsiveDataTable`.
 
 ---
 

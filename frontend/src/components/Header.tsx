@@ -87,6 +87,7 @@ export interface HeaderProps {
   isSyncingGoogle?: boolean;
   lastSyncTime?: string | null;
   syncState?: SyncState;
+  syncErrorMessage?: string | null;
   dataCoveredUntil?: string | null;
   onOpenSyncStatus?: () => void;
 }
@@ -106,6 +107,7 @@ export const Header: React.FC<HeaderProps> = ({
   isSyncingGoogle = false,
   lastSyncTime,
   syncState,
+  syncErrorMessage,
   dataCoveredUntil,
   onOpenSyncStatus,
 }) => {
@@ -187,6 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
           isSyncingGoogle={isSyncingGoogle}
           lastSyncTime={lastSyncTime}
           syncState={syncState}
+          syncErrorMessage={syncErrorMessage}
           dataCoveredUntil={dataCoveredUntil}
           onOpenSyncStatus={onOpenSyncStatus}
         />

@@ -19,39 +19,32 @@ export const AIPrivacyDialog: React.FC<AIPrivacyDialogProps> = ({
       onClose={() => onDecision(false)}
       onConfirm={() => onDecision(true)}
       title="Enviar dados para a IA?"
+      keepActionsVisible
       description={
         pending ? (
-          <div className="space-y-3 text-xs">
+          <div className="bio-intelligence-theme copilot-review">
             <p>
-              Para gerar esta análise, alguns dos seus dados serão enviados ao serviço de IA escolhido. Confira abaixo o que será compartilhado antes de continuar.
+              Revise os dados que serão compartilhados com o serviço de IA escolhido.
             </p>
             {pending.actionLabel && (
-              <p className="text-slate-600 dark:text-slate-400">
+              <p className="text-content-secondary">
                 O que você está fazendo: <strong>{pending.actionLabel}</strong>
               </p>
             )}
-            <div className="p-3 rounded-radius-sm bg-slate-100 dark:bg-slate-800 space-y-1 font-mono text-xs [overflow-wrap:anywhere]">
-              <div>
-                <strong>Serviço:</strong> {pending.preview.provider.toUpperCase()}
-              </div>
-              <div>
-                <strong>Modelo:</strong> {pending.preview.model}
-              </div>
-              <div>
-                <strong>Janela do contexto:</strong> {pending.preview.time_window && TIME_WINDOW_LABELS[pending.preview.time_window] || 'Não informada'}
-              </div>
-              <div>
-                <strong>Privacidade:</strong> {PRIVACY_MODE_LABELS[privacyMode]}
-              </div>
-            </div>
-            <p className="text-slate-500 dark:text-slate-400">
+            <dl className="copilot-review-context">
+              <div><dt>Serviço</dt><dd>{pending.preview.provider.toUpperCase()}</dd></div>
+              <div><dt>Modelo</dt><dd>{pending.preview.model}</dd></div>
+              <div><dt>Janela do contexto</dt><dd>{pending.preview.time_window && TIME_WINDOW_LABELS[pending.preview.time_window] || 'Não informada'}</dd></div>
+              <div><dt>Privacidade</dt><dd>{PRIVACY_MODE_LABELS[privacyMode]}</dd></div>
+            </dl>
+            <p className="text-content-secondary">
               {PRIVACY_MODE_DESCRIPTIONS[privacyMode]} {PRIVACY_HISTORY_DESCRIPTIONS[privacyMode]}
             </p>
             <p>Confira a mensagem que será enviada. Mudanças nos dados ou nas configurações exigem uma nova revisão.</p>
-            <pre tabIndex={0} aria-label="Mensagem que será enviada" className="whitespace-pre-wrap break-words max-h-48 overflow-auto p-2 rounded-radius-sm bg-slate-100 dark:bg-slate-900">{pending.preview.user_prompt}</pre>
+            <pre tabIndex={0} aria-label="Mensagem que será enviada" className="copilot-review-payload">{pending.preview.user_prompt}</pre>
             <details>
               <summary>Instruções de sistema</summary>
-              <pre tabIndex={0} aria-label="Instruções de sistema que serão enviadas" className="whitespace-pre-wrap break-words max-h-32 overflow-auto">{pending.preview.system_prompt}</pre>
+              <pre tabIndex={0} aria-label="Instruções de sistema que serão enviadas" className="copilot-review-payload copilot-review-system">{pending.preview.system_prompt}</pre>
             </details>
           </div>
         ) : undefined

@@ -60,6 +60,11 @@ def setup_logger(log_file: Optional[Path] = None) -> logging.Logger:
     """Configura o logger com saída tanto para console quanto para arquivo."""
     logger = logging.getLogger("longevidade.sync_runner")
     logger.setLevel(logging.INFO)
+    for existing in list(logger.handlers):
+        try:
+            existing.close()
+        except Exception:
+            pass
     logger.handlers.clear()
 
     formatter = logging.Formatter(
@@ -96,7 +101,9 @@ def run_sync(
     """Executa o pipeline consolidado de sincronização."""
     resolved_db = db_path or get_db_path()
     if logger is None:
-        log_path = PROJECT_ROOT / "data" / "sync.log"
+        from longevidade.sync_logging import resolve_sync_log_path
+
+        log_path = resolve_sync_log_path(resolved_db)
         logger = setup_logger(log_path)
 
     start_time = datetime.now(timezone.utc)
@@ -104,11 +111,11 @@ def run_sync(
     logger.info(f"Iniciando Sincronização Agendada Longevidade Hub ({resolved_db})")
     logger.info(f"Horário UTC: {start_time.isoformat()}")
 
-    from longevidade.sync_lock import file_sync_lock, SyncLockTimeoutError
+    from longevidade.sync_lock import file_sync_lock, read_sync_lock_owner, SyncLockTimeoutError
 
     lock_file = (resolved_db.parent / "sync.lock") if resolved_db else None
     try:
-        with file_sync_lock(lock_path=lock_file, timeout_seconds=5.0):
+        with file_sync_lock(lock_path=lock_file, timeout_seconds=5.0, owner="scheduled_sync"):
             return _run_sync_locked(
                 repo=repo,
                 resolved_db=resolved_db,
@@ -122,7 +129,11 @@ def run_sync(
             )
     except SyncLockTimeoutError:
         record_sync_contention(resolved_db, "scheduled")
-        logger.warning("Sincronização abortada: outra operação de sincronização está em andamento (lock de arquivo ocupado).")
+        holder = read_sync_lock_owner(lock_file)
+        holder_note = f" (operação ativa: {holder['label']})" if holder and holder.get("label") else ""
+        logger.warning(
+            f"Sincronização abortada: outra operação de sincronização está em andamento (lock de arquivo ocupado{holder_note})."
+        )
         return {
             "timestamp": start_time.isoformat(),
             "zepp": None,
@@ -311,8 +322,10 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=None, help="Número de dias para sincronização Zepp (padrão: todo o ano)")
     args = parser.parse_args()
 
+    from longevidade.sync_logging import resolve_sync_log_path
+
     db_path = Path(args.db_path) if args.db_path else None
-    log_file = Path(args.log_file) if args.log_file else (PROJECT_ROOT / "data" / "sync.log")
+    log_file = Path(args.log_file) if args.log_file else resolve_sync_log_path(db_path)
     logger = setup_logger(log_file)
 
     try:

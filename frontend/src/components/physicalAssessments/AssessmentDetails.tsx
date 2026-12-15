@@ -10,6 +10,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { EmptyState, Button, IconButton } from '../ui';
+import { formatIsoDatePtBr } from '../../lib/formatters';
+import { AssessmentMeasurements } from './AssessmentMeasurements';
 import { PhysicalAssessment, Photo, ANGLE_LABELS, BODY_STATE_LABELS } from './types';
 
 interface AssessmentDetailsProps {
@@ -37,7 +39,7 @@ export const AssessmentDetails: React.FC<AssessmentDetailsProps> = ({
 }) => {
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="bio-assessment-detail-actions">
         <Button
           variant="secondary"
           size="sm"
@@ -47,7 +49,7 @@ export const AssessmentDetails: React.FC<AssessmentDetailsProps> = ({
           Voltar ao Histórico
         </Button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="bio-assessment-detail-controls">
           {selectedAssessment.photos.length > 0 && (
             <a
               href={`/api/physical-assessments/${selectedAssessment.id}/photos/download`}
@@ -87,52 +89,23 @@ export const AssessmentDetails: React.FC<AssessmentDetailsProps> = ({
       </div>
 
       {/* Details Overview Card */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-6 pb-6 border-b border-slate-200 dark:border-slate-800">
-          <div className="min-w-0 flex-1">
-            <div className="text-cyan-600 dark:text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-1 flex items-center gap-2">
-              <Calendar className="h-4 w-4 flex-shrink-0" />
-              {new Date(selectedAssessment.assessment_date + 'T00:00:00').toLocaleDateString('pt-BR')}
-            </div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white truncate">
-              {selectedAssessment.title || `Avaliação Físico-Corporal`}
-            </h2>
+      <div className="glass-panel bio-assessment-detail">
+        <div className="bio-assessment-detail-heading">
+          <div className="bio-assessment-record-meta">
+            <time dateTime={selectedAssessment.assessment_date}>
+              <Calendar aria-hidden="true" />
+              {formatIsoDatePtBr(selectedAssessment.assessment_date)}
+            </time>
           </div>
-
-          {/* Metrics Summary Grid */}
-          <div className="flex-shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {selectedAssessment.weight_kg && (
-              <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-3 rounded-xl text-center shadow-sm min-w-[95px]">
-                <span className="text-slate-400 text-xs block">Peso</span>
-                <strong className="text-emerald-600 dark:text-emerald-400 text-lg font-bold">{selectedAssessment.weight_kg} kg</strong>
-              </div>
-            )}
-            {selectedAssessment.body_fat_percentage && (
-              <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-3 rounded-xl text-center shadow-sm min-w-[95px]">
-                <span className="text-slate-400 text-xs block">% Gordura</span>
-                <strong className="text-cyan-600 dark:text-cyan-400 text-lg font-bold">{selectedAssessment.body_fat_percentage}%</strong>
-              </div>
-            )}
-            {selectedAssessment.waist_cm && (
-              <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-3 rounded-xl text-center shadow-sm min-w-[95px]">
-                <span className="text-slate-400 text-xs block">Cintura</span>
-                <strong className="text-slate-800 dark:text-slate-200 text-lg font-bold">{selectedAssessment.waist_cm} cm</strong>
-              </div>
-            )}
-            {selectedAssessment.abdomen_cm && (
-              <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-3 rounded-xl text-center shadow-sm min-w-[95px]">
-                <span className="text-slate-400 text-xs block">Abdômen</span>
-                <strong className="text-slate-800 dark:text-slate-200 text-lg font-bold">{selectedAssessment.abdomen_cm} cm</strong>
-              </div>
-            )}
-          </div>
+          <h2>{selectedAssessment.title || 'Avaliação Físico-Corporal'}</h2>
+          <AssessmentMeasurements assessment={selectedAssessment} />
         </div>
 
         {/* Dedicated Notes & Bioimpedance Section */}
         {selectedAssessment.notes && (
           <div className="mb-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                 <FileText className="h-4 w-4 text-cyan-600 dark:text-cyan-400 flex-shrink-0" />
                 Anotações e bioimpedância
               </span>
@@ -140,7 +113,8 @@ export const AssessmentDetails: React.FC<AssessmentDetailsProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsNotesExpanded(!isNotesExpanded)}
-                  className="text-xs text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 font-medium transition-colors cursor-pointer"
+                  aria-expanded={isNotesExpanded}
+                  className="min-h-11 text-sm text-brand font-medium cursor-pointer"
                 >
                   {isNotesExpanded ? 'Recolher' : 'Ver tudo'}
                 </button>

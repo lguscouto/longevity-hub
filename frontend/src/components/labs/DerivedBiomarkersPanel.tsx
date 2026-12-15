@@ -791,23 +791,21 @@ export const DerivedBiomarkersPanel: React.FC<{
                           });
                         const missing = getMissingList(metric);
                         const limText = getLimitationsText(metric);
+                        const source = metric.source || metric.source_citation;
+                        const history = data.direct_biomarkers_series?.[metric.metric_id] ?? [];
 
                         return (
-                          <div
+                          <article
                             key={metric.metric_id}
                             data-metric-id={metric.metric_id}
-                            className={`p-3.5 rounded-radius-lg border transition-all ${
-                              isCalc
-                                ? `bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs border-l-4 ${evaluation.borderAccentClass}`
-                                : 'bg-slate-50/70 dark:bg-slate-950/40 border-dashed border-slate-300 dark:border-slate-800 border-l-4 border-l-slate-300 dark:border-l-slate-700 opacity-90'
-                            } flex flex-col justify-between space-y-2.5`}
+                            data-marker-state={isCalc ? evaluation.status : metric.status}
+                            className="bio-marker-card"
                           >
-                            <div className="space-y-1.5">
-                              {/* Linha superior: Nome e StatusBadge */}
-                              <div className="flex items-start justify-between gap-1.5">
-                                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">
+                            <div className="bio-marker-overview">
+                              <div className="bio-marker-heading">
+                                <h4>
                                   {metric.display_name}
-                                </span>
+                                </h4>
                                 {isCalc ? (
                                   <StatusBadge variant={evaluation.badgeVariant} size="sm">
                                     {evaluation.badgeLabel}
@@ -839,22 +837,8 @@ export const DerivedBiomarkersPanel: React.FC<{
                                 )}
                               </div>
 
-                              <p className="text-xs text-content-secondary">{catKey === 'direct_biomarkers' ? 'Exame direto' : 'Indicador derivado'}</p>
-                              {/* Valor em destaque e Versão */}
-                              <div className="flex items-baseline justify-between pt-0.5">
-                                <span
-                                  className={`text-xl font-extrabold ${
-                                    isCalc
-                                      ? 'text-slate-900 dark:text-white'
-                                      : 'text-content-secondary font-mono text-base'
-                                  }`}
-                                >
-                                  {formatValue(metric.value, metric.unit)}
-                                </span>
-                                <span className="text-xs text-content-secondary font-mono">
-                                  v{metric.algorithm_version}
-                                </span>
-                              </div>
+                              <p>{catKey === 'direct_biomarkers' ? 'Exame direto' : 'Indicador derivado'}</p>
+                              <strong className="bio-marker-value">{formatValue(metric.value, metric.unit)}</strong>
                             </div>
 
                             {/* Mini-Gauge Linear e Faixas de Referência / Alvo */}
@@ -914,57 +898,28 @@ export const DerivedBiomarkersPanel: React.FC<{
                               </div>
                             )}
 
-                            {/* Detalhes de Insumos Faltantes ou Limitações */}
-                            <div className="text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/60 pt-2 space-y-1.5">
-                              {data.direct_biomarkers_series?.[metric.metric_id]?.length > 0 && (
-                                <div className="flex items-center justify-between text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 px-2 py-1 rounded-radius-md border border-indigo-200/50 dark:border-indigo-800/40">
+                            {history.length > 0 && (
+                                <div className="bio-marker-history">
                                   <span className="flex items-center gap-1 font-medium">
-                                    <TrendingUp className="h-3 w-3 shrink-0 text-indigo-500" />
-                                    Série histórica ({data.direct_biomarkers_series[metric.metric_id].length} medições)
+                                    <TrendingUp aria-hidden="true" className="h-4 w-4 shrink-0" />
+                                    Série histórica ({history.length} medições)
                                   </span>
-                                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                                    Última: {formatIsoDatePtBr(data.direct_biomarkers_series[metric.metric_id].slice(-1)[0]?.collected_at)}
-                                  </span>
+                                  <span>Última: {formatIsoDatePtBr(history[history.length - 1].collected_at)}</span>
                                 </div>
-                              )}
-                              {missing.length > 0 && (
-                                <p
-                                  className="text-xs text-amber-700 dark:text-amber-400 truncate font-medium"
-                                  title={`Requer: ${missing.join(', ')}`}
-                                >
-                                  Requer: {missing.join(', ')}
-                                </p>
-                              )}
-                              {limText && (
-                                <p
-                                  className="text-xs text-content-secondary line-clamp-2"
-                                  title={limText}
-                                >
-                                  {limText}
-                                </p>
-                              )}
-                              {(metric.source || metric.source_citation || metric.source_url) && (
-                                <div className="flex items-center justify-between text-xs text-content-secondary pt-0.5">
-                                  <span
-                                    className="truncate"
-                                    title={metric.source || metric.source_citation || undefined}
-                                  >
-                                    {metric.source || metric.source_citation}
-                                  </span>
-                                  {metric.source_url && (
-                                    <a
-                                      href={metric.source_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-indigo-600 dark:text-indigo-400 hover:underline shrink-0 font-medium ml-1"
-                                    >
-                                      ref ↗
-                                    </a>
-                                  )}
+                            )}
+                            {missing.length > 0 && <p className="bio-marker-missing">Requer: {missing.join(', ')}</p>}
+                            {(limText || source || metric.source_url || metric.algorithm_version) && (
+                              <details className="bio-marker-details">
+                                <summary>Detalhes e fonte</summary>
+                                <div>
+                                  {limText && <p>{limText}</p>}
+                                  {source && <p>{source}</p>}
+                                  {metric.source_url && <a href={metric.source_url} target="_blank" rel="noopener noreferrer">Abrir referência ↗</a>}
+                                  {metric.algorithm_version && <p>Versão do algoritmo · {metric.algorithm_version}</p>}
                                 </div>
-                              )}
-                            </div>
-                          </div>
+                              </details>
+                            )}
+                          </article>
                         );
                       })}
                     </div>

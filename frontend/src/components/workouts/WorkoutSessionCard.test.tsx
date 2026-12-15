@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkoutSessionCard } from './WorkoutSessionCard'
 
@@ -138,8 +138,9 @@ describe('WorkoutSessionCard (Zepp Fases A e B)', () => {
         onOpenExerciseMedia={vi.fn()}
       />
     )
-    expect(screen.getByText('Efeito aeróbico')).toBeInTheDocument()
-    expect(screen.getByText('Efeito anaeróbico')).toBeInTheDocument()
-    expect(screen.getByText('2.1')).toBeInTheDocument()
+    const additional = within(screen.getByRole('region', { name: 'Detalhes adicionais do treino Zepp' }))
+    expect(additional.getByText('Efeito aeróbico')).toBeInTheDocument()
+    expect(additional.getByText('Efeito anaeróbico')).toBeInTheDocument()
+    expect(additional.getByText('2.1')).toBeInTheDocument()
   })
 })

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import time
 from typing import Any, Dict, Optional
 
 
@@ -38,7 +39,15 @@ def atomic_write_json(path: Path | str, data: Any, indent: int = 2) -> Path:
             f.flush()
             os.fsync(f.fileno())
 
-        os.replace(temp_path, target_path)
+        # No Windows, antivírus/indexadores podem segurar brevemente um handle logo após o fechamento.
+        for attempt in range(5):
+            try:
+                os.replace(temp_path, target_path)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.1 * (2 ** attempt))
     except Exception:
         if temp_path.is_file():
             try:

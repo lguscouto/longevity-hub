@@ -55,7 +55,7 @@ for (const theme of ['dark', 'light'] as const) {
       if (path === '/api/profile') return route.fulfill({ json: { onboarding_completed: true, timezone: 'America/Sao_Paulo' } })
       if (path === '/api/quality/daily') return route.fulfill({ json: { confidence: 'unavailable' } })
       if (path === '/api/dashboard/day') return route.fulfill({ json: {
-        date_ref: new Date().toISOString().slice(0, 10), score: null, label: 'Em calibração', method_version: 'health-scoring@2.0.0',
+        date_ref: new URL(route.request().url()).searchParams.get('date_ref'), score: null, label: 'Em calibração', method_version: 'health-scoring@2.0.0',
         classification: null, state: 'insufficient_data', confidence: 'unavailable', confidence_index: 0,
         primary_action: 'Confira a cobertura dos indicadores antes de interpretar a prontidão.',
         factors: [], limitations: [], coverage: { objective_components: 2, objective_weight: 0.67, status: 'partial' },
@@ -95,8 +95,9 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByLabel('Modelo').first().selectOption('hub3')
     await expect(page.getByRole('heading', { name: 'Longevidade Hub 3.0', exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Prontidão diária' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Em calibração', exact: true })).toBeVisible()
-    await expect(page.getByText('2 de 3 sinais objetivos elegíveis')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sem nota', exact: true })).toBeVisible()
+    await expect(page.getByText('2/3 sinais', { exact: true })).toBeVisible()
+    await page.getByText('Detalhes da prontidão e dos sinais', { exact: true }).click()
     const hrv = page.getByRole('article', { name: 'VFC · RMSSD noturno' })
     await expect(hrv.getByText('38 ms', { exact: true })).toBeVisible()
     await expect(hrv.getByText('6/9 noites válidas em 14 dias · 2/3 nos últimos 7 dias · referência provisória')).toBeVisible()
@@ -120,9 +121,9 @@ for (const theme of ['dark', 'light'] as const) {
     const previousDay = calendar.getByRole('button', { name: /27 de nov.*sem dados/i })
     await expect(previousDay).toBeFocused()
     await expect(previousDay).toHaveAttribute('aria-pressed', 'false')
-    await calendar.getByRole('button', { name: 'Anterior' }).click()
+    await calendar.getByRole('button', { name: 'Período anterior', exact: true }).click()
     await expect(calendar.getByRole('button', { name: /31 de out.*sem dados/i })).toBeVisible()
-    await calendar.getByRole('button', { name: 'Próximo' }).click()
+    await calendar.getByRole('button', { name: 'Próximo período', exact: true }).click()
     await expect(currentDay).toHaveAttribute('aria-pressed', 'true')
     await page.getByText('Evidências por dia', { exact: true }).click()
     await expect(page.getByText('Sono · sem medição', { exact: true })).toBeVisible()

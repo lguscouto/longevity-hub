@@ -4,7 +4,6 @@ import {
   Ruler,
   Scale,
   Target,
-  Edit3,
 } from 'lucide-react';
 import { Button } from '../ui';
 import { ProfileData } from './ProfileTypes';
@@ -31,13 +30,13 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
 
   const heightInMeters = profile.height_cm
     ? (profile.height_cm / 100).toFixed(2)
-    : '0.00';
+    : null;
   const target = profile.target_weight_kg;
   const hasTarget = typeof target === 'number' && Number.isFinite(target) && target > 0;
   const currentWeight = profile.current_weight_kg;
 
   return (
-    <div className="space-y-6 animate-fadeIn" role="region" aria-label="Dados do Perfil">
+    <div className="profile-personal space-y-4" role="region" aria-label="Dados do Perfil">
       {/* Banner Card Header com Protocolo e Metas */}
       <ProfileHeroCard
         profile={profile}
@@ -46,79 +45,50 @@ export const ProfilePersonalSection: React.FC<ProfilePersonalSectionProps> = ({
         onOpenDoctorBriefing={onOpenDoctorBriefing}
       />
 
-      {/* Main Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        {/* Idade */}
-        <div className="p-5 rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Idade Cronológica
-            </span>
-            <div className="p-2 rounded-radius-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
-              <Calendar className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-            {profile.chronological_age ?? '—'} <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">anos</span>
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
+      <dl className="profile-summary" aria-label="Medidas e metas pessoais">
+        <div className="profile-summary-item">
+          <dt><Calendar aria-hidden="true" /> Idade cronológica</dt>
+          <dd>
+            <strong>{profile.chronological_age ?? '—'}</strong>
+            {profile.chronological_age != null && <> anos</>}
+          </dd>
+          <dd className="profile-summary-detail">
             Nascimento: {profile.birthdate ? formatIsoDatePtBr(profile.birthdate) : 'Não informado'}
-          </span>
+          </dd>
         </div>
 
-        {/* Altura */}
-        <div className="p-5 rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Altura
-            </span>
-            <div className="p-2 rounded-radius-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Ruler className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-            {profile.height_cm ?? '—'}{' '}
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-              cm ({heightInMeters} m)
-            </span>
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">Sexo: {profile.gender || 'Não informado'}</span>
+        <div className="profile-summary-item">
+          <dt><Ruler aria-hidden="true" /> Altura</dt>
+          <dd>
+            <strong>{profile.height_cm ?? '—'}</strong>
+            {heightInMeters && <> cm ({heightInMeters} m)</>}
+          </dd>
+          <dd className="profile-summary-detail">Sexo: {profile.gender || 'Não informado'}</dd>
         </div>
 
-        {/* Peso Atual */}
-        <div className="p-5 rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Peso Atual
-            </span>
-            <div className="p-2 rounded-radius-md bg-violet-500/10 text-violet-600 dark:text-violet-400">
-              <Scale className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-            {currentWeight ? `${currentWeight} kg` : <span className="text-slate-400 dark:text-slate-500">—</span>}
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
+        <div className="profile-summary-item">
+          <dt><Scale aria-hidden="true" /> Peso atual</dt>
+          <dd><strong>{currentWeight || '—'}</strong>{currentWeight ? <> kg</> : null}</dd>
+          <dd className="profile-summary-detail">
             {profile.bmi ? `IMC: ${profile.bmi} kg/m²` : currentWeight ? 'Sem IMC calculado' : 'Peso não registrado'}
-          </span>
+          </dd>
         </div>
 
-        {/* Meta de Peso */}
-        <div className="p-5 rounded-radius-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Meta de Peso
-            </span>
-            <div className="p-2 rounded-radius-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <Target className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-            {hasTarget ? `${target} kg` : <span className="text-sm">Sem meta de peso</span>}
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">{hasTarget ? 'Meta pessoal configurada' : <Button type="button" size="sm" variant="ghost" onClick={() => setIsEditing(true)}>Configurar meta</Button>}</span>
+        <div className="profile-summary-item profile-summary-goal">
+          <dt><Target aria-hidden="true" /> Meta de peso</dt>
+          {hasTarget ? (
+            <>
+              <dd><strong>{target}</strong> kg</dd>
+              <dd className="profile-summary-detail">Meta pessoal configurada</dd>
+            </>
+          ) : (
+            <>
+              <dd><span>Sem meta de peso</span></dd>
+              <dd><Button type="button" size="sm" variant="ghost" onClick={() => setIsEditing(true)}>Configurar meta</Button></dd>
+            </>
+          )}
         </div>
-      </div>
+      </dl>
 
       {/* Snapshot de Idade Biológica (PhenoAge) */}
       <BiologicalAgeSnapshotCard

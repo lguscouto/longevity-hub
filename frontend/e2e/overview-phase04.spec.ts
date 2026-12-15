@@ -33,12 +33,15 @@ test('check-in único na abertura e no retorno, com dia e intervalo preservados'
   const date = await page.getByLabel('Data do painel').inputValue()
   const model = page.getByLabel('Modelo', { exact: true })
   for (const name of ['day', 'modular', 'trends', 'hub3', 'classic']) {
+    const options = page.locator('.fv-mobile-options:not([open]) summary')
+    if (await options.isVisible()) await options.click()
     await model.selectOption(name)
     await expect(page.getByLabel('Data do painel')).toHaveValue(date)
     await expect(page.getByRole('radio', { name: 'Últimos 7 dias' })).toHaveCount(['modular', 'trends'].includes(name) ? 1 : 0)
     if (name === 'trends') await page.getByRole('radio', { name: 'Últimos 7 dias' }).click()
     if (name === 'hub3') {
       await expect(page.getByText(/Não foi possível carregar a prontidão/)).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Insights de saúde' }).getByRole('alert')).toHaveText('Não foi possível carregar os insights.')
       await page.getByRole('button', { name: 'Registrar check-in', exact: true }).click()
       await expect(checkin).toHaveCount(1)
       await page.keyboard.press('Escape')

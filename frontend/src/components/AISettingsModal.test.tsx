@@ -119,19 +119,20 @@ describe('AISettingsModal privacy and key-vault settings', () => {
 
     renderModal({ isOpen: true, onClose: vi.fn() })
 
+    await user.click(screen.getByRole('button', { name: 'Geral' }))
     expect(await screen.findByText('Aparência')).toBeInTheDocument()
     expect(screen.getByText(/Escolha o tema visual utilizado pelo Longevidade Hub/i)).toBeInTheDocument()
 
     const lightBtn = screen.getByRole('radio', { name: /Claro/i })
     const darkBtn = screen.getByRole('radio', { name: /Escuro/i })
 
-    expect(darkBtn).toHaveAttribute('aria-checked', 'true')
-    expect(lightBtn).toHaveAttribute('aria-checked', 'false')
+    expect(darkBtn).toBeChecked()
+    expect(lightBtn).not.toBeChecked()
 
     await user.click(lightBtn)
 
-    expect(lightBtn).toHaveAttribute('aria-checked', 'true')
-    expect(darkBtn).toHaveAttribute('aria-checked', 'false')
+    expect(lightBtn).toBeChecked()
+    expect(darkBtn).not.toBeChecked()
     expect(document.documentElement.classList.contains('light')).toBe(true)
   })
 
@@ -285,6 +286,7 @@ describe('AISettingsModal privacy and key-vault settings', () => {
       onOpenOnboarding,
     })
 
+    await user.click(screen.getByRole('button', { name: 'Geral' }))
     const onboardingBtn = screen.getByRole('button', { name: /assistente de onboarding/i })
     expect(onboardingBtn).toBeInTheDocument()
 

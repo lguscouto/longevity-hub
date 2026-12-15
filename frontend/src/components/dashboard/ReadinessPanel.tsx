@@ -1,15 +1,18 @@
 import { dailyPath } from '../../lib/chartTime'
 import { useEffect, useState } from 'react'
-import { Activity, HeartPulse, Moon, RefreshCw, Star, Wind, Zap } from 'lucide-react'
-import { DailySignals } from './DailySignals'
+import { Activity, HeartPulse, Moon, Star, Wind, Zap } from 'lucide-react'
 import { formatIsoDatePtBr, formatMetricValueString } from '../../lib/formatters'
 import { requestJson } from '../../lib/api'
-import { Input, Select } from '../ui'
+import { Button, Input, Select } from '../ui'
 import type { FavoriteMetric } from './preferences'
+import { FormaViva, VisualTrend, endpointReference } from './FormaViva'
 
 type SparkPoint = { date_ref: string; value: number }
 type Baseline = {
   median?: number | null
+  p16?: number | null
+  p84?: number | null
+  status?: string
   window_days?: number
   valid_days?: number
   required_days?: number
@@ -18,7 +21,7 @@ type Baseline = {
   kind?: 'principal' | 'provisional'
 }
 type SleepPart = { value: number | null; score: number | null; weight: number; status: string; share_pct?: number; baseline?: Baseline; formula?: string }
-type Indicator = {
+export type Indicator = {
   metric_key: string
   label: string
   value: number | null
@@ -46,7 +49,7 @@ type Indicator = {
   sleep_context?: { start_local?: string; end_local?: string; awakenings: number | null; long_awakenings?: number | null; zepp_score: number | null; latency_minutes: number | null; efficiency_pct: number | null; adult_reference_applicable: boolean; adult_duration_context: boolean }
   regularity?: { valid_nights: number; required_nights: number; onset_variation_minutes?: number; wake_variation_minutes?: number }
 }
-type ReadinessPayload = {
+export type ReadinessPayload = {
   date_ref: string
   score: number | null
   label: string
@@ -154,7 +157,7 @@ function Sparkline({ points, label }: { points: SparkPoint[]; label: string }) {
   )
 }
 
-type MetricSeries = { points: Array<{ date_ref: string; value: number | null; status: string; observed_value: number | null }> }
+type MetricSeries = { points: Array<{ date_ref: string; value: number | null; status: string; observed_value: number | null; measurement_method?: string | null }> }
 
 function referenceProgress(baseline: Baseline) {
   return `${baseline.valid_days ?? 0}/${baseline.required_days ?? '—'} noites válidas em ${baseline.window_days ?? '—'} dias`
@@ -209,13 +212,14 @@ function shiftDate(dateRef: string, daysBack: number): string {
 }
 
 function MetricTile({
-  indicator, icon: Icon, selectedDate, favoriteKey, isFavorite, onToggleFavorite,
+  indicator, icon: Icon, selectedDate, favoriteKey, isFavorite, onToggleFavorite, formaViva = false,
 }: {
   indicator: Indicator
   icon: typeof Moon
   selectedDate: string
   favoriteKey: FavoriteMetric
   isFavorite: boolean
+  formaViva?: boolean
   onToggleFavorite: (metric: FavoriteMetric) => void
 }) {
   const provenance = indicator.metric_provenance ?? {}
@@ -333,6 +337,7 @@ function MetricTile({
             <div><label className="text-xs text-slate-600 dark:text-slate-400" htmlFor={`series-end-${indicator.metric_key}`}>Fim</label><Input id={`series-end-${indicator.metric_key}`} type="date" min={shiftDate(selectedDate, 365)} max={selectedDate} value={customRange.end} onChange={event => setCustomRange(current => ({ ...current, end: event.target.value }))} className="mt-1 min-h-9 px-2 text-xs" /></div>
           </div>}
           {seriesLoading ? <p role="status" className="mt-2 text-xs text-slate-500">Carregando histórico…</p> : seriesError ? <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">Falha ao carregar o histórico.</p> : series?.points.length ? <>
+            {formaViva && <VisualTrend label={indicator.label} unit={indicator.unit} reference={endpointReference(indicator)} points={indicator.sparkline ?? []} />}
             {scorePoints.length > 0 && <svg role="img" aria-label={`Evolução da nota de ${indicator.label} de ${series.points[0]?.date_ref} a ${series.points[series.points.length - 1]?.date_ref}`} viewBox="0 0 100 36" className="mt-2 h-14 w-full overflow-visible text-emerald-600 dark:text-emerald-400"><path d={scorePath} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>}
             <div className="mt-2 max-h-44 overflow-y-auto rounded border border-slate-100 dark:border-slate-800">
               <table className="w-full text-left text-xs">
@@ -356,8 +361,12 @@ export function describeRecovery(score: number | null): string {
 
 export function ReadinessPanel({
   selectedDate, refreshKey = 0, favoriteMetrics = [], onToggleFavorite = () => {},
+  formaViva = false, daily = null, measurements = [],
 }: {
   selectedDate: string
+  formaViva?: boolean
+  daily?: Record<string, unknown> | null
+  measurements?: (Record<string, unknown> & { date_ref: string })[]
   refreshKey?: number
   favoriteMetrics?: FavoriteMetric[]
   onToggleFavorite?: (metric: FavoriteMetric) => void
@@ -365,6 +374,7 @@ export function ReadinessPanel({
   const [payload, setPayload] = useState<ReadinessPayload | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     let current = true
@@ -375,10 +385,10 @@ export function ReadinessPanel({
       .catch(() => { if (current) { setPayload(null); setError(true) } })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
-  }, [selectedDate, refreshKey])
+  }, [selectedDate, refreshKey, retry])
 
   if (loading) return <section aria-label="Prontidão diária" aria-busy="true" className="surface-card animate-pulse rounded-radius-xl p-5"><div className="h-6 w-40 rounded bg-slate-200 dark:bg-slate-800" /><div className="mt-4 h-28 rounded bg-slate-100 dark:bg-slate-800" /></section>
-  if (error) return <section aria-label="Prontidão diária" role="alert" className="surface-card rounded-radius-xl border border-rose-300 p-4 text-sm text-rose-800 dark:border-rose-900 dark:text-rose-200">Não foi possível carregar a prontidão. Atualize a dashboard para tentar novamente.</section>
+  if (error) return <section aria-label="Prontidão diária" role="alert" className="surface-card rounded-radius-xl border border-rose-300 p-4 text-sm text-rose-800 dark:border-rose-900 dark:text-rose-200">Não foi possível carregar a prontidão. {formaViva ? <Button variant="ghost" size="sm" onClick={() => setRetry(count => count + 1)}>Tentar novamente</Button> : 'Atualize a dashboard para tentar novamente.'}</section>
   if (!payload?.indicators || !payload.comparisons || !Array.isArray(payload.factors) || !Array.isArray(payload.components)) {
     return <section role="status" className="surface-card p-4">Prontidão indisponível para este dia.</section>
   }
@@ -411,13 +421,18 @@ export function ReadinessPanel({
   })
   const ringTone = scoreToneClass(score, 'text')
 
-  return (
-    <section aria-label="Prontidão diária" className="space-y-3">
-      <div className="bg-surface-card rounded-radius-lg border border-border-default border-l-4 border-l-brand p-3 sm:p-5">
+  const evidence = (
+    <section aria-label={formaViva ? "Método e sinais de prontidão" : "Prontidão diária"} className="space-y-3">
+      <div data-hub3-readiness-hero className="bg-surface-card rounded-radius-lg border border-border-default p-3 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-content-secondary">Leitura do dia · {formatIsoDatePtBr(payload.date_ref)}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="text-base font-bold text-slate-950 dark:text-white">Prontidão diária</h2>
+              <span className="rounded-radius-sm border border-border-default px-2 py-0.5 text-xs text-content-secondary">Experimental</span>
+            </div>
+          </div>
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-slate-950 dark:text-white">Prontidão diária</h2>
-            <span className="text-xs text-content-secondary">Experimental</span>
             <button
               type="button"
               aria-label={`${favoriteMetrics.includes('readiness') ? 'Remover' : 'Adicionar'} Prontidão diária ${favoriteMetrics.includes('readiness') ? 'dos' : 'aos'} favoritos`}
@@ -427,13 +442,13 @@ export function ReadinessPanel({
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-radius-sm text-amber-600 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-amber-400 dark:hover:bg-slate-800"
             ><Star aria-hidden="true" className={`h-4 w-4 ${favoriteMetrics.includes('readiness') ? 'fill-current' : ''}`} /></button>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {formatIsoDatePtBr(payload.date_ref)} · Confiança do modelo {CONFIDENCE_LABELS[payload.confidence] ?? 'indisponível'}{score != null && !nightly && Number.isFinite(payload.confidence_index) ? ` · ${Math.round(payload.confidence_index)}%` : ''}
+          <p className="text-xs text-content-secondary">
+            Confiança do modelo: {CONFIDENCE_LABELS[payload.confidence] ?? 'indisponível'}{score != null && !nightly && Number.isFinite(payload.confidence_index) ? ` · ${Math.round(payload.confidence_index)}%` : ''}
           </p>
         </div>
-        <div className="lg:grid lg:grid-cols-2 lg:gap-8">
-          <div className="min-w-0">
-            <div className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[108px_minmax(0,1fr)] sm:gap-5">
+        <div data-hub3-readiness-content>
+          <div data-hub3-readiness-summary className="min-w-0">
+            <div className="mt-4 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[108px_minmax(0,1fr)] sm:gap-5">
               <div className="flex justify-center sm:justify-start">
                 <div className="relative size-[4.5rem] sm:size-28 shrink-0" role="img" aria-label={score == null ? (nightly ? 'Prontidão em calibração' : 'Prontidão sem pontuação: dados insuficientes') : `Prontidão diária ${score} de 100`}>
                   <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
@@ -450,24 +465,49 @@ export function ReadinessPanel({
                 <h3 className={`text-xl font-extrabold sm:text-3xl ${ringTone}`}>
                   {score == null ? (nightly ? 'Em calibração' : 'Dados insuficientes') : `${payload.classification || payload.label || 'Sem classificação'}${payload.coverage?.status === 'partial' ? ' · estimativa parcial' : ''}`}
                 </h3>
-                {nightly && <p className="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{payload.coverage?.objective_components ?? '—'} de 3 sinais objetivos elegíveis</p>}
                 {factorSummary && <p className="mt-1 text-sm font-semibold text-content-primary">
                   {factorSummary}
                 </p>}
                 {!factorSummary && <p className="mt-1 text-sm text-content-secondary">{recoveryDescription}</p>}
               </div>
             </div>
-            <div className="my-3">
-              <DailySignals signals={componentRows.slice(0, 3).map(({ key, label, indicator }) => ({
-                label: nightly ? label : key === 'hrv_ms' ? 'VFC' : label,
-                value: indicator?.status === 'quality_unverified' ? 'Sem verificação'
-                  : indicator?.status === 'invalid' || indicator?.status === 'invalid_value' ? 'Inválido'
-                  : indicator ? formatValue(indicator.value, indicator.unit, key) : 'Sem registro',
-              }))} />
-            </div>
             {factorSummary && <p className="mb-3 text-sm text-content-secondary">{recoveryDescription}</p>}
           </div>
-          <div className="min-w-0 lg:border-l lg:border-border-default lg:pl-8 lg:pt-3">
+
+          <aside data-hub3-signal-readout aria-label="Sinais objetivos da prontidão">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-content-secondary">Sinais objetivos</p>
+                <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-content-primary">
+                  {payload.coverage ? `${payload.coverage.objective_components} de 3 elegíveis` : 'Cobertura indisponível'}
+                </p>
+              </div>
+              <span className="rounded-radius-sm border border-border-default px-2 py-1 text-xs text-content-secondary">
+                {payload.coverage?.status === 'complete' ? 'Cobertura completa' : payload.coverage?.status === 'partial' ? 'Cobertura parcial' : payload.coverage?.status === 'insufficient' ? 'Cobertura insuficiente' : 'Sem confirmação'}
+              </span>
+            </div>
+            <ul aria-label="Sinais principais" className="mt-2 divide-y divide-border-default">
+              {componentRows.slice(0, 3).map(({ key, label, indicator }) => {
+                const value = !indicator ? 'Sem registro'
+                  : indicator.status === 'quality_unverified' ? 'Sem verificação'
+                  : indicator.status === 'invalid' || indicator.status === 'invalid_value' ? STATUS_LABELS[indicator.status] ?? 'Medição inválida'
+                  : formatValue(indicator.value, indicator.unit, key)
+                return (
+                  <li key={key} className="flex min-w-0 items-start justify-between gap-3 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block text-xs font-medium text-content-secondary">{label}</span>
+                      <span className="mt-0.5 block break-words text-xs text-content-secondary">{indicator?.source || 'Origem não informada'}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-sm font-bold tabular-nums text-content-primary">{value}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </aside>
+        </div>
+
+        <div data-hub3-model-details>
+          <div className="min-w-0">
             <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
               {componentRows.map(component => component.key === 'energy_perceived' && nightly ? (
                 <div key={component.key} className="flex items-start justify-between gap-3 text-sm">
@@ -510,8 +550,12 @@ export function ReadinessPanel({
         <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">Pontuação experimental para acompanhamento pessoal. Não é escala clínica, diagnóstico ou recomendação médica.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {listed.map(({ key, icon, indicator }) => <MetricTile key={key} indicator={indicator} icon={icon} selectedDate={selectedDate} favoriteKey={key} isFavorite={favoriteMetrics.includes(key)} onToggleFavorite={onToggleFavorite} />)}
+        {listed.map(({ key, icon, indicator }) => <MetricTile key={key} indicator={indicator} icon={icon} selectedDate={selectedDate} formaViva={formaViva} favoriteKey={key} isFavorite={favoriteMetrics.includes(key)} onToggleFavorite={onToggleFavorite} />)}
       </div>
     </section>
   )
+  return formaViva ? <FormaViva payload={payload} sleep={componentRows[0].indicator} hrv={componentRows[1].indicator}
+    heart={componentRows[2].indicator} daily={daily} measurements={measurements} revision={refreshKey} tone={ringTone}
+    confidence={CONFIDENCE_LABELS[payload.confidence] ?? 'indisponível'} favorite={favoriteMetrics.includes('readiness')}
+    toggleFavorite={() => onToggleFavorite('readiness')}>{evidence}</FormaViva> : evidence
 }

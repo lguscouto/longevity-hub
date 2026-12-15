@@ -75,11 +75,11 @@ describe('PhysicalAssessmentsView', () => {
       expect(screen.getByText('Avaliação Inicial')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('78.5 kg')).toBeInTheDocument();
-    expect(screen.getByText('Gordura:')).toBeInTheDocument();
-    expect(screen.getByText('16.5%')).toBeInTheDocument();
+    expect(screen.getByText('78,5 kg')).toBeInTheDocument();
+    expect(screen.getByText('Gordura corporal')).toBeInTheDocument();
+    expect(screen.getByText('16,5%')).toBeInTheDocument();
 
-    const downloadLink = screen.getByTitle(/Baixar todas as fotos \(1 fotos\)/i);
+    const downloadLink = screen.getByRole('link', { name: /Baixar fotos da avaliação/i });
     expect(downloadLink).toBeInTheDocument();
     expect(downloadLink).toHaveAttribute('href', '/api/physical-assessments/ass-1/photos/download');
   });
