@@ -48,6 +48,7 @@ def test_nightly_series_crosses_midnight_and_deduplicates_without_rewriting_raw_
     assert night["rmssd"]["sample_count"] == 96
     assert night["rmssd"]["coverage_pct"] == 100
     assert night["rmssd"]["value"] == 40
+    assert night["light_minutes"] == 265
     assert json.loads(duplicate["raw_json"])["device_id"] == "14,012345abcdef"
 
 

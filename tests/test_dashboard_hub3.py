@@ -63,27 +63,38 @@ def test_daily_guidance_history_is_anchored_to_the_requested_day(client: TestCli
     assert point["value"] == response.json()["score"]
 
 
-def _save_night(repo, day, *, heart=True, sample_count_prefix=17):
+def _save_night(
+    repo,
+    day,
+    *,
+    heart=True,
+    sample_count_prefix=17,
+    hrv_value=42,
+    heart_value=62,
+    light_minutes=235,
+    device_suffix="012345ABCDEF",
+):
     start = datetime.combine(day - timedelta(days=1), datetime.min.time(), ZoneInfo("America/Sao_Paulo"))
     start += timedelta(hours=23)
-    end = start + timedelta(hours=7, minutes=8)
+    total_minutes = 80 + light_minutes + 105 + 8
+    end = start + timedelta(minutes=total_minutes)
     episode = {
         "start_time": start.isoformat(), "end_time": end.isoformat(),
-        "minutes": {"deep": 80, "light": 235, "rem": 105, "awake": 8},
+        "minutes": {"deep": 80, "light": light_minutes, "rem": 105, "awake": 8},
     }
     repo.upsert_zepp_events([{
         "id": f"night-{day}", "event_type": "sleep_episode", "device_id": "fixture-sleep-watch",
         "start_time": episode["start_time"], "end_time": episode["end_time"],
         "normalized_json": json.dumps(episode),
     }])
-    streams = [("hrv_rmssd.value", 42, f"{sample_count_prefix},012345ABCDEF")]
+    streams = [("hrv_rmssd.value", hrv_value, f"{sample_count_prefix},{device_suffix}")]
     if heart:
-        streams.append(("heart_rate_band.value", 62, "012345ABCDEF"))
+        streams.append(("heart_rate_band.value", heart_value, device_suffix))
     repo.insert_health_data_points([
         {"id": f"{stream}-{day}-{offset}", "provider": "zepp", "data_type": stream,
          "start_time": (start + timedelta(minutes=offset)).isoformat(), "value": value,
          "raw_json": json.dumps({"device_id": device})}
-        for stream, value, device in streams for offset in range(0, 428, 5)
+        for stream, value, device in streams for offset in range(0, total_minutes, 5)
     ])
 
 
@@ -477,3 +488,104 @@ def test_weekly_review_explains_coverage_and_device_changes(client: TestClient, 
         assert result["days"][1]["step_adherence"] is None
         assert result["days"][2]["sleep_status"] == "not_verifiable"
         assert "qualidade não verificável" in result["report_markdown"]
+
+
+def test_weekly_summary_accepts_granular_sleep_episode_when_daily_summary_is_not_verifiable(
+    client: TestClient, monkeypatch,
+):
+    from backend.app.routers import dashboard
+
+    repo = LongevityRepository(get_db_path())
+    monday = date(2026, 10, 19)
+    tuesday = date(2026, 10, 20)
+    repo.upsert_user_profile({"timezone": "America/Sao_Paulo", "target_sleep_hours": 7})
+    monkeypatch.setattr(dashboard, "_local_date", lambda _profile: (tuesday, "America/Sao_Paulo"))
+    monkeypatch.setattr(dashboard, "resolve_daily_step_goal", lambda *_args: (8000, "synthetic"))
+
+    for day, minutes in ((monday, 380), (tuesday, 395)):
+        repo.upsert_daily_metric({"date_ref": day.isoformat(), "source": "Zepp", "sleep_minutes": minutes})
+        repo.save_daily_metric_quality([{
+            "date_ref": day.isoformat(), "metric_key": "sleep_minutes", "source": "Zepp",
+            "method": "zepp_daily_summary", "device_id": None, "quality_status": "not_verifiable",
+        }])
+        _save_night(repo, day)
+
+    response = client.get("/api/dashboard/weekly", params={"week_of": tuesday.isoformat()})
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["days"]) == 2
+    assert all(day["sleep_eligible"] is True for day in body["days"])
+    assert all(day["sleep_status"] == "eligible" for day in body["days"])
+    assert all(day["sleep_minutes"] == 420 for day in body["days"])
+    assert "2 noites elegíveis" in body["report_markdown"]
+
+
+def test_dashboard_insights_sleep_deficit_accepts_granular_sleep_episodes(client: TestClient, monkeypatch):
+    from backend.app.routers import dashboard
+
+    repo = LongevityRepository(get_db_path())
+    selected = date(2026, 10, 25)
+    repo.upsert_user_profile({"timezone": "America/Sao_Paulo", "target_sleep_hours": 7})
+    monkeypatch.setattr(dashboard, "_local_date", lambda _profile: (selected, "America/Sao_Paulo"))
+
+    # 6 prior nights with 405 min (15 min deficit each -> previous window 90 min < 120)
+    # + selected night with 360 min (60 min deficit -> current 7d window 150 min >= 120).
+    for offset in range(7):
+        day = selected - timedelta(days=offset)
+        light_min = 175 if offset == 0 else 220
+        total_sleep = 80 + light_min + 105
+        repo.upsert_daily_metric({"date_ref": day.isoformat(), "source": "Zepp", "sleep_minutes": total_sleep})
+        repo.save_daily_metric_quality([{
+            "date_ref": day.isoformat(), "metric_key": "sleep_minutes", "source": "Zepp",
+            "method": "zepp_daily_summary", "device_id": None, "quality_status": "not_verifiable",
+        }])
+        _save_night(repo, day, light_minutes=light_min)
+
+    response = client.get(f"/api/dashboard/insights?date_ref={selected.isoformat()}")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["rule_version"] == "dashboard-insights@1.2.0"
+    seven_day = body["sleep_deficit"]["7"]
+    assert seven_day["status"] == "available"
+    assert seven_day["observed_days"] == 7
+    assert seven_day["deficit_minutes"] == 150  # 6 * 15 + 60 min
+    assert any(item["rule_id"] == "sleep-deficit-7d@2" for item in body["insights"])
+
+
+def test_dashboard_insights_detects_sustained_nightly_hrv_and_heart_rate_episodes(client: TestClient, monkeypatch):
+    from backend.app.routers import dashboard
+
+    repo = LongevityRepository(get_db_path())
+    selected = date(2026, 10, 25)
+    repo.upsert_user_profile({"timezone": "America/Sao_Paulo", "target_sleep_hours": 7})
+    monkeypatch.setattr(dashboard, "_local_date", lambda _profile: (selected, "America/Sao_Paulo"))
+
+    # 14 baseline nights (HRV=50 ms, HR=60 bpm) + 3 consecutive deviated nights (HRV=35 ms <= -15%, HR=68 bpm >= +5%).
+    for offset in range(16, -1, -1):
+        day = selected - timedelta(days=offset)
+        deviated = offset <= 2
+        hrv_val = 35 if deviated else 50
+        hr_val = 68 if deviated else 60
+        repo.upsert_daily_metric({
+            "date_ref": day.isoformat(), "source": "Zepp",
+            "sleep_minutes": 420, "hrv_ms": hrv_val, "rhr_bpm": hr_val,
+        })
+        repo.save_daily_metric_quality([
+            {
+                "date_ref": day.isoformat(), "metric_key": key, "source": "Zepp",
+                "method": "zepp_daily_summary", "device_id": None, "quality_status": "not_verifiable",
+            }
+            for key in ("sleep_minutes", "hrv_ms", "rhr_bpm")
+        ])
+        _save_night(repo, day, hrv_value=hrv_val, heart_value=hr_val, sample_count_prefix=16 + offset)
+
+    response = client.get(f"/api/dashboard/insights?date_ref={selected.isoformat()}")
+    assert response.status_code == 200
+    body = response.json()
+    sustained = {item["rule_id"]: item for item in body["insights"] if item["rule_id"].startswith("sustained-")}
+    assert set(sustained) == {"sustained-readiness_heart_rate@2", "sustained-hrv_nightly@2"}
+    assert sustained["sustained-readiness_heart_rate@2"]["evidence"][0]["days"] == 3
+    assert "FC no sono" in sustained["sustained-readiness_heart_rate@2"]["message"]
+    assert sustained["sustained-hrv_nightly@2"]["evidence"][0]["days"] == 3
+    assert "VFC noturna" in sustained["sustained-hrv_nightly@2"]["message"]
+

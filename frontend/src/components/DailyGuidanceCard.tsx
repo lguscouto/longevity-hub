@@ -10,6 +10,14 @@ interface Factor {
   impact: 'positive' | 'negative' | 'neutral'
 }
 
+interface GuidanceIndicator {
+  value?: number | null
+  unit?: string
+  label?: string
+  method?: string | null
+  status?: string
+}
+
 interface GuidanceResponse {
   state: 'optimal' | 'moderate' | 'recover' | 'insufficient_data'
   label: string
@@ -20,6 +28,60 @@ interface GuidanceResponse {
   limitations: string[]
   coverage?: { objective_components: number }
   method_version?: string
+  indicators?: Record<string, GuidanceIndicator>
+}
+
+function formatSleepSignal(minutes: number | null | undefined): string {
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) return 'Sem registro'
+  const safeMinutes = Math.round(minutes)
+  const hours = Math.floor(safeMinutes / 60)
+  const mins = safeMinutes % 60
+  return `${hours}h ${String(mins).padStart(2, '0')}m`
+}
+
+function formatNumericSignal(value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'Sem registro'
+  return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)
+}
+
+function resolveGuidanceSignals(guidance: GuidanceResponse, fallback?: DailySignal[]): DailySignal[] | undefined {
+  if (!fallback || !guidance.method_version?.startsWith('health-scoring@2.') || !guidance.indicators) {
+    return fallback
+  }
+  const sleep = guidance.indicators.sleep_composite
+  const hrv = guidance.indicators.hrv_nightly
+  const heart = guidance.indicators.readiness_heart_rate
+  if (!sleep && !hrv && !heart) return fallback
+
+  const hasSleep = typeof sleep?.value === 'number' && Number.isFinite(sleep.value) && sleep.value > 0
+  const hasHrv = typeof hrv?.value === 'number' && Number.isFinite(hrv.value)
+  const hasHeart = typeof heart?.value === 'number' && Number.isFinite(heart.value)
+
+  const hrvLabel = hrv?.method === 'zepp_rmssd_window_median@1' ? 'VFC noturna' : 'VFC (RMSSD)'
+  const heartLabel = heart?.method === 'zepp_sleep_window_heart_rate_mean@1'
+    ? 'FC no sono'
+    : heart?.method === 'awake_resting'
+      ? 'FC repouso'
+      : heart?.method?.startsWith('zepp_')
+        ? 'FC (Zepp)'
+        : 'FC no sono'
+
+  return [
+    {
+      label: 'Sono',
+      value: hasSleep ? formatSleepSignal(sleep?.value) : 'Sem registro',
+    },
+    {
+      label: hrvLabel,
+      value: hasHrv ? formatNumericSignal(hrv?.value) : 'Sem registro',
+      unit: hasHrv ? (hrv?.unit ?? 'ms') : undefined,
+    },
+    {
+      label: heartLabel,
+      value: hasHeart ? formatNumericSignal(heart?.value) : 'Sem registro',
+      unit: hasHeart ? (heart?.unit ?? 'bpm') : undefined,
+    },
+  ]
 }
 
 interface DailyGuidanceCardProps {
@@ -105,6 +167,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
   const reason = insufficient && limitationsList.length > 0
     ? limitationsList.join(' · ')
     : guidance.primary_action || 'Sem dados suficientes para recomendar intensidade.'
+  const resolvedSignals = resolveGuidanceSignals(guidance, signals)
 
   return (
     <section aria-label="Prontidão do dia" className="space-y-3 rounded-radius-lg border border-border-default border-l-4 border-l-brand bg-surface-card p-3 sm:p-5">
@@ -135,7 +198,7 @@ export const DailyGuidanceCard: React.FC<DailyGuidanceCardProps> = ({ selectedDa
         </ul>
       )}
       {(insufficient || !factorsList.length) && <p className="text-sm text-content-secondary">{reason}</p>}
-      {signals && <DailySignals signals={signals} />}
+      {resolvedSignals && <DailySignals signals={resolvedSignals} />}
       {!insufficient && factorsList.length > 0 && <p className="text-sm font-medium text-content-primary">{reason}</p>}
       {!insufficient && limitationsList.length > 0 && <p className="text-xs text-content-secondary">{limitationsList.join(' · ')}</p>}
     </section>

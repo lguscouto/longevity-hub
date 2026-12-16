@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, CalendarDays, ChevronLeft, ChevronRight, Download, Lightbulb, Moon } from 'lucide-react'
+import { Activity, CalendarDays, Check, ChevronLeft, ChevronRight, CircleDashed, ClipboardCheck, Download, Dumbbell, Footprints, Lightbulb, Moon } from 'lucide-react'
 import { requestJson } from '../../lib/api'
 import { Button, Select } from '../ui'
 
@@ -330,6 +330,22 @@ type WeeklyResponse = {
   report_markdown: string
 }
 
+const WEEKDAY_SHORT = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const
+
+function weekDatesFromMonday(weekStart: string): string[] {
+  const [year, month, day] = weekStart.split('-').map(Number)
+  if (!year || !month || !day) return []
+  return Array.from({ length: 7 }, (_, idx) => {
+    const d = new Date(Date.UTC(year, month - 1, day + idx))
+    return dateKey(d)
+  })
+}
+
+function readinessBandTone(score: number | null | undefined): string {
+  if (score == null || !Number.isFinite(score)) return 'missing'
+  return CALENDAR_BANDS.find(band => score >= band.min)?.tone ?? 'missing'
+}
+
 export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0, formaViva = false }: { selectedDate: string; onSelectDate?: (day: string) => void; refreshKey?: number; formaViva?: boolean }) {
   const [loaded, setPayload] = useState<WeeklyResponse | null>(null)
   const [error, setError] = useState(false)
@@ -346,12 +362,303 @@ export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0, form
     .filter(day => day.sleep_eligible)
     .map(day => day.sleep_minutes)
     .filter((value): value is number => typeof value === 'number' && Number.isFinite(value)) ?? []
+  const observedSleepDays = payload?.days
+    .filter(day => typeof day.sleep_minutes === 'number' && Number.isFinite(day.sleep_minutes) && day.sleep_minutes > 0) ?? []
   const sleepAverage = sleepValues.length ? Math.round(sleepValues.reduce((sum, value) => sum + value, 0) / sleepValues.length) : null
   const reportHref = payload ? `data:text/markdown;charset=utf-8,${encodeURIComponent(payload.report_markdown)}` : undefined
   const weekDelta = payload?.previous_week.delta
   const previousWeekText = payload?.previous_week.comparable && payload.previous_week.average_readiness != null
     ? `Semana anterior: ${payload.previous_week.average_readiness}/100 · ${weekDelta == null ? 'comparável' : `${weekDelta > 0 ? '+' : ''}${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(weekDelta)} pontos`}`
     : `Comparação indisponível (${payload?.previous_week.comparable_days ?? 0}/7 dias compatíveis)`
+
+  if (formaViva) {
+    const allWeekDates = payload ? weekDatesFromMonday(payload.week_start) : []
+    const daysByDate = new Map((payload?.days ?? []).map(day => [day.date_ref, day]))
+    const elapsedCount = payload?.coverage.days_elapsed ?? 0
+    const checkinPct = elapsedCount > 0 && payload ? Math.round((payload.checkin_days / elapsedCount) * 100) : 0
+    const stepEligible = payload?.step_adherence?.eligible_days ?? 0
+    const stepMet = payload?.step_adherence?.days_meeting_goal ?? 0
+    const stepPct = stepEligible > 0 ? Math.round((stepMet / stepEligible) * 100) : 0
+    const maxSleepBar = Math.max(480, ...observedSleepDays.map(d => d.sleep_minutes ?? 0))
+
+    return (
+      <section aria-label="Resumo semanal" className="fv-followup fv-weekly">
+        <header className="fv-weekly-head">
+          <div className="fv-followup-heading">
+            <Activity aria-hidden="true" />
+            <div>
+              <h3>Resumo semanal</h3>
+              {payload && (
+                <p>
+                  {formatDate(payload.week_start)} a {formatDate(payload.week_end)} · {payload.in_progress ? 'semana em andamento' : 'semana fechada'} · {elapsedCount}/7 dias decorridos
+                </p>
+              )}
+            </div>
+          </div>
+          {payload && (
+            <a
+              href={reportHref}
+              download={`longevidade-resumo-${payload.week_start}.md`}
+              className="fv-weekly-download"
+              aria-label="Baixar relatório semanal em Markdown"
+            >
+              <Download aria-hidden="true" className="h-4 w-4" />
+              Baixar relatório
+            </a>
+          )}
+        </header>
+
+        {error ? (
+          <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar o resumo semanal.</p>
+        ) : payload ? (
+          <>
+            <div className="fv-weekly-grid">
+              {/* Bloco 1: Prontidão da semana + gráfico 7 dias + comparativo */}
+              <div className="fv-weekly-block">
+                <div className="fv-weekly-kpi-head">
+                  <div>
+                    <span className="fv-weekly-kicker">Prontidão média comparável</span>
+                    <div className="fv-weekly-hero-line">
+                      <strong>{payload.average_readiness == null ? 'Sem dados comparáveis' : `${payload.average_readiness}/100`}</strong>
+                      {payload.previous_week.comparable && weekDelta != null && (
+                        <span className={`fv-weekly-delta ${weekDelta > 0 ? 'is-up' : weekDelta < 0 ? 'is-down' : ''}`}>
+                          {weekDelta > 0 ? '+' : ''}{new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(weekDelta)} pts
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className="fv-weekly-meta-pill">
+                    {payload.coverage.days_with_readiness}/{elapsedCount} dias compatíveis
+                  </span>
+                </div>
+
+                <div className="fv-weekly-columns" aria-label="Prontidão por dia">
+                  {allWeekDates.map((dateRef, idx) => {
+                    const day = daysByDate.get(dateRef)
+                    const weekday = WEEKDAY_SHORT[idx]
+                    const dayNum = dateRef.slice(8)
+                    if (!day) {
+                      return (
+                        <div key={dateRef} className="fv-week-col is-future" aria-hidden="true">
+                          <span className="fv-week-col-day">{weekday}</span>
+                          <div className="fv-week-col-track is-future" />
+                          <span className="fv-week-col-val">·</span>
+                          <span className="fv-week-col-num">{dayNum}</span>
+                        </div>
+                      )
+                    }
+                    const score = day.readiness
+                    const hasScore = score != null && Number.isFinite(score)
+                    const tone = readinessBandTone(score)
+                    const pct = hasScore ? Math.max(8, Math.min(100, score)) : 0
+                    const label = `${formatDate(day.date_ref)}: ${hasScore ? `${score} de 100` : 'sem nota'}${day.readiness_comparable === false && hasScore ? ', fora da comparação' : ''}`
+
+                    if (!onSelectDate) {
+                      return (
+                        <div key={dateRef} className="fv-week-col" data-tone={tone}>
+                          <span className="fv-week-col-day">{weekday}</span>
+                          <div className="fv-week-col-track">
+                            {hasScore && <i style={{ height: `${pct}%` }} />}
+                          </div>
+                          <span className="fv-week-col-val">{hasScore ? score : '—'}</span>
+                          <span className="fv-week-col-num">{dayNum}</span>
+                        </div>
+                      )
+                    }
+
+                    return (
+                      <Button
+                        key={dateRef}
+                        size="sm"
+                        variant="ghost"
+                        className="fv-week-col"
+                        data-tone={tone}
+                        aria-current={day.date_ref === selectedDate ? 'date' : undefined}
+                        aria-label={label}
+                        onClick={() => onSelectDate(day.date_ref)}
+                      >
+                        <span className="fv-week-col-day">{weekday}</span>
+                        <span className="fv-week-col-track" aria-hidden="true">
+                          {hasScore && <i style={{ height: `${pct}%` }} />}
+                        </span>
+                        <span className="fv-week-col-val">{hasScore ? score : '—'}</span>
+                        <span className="fv-week-col-num">{dayNum}</span>
+                      </Button>
+                    )
+                  })}
+                </div>
+
+                {payload.previous_week.comparable && payload.previous_week.average_readiness != null && payload.average_readiness != null ? (
+                  <div className="fv-weekly-compare" aria-label="Comparação com a semana anterior">
+                    <div className="fv-weekly-compare-row">
+                      <span>Anterior</span>
+                      <span className="fv-weekly-compare-track" aria-hidden="true">
+                        <i className="is-prev" style={{ width: `${Math.min(100, payload.previous_week.average_readiness)}%` }} />
+                      </span>
+                      <strong>{payload.previous_week.average_readiness}/100</strong>
+                    </div>
+                    <div className="fv-weekly-compare-row">
+                      <span>Atual</span>
+                      <span className="fv-weekly-compare-track" aria-hidden="true">
+                        <i className="is-curr" style={{ width: `${Math.min(100, payload.average_readiness)}%` }} />
+                      </span>
+                      <strong>{payload.average_readiness}/100</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="fv-weekly-note">{previousWeekText}</p>
+                )}
+              </div>
+
+              {/* Bloco 2: Sono da semana */}
+              <div className="fv-weekly-block is-sleep">
+                <div className="fv-weekly-kpi-head">
+                  <div>
+                    <span className="fv-weekly-kicker"><Moon aria-hidden="true" /> Sono médio observado</span>
+                    <div className="fv-weekly-hero-line">
+                      <strong>
+                        {sleepAverage == null
+                          ? 'Sem registro elegível'
+                          : `${Math.floor(sleepAverage / 60)}h ${String(sleepAverage % 60).padStart(2, '0')}min`}
+                      </strong>
+                    </div>
+                  </div>
+                  <span className="fv-weekly-meta-pill">{sleepValues.length}/{elapsedCount} noites elegíveis</span>
+                </div>
+
+                <div className="fv-weekly-sleep-bars" aria-label="Duração de sono registrada na semana">
+                  {allWeekDates.map((dateRef, idx) => {
+                    const day = daysByDate.get(dateRef)
+                    const mins = day?.sleep_minutes
+                    const hasVal = typeof mins === 'number' && Number.isFinite(mins) && mins > 0
+                    const pct = hasVal ? Math.max(10, Math.min(100, (mins / maxSleepBar) * 100)) : 0
+                    return (
+                      <div key={dateRef} className={`fv-sleep-mini-col${!day ? ' is-future' : ''}`}>
+                        <span className="fv-sleep-mini-track" aria-hidden="true">
+                          {hasVal && (
+                            <i
+                              className={day?.sleep_eligible ? 'is-eligible' : 'is-unverified'}
+                              style={{ height: `${pct}%` }}
+                              title={`${WEEKDAY_SHORT[idx]}: ${Math.floor(mins / 60)}h${String(Math.round(mins % 60)).padStart(2, '0')}${day?.sleep_eligible ? '' : ' (não elegível)'}`}
+                            />
+                          )}
+                        </span>
+                        <span className="fv-sleep-mini-val">
+                          {hasVal ? `${Math.floor(mins / 60)}h${String(Math.round(mins % 60)).padStart(2, '0')}` : day ? '—' : '·'}
+                        </span>
+                        <span className="fv-sleep-mini-day">{WEEKDAY_SHORT[idx]}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {sleepAverage == null && observedSleepDays.length > 0 ? (
+                  <p className="fv-weekly-note">
+                    {observedSleepDays.length} {observedSleepDays.length === 1 ? 'noite observada' : 'noites observadas'} fora da média estrita (qualidade não verificável no resumo diário).
+                  </p>
+                ) : (
+                  <p className="fv-weekly-note">
+                    {sleepValues.length > 0
+                      ? `Média calculada sobre ${sleepValues.length} ${sleepValues.length === 1 ? 'noite elegível' : 'noites elegíveis'} na semana.`
+                      : 'Nenhuma noite com registro elegível nesta semana.'}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Bloco 3: Adesão semanal em cápsulas (Seg–Dom) + Passos e Treinos */}
+            <div className="fv-adherence-panel" aria-label="Adesão semanal">
+              <div className="fv-adherence-head">
+                <h4><ClipboardCheck aria-hidden="true" />Adesão semanal</h4>
+                <strong className="fv-adherence-count">{payload.checkin_days}/{elapsedCount} dias</strong>
+              </div>
+
+              <div className="fv-adherence-grid" role="list" aria-label="Check-ins por dia da semana">
+                {allWeekDates.map((dateRef, idx) => {
+                  const day = daysByDate.get(dateRef)
+                  const weekday = WEEKDAY_SHORT[idx]
+                  const status = !day ? 'future' : day.checkin ? 'done' : 'missed'
+                  const ariaStatus = status === 'done'
+                    ? `${weekday}: check-in registrado`
+                    : status === 'missed'
+                      ? `${weekday}: sem check-in`
+                      : `${weekday}: dia futuro`
+                  return (
+                    <div key={dateRef} role="listitem" className="fv-adherence-col" aria-label={ariaStatus}>
+                      <span className="fv-adherence-day">{weekday}</span>
+                      <span className={`fv-adherence-slot is-${status}`} aria-hidden="true">
+                        {status === 'done' ? <Check /> : status === 'missed' ? '–' : <CircleDashed />}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <p className="fv-adherence-caption">
+                {elapsedCount > 0
+                  ? `${checkinPct}% dos dias decorridos com check-in.`
+                  : 'Nenhum dia decorrido nesta semana.'}
+              </p>
+
+              <div className="fv-weekly-companions">
+                <div className="fv-weekly-companion">
+                  <div className="fv-weekly-companion-top">
+                    <span><Footprints aria-hidden="true" />Meta de passos</span>
+                    <strong>
+                      {stepEligible > 0 ? `${stepMet}/${stepEligible} dias` : 'Sem comparação'}
+                    </strong>
+                  </div>
+                  {stepEligible > 0 ? (
+                    <div className="fv-companion-bar" aria-hidden="true">
+                      <span style={{ width: `${stepPct}%` }} />
+                    </div>
+                  ) : (
+                    <p className="fv-weekly-note">Sem dias comparáveis para a meta de passos</p>
+                  )}
+                </div>
+
+                <div className="fv-weekly-companion">
+                  <div className="fv-weekly-companion-top">
+                    <span><Dumbbell aria-hidden="true" />Treinos registrados</span>
+                    <strong>{payload.training.record_count}</strong>
+                  </div>
+                  <p className="fv-weekly-note">
+                    {payload.training.source_counts.map(item => `${item.source}: ${item.records}`).join(' · ') || 'Sem registros'}
+                    {payload.training.sources.length > 1 && ' · sem deduplicação cruzada'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <details className="fv-inline-disclosure">
+              <summary>Evidências por dia</summary>
+              <ul className="divide-y divide-border-default">
+                {payload.days.map(day => {
+                  const sleep = day.sleep_eligible && day.sleep_minutes != null
+                    ? `${Math.floor(day.sleep_minutes / 60)}h ${String(Math.round(day.sleep_minutes % 60)).padStart(2, '0')}min`
+                    : WEEKLY_SLEEP_STATUS[day.sleep_status ?? ''] ?? 'qualidade não elegível'
+                  return (
+                    <li key={day.date_ref} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                      <div>
+                        <p className="font-semibold text-content-primary">{formatDate(day.date_ref)}</p>
+                        <p className="text-content-secondary">Prontidão · {day.readiness ?? 'sem nota'}{day.readiness_comparable === false && day.readiness != null ? ' (fora da comparação)' : ''}</p>
+                        <p className="text-content-secondary">Sono · {sleep}{day.sleep_device_changed && ' · troca de dispositivo registrada'}</p>
+                        <p className="text-content-secondary">Check-in · {day.checkin ? 'registrado' : 'sem registro'} · Meta de passos · {day.step_adherence == null ? 'indisponível' : day.step_adherence ? 'atingida' : 'abaixo da meta'}</p>
+                      </div>
+                      {onSelectDate && <Button variant="ghost" size="sm" aria-label={`Abrir indicadores de ${formatDate(day.date_ref)}`} onClick={() => onSelectDate(day.date_ref)}>Abrir dia</Button>}
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          </>
+        ) : (
+          <p role="status" className="text-sm text-content-secondary">Carregando resumo…</p>
+        )}
+      </section>
+    )
+  }
+
   return (
     <section aria-label="Resumo semanal" className="surface-card rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -361,18 +668,6 @@ export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0, form
       {error ? <p role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-300">Não foi possível carregar o resumo semanal.</p> : payload ? <>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{formatDate(payload.week_start)} a {formatDate(payload.week_end)} · {payload.in_progress ? 'semana em andamento' : 'semana fechada'} · {payload.coverage.days_elapsed}/7 dias decorridos</p>
 
-        {formaViva && onSelectDate && <div className="fv-week-strip" aria-label="Prontidão por dia">
-          {payload.days.map(day => {
-            const score = day.readiness
-            const hasScore = score != null && Number.isFinite(score)
-            return <Button key={day.date_ref} size="sm" variant="ghost" className="fv-week-day"
-              aria-current={day.date_ref === selectedDate ? 'date' : undefined}
-              aria-label={formatDate(day.date_ref) + ": " + (hasScore ? String(score) + " de 100" : "sem nota") + (day.readiness_comparable === false && hasScore ? ", fora da comparação" : "")} onClick={() => onSelectDate(day.date_ref)}>
-              <span>{day.date_ref.slice(8)}</span><span>{hasScore ? score : '—'}</span>
-              <span aria-hidden="true" className="fv-week-mark">{hasScore && <i style={{ width: String(Math.min(100, Math.max(0, score ?? 0))) + "%" }} />}</span>
-            </Button>
-          })}
-        </div>}
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Prontidão média comparável</p><p className="mt-1 font-semibold tabular-nums">{payload.average_readiness == null ? 'Sem dados comparáveis' : `${payload.average_readiness}/100`}</p><p className="text-xs text-content-secondary">{payload.coverage.days_with_readiness}/{payload.coverage.days_elapsed} dias compatíveis · {payload.coverage.scored_days} dias com nota</p><p className="mt-1 text-xs text-content-secondary">{previousWeekText}</p>{payload.previous_week.comparable && <p className="text-xs text-content-secondary">{payload.previous_week.comparable_days}/7 dias compatíveis na semana anterior</p>}</div>
           <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Sono médio observado</p><p className="mt-1 font-semibold tabular-nums">{sleepAverage == null ? 'Sem registro elegível' : `${Math.floor(sleepAverage / 60)}h ${String(sleepAverage % 60).padStart(2, '0')}min`}</p><p className="text-xs text-content-secondary">{sleepValues.length}/{payload.coverage.days_elapsed} noites elegíveis</p></div>
@@ -384,7 +679,7 @@ export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0, form
           <ul className="divide-y divide-border-subtle">
             {payload.days.map(day => {
               const sleep = day.sleep_eligible && day.sleep_minutes != null
-                ? `${Math.floor(day.sleep_minutes / 60)}h ${String(day.sleep_minutes % 60).padStart(2, '0')}min`
+                ? `${Math.floor(day.sleep_minutes / 60)}h ${String(Math.round(day.sleep_minutes % 60)).padStart(2, '0')}min`
                 : WEEKLY_SLEEP_STATUS[day.sleep_status ?? ''] ?? 'qualidade não elegível'
               return <li key={day.date_ref} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
                 <div>

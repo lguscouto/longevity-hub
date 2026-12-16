@@ -87,7 +87,7 @@ export function defaultDashboardLayout(model: CustomModel): DashboardLayout {
     day: { main: ['guidance', 'metrics'], side: ['checkin', 'routine', 'training'] },
     trends: { main: ['chart'], side: ['coverage'], below: ['sleepChart', 'stepsChart'] },
     modular: { main: ['sleep', 'steps', 'glucose', 'checkin'] },
-    hub3: { main: ['readiness', 'energy', 'pillars', 'healthmap', 'insights', 'weekly', 'longevity', 'checkin'] },
+    hub3: { main: ['readiness', 'checkin', 'energy', 'pillars', 'longevity', 'weekly', 'healthmap', 'insights'] },
   }
   const widgets = dashboardAreas(model).flatMap(area =>
     (presets[model][area] ?? []).map((id): DashboardWidget => ({ id, area, width: 'normal' })),

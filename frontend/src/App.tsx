@@ -11,6 +11,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 
 // Lazy-loaded heavy components
 const PhenoAgeWidget = lazy(() => import('./components/PhenoAgeWidget').then(m => ({ default: m.PhenoAgeWidget })))
+const LongevityPanel = lazy(() => import('./components/dashboard/LongevityPanel').then(m => ({ default: m.LongevityPanel })))
 const LabResultsTable = lazy(() => import('./components/LabResultsTable').then(m => ({ default: m.LabResultsTable })))
 const BiomarkersView = lazy(() => import('./components/labs/BiomarkersView').then(m => ({ default: m.BiomarkersView })))
 const NOf1Tracker = lazy(() => import('./components/NOf1Tracker').then(m => ({ default: m.NOf1Tracker })))
@@ -65,8 +66,8 @@ import type { SyncProgress, SyncResult } from './components/SyncProgressModal'
 import { DashboardEditor } from './components/dashboard/DashboardEditor'
 import { CustomDashboard } from './components/dashboard/CustomDashboard'
 import { ReadinessPanel } from './components/dashboard/ReadinessPanel'
-import { LongevityHistory } from './components/dashboard/FormaViva'
 import { HealthPillars } from './components/dashboard/HealthPillars'
+import { DailyCheckinStrip } from './components/dashboard/DailyCheckinStrip'
 import { HealthHeatmap, HubInsights, WeeklySummary } from './components/dashboard/HubFollowup'
 import { calendarRange } from './components/dashboard/dateRange'
 import {
@@ -424,6 +425,18 @@ export default function App({
   }, [activeTab, dashboardPreferences.active, customWidgetsKey, customNeedsMetricRange, selectedDate, daysRange, loading, customMetricsRetry])
 
   const customActiveMetric = customMetrics.find(metric => metric.date_ref === selectedDate) ?? null
+  const effectiveCustomMetric = customActiveMetric ?? activeMetric
+  const effectiveCustomMeasurements = customMetrics.length > 0 ? customMetrics : metrics
+  const pillarMetricState = customMetricsState === 'error' && !effectiveCustomMetric
+    ? 'error'
+    : (loading || customMetricsState === 'loading') && !effectiveCustomMetric
+      ? 'loading'
+      : 'ready'
+  const pillarHistoryState = customMetricsState === 'error' && customMetrics.length === 0
+    ? 'error'
+    : (loading || customMetricsState === 'loading') && customMetrics.length === 0
+      ? 'loading'
+      : 'ready'
 
   const buildMetricCard = (config: {
     metricKey: DailyCardMetricKey
@@ -492,7 +505,7 @@ export default function App({
       metricKey: 'rhr_bpm',
       title: 'FC Repouso',
       hasValue: activeMetric?.rhr_bpm != null,
-      value: activeMetric?.rhr_bpm != null ? String(Math.round(activeMetric.rhr_bpm)) : '—',
+      value: activeMetric?.rhr_bpm != null ? formatDecimal(activeMetric.rhr_bpm) : '—',
       unit: 'bpm',
       rangeType: 'reference',
       rangeValue: '< 55 bpm',
@@ -504,7 +517,7 @@ export default function App({
       metricKey: 'hrv_ms',
       title: 'HRV (RMSSD)',
       hasValue: activeMetric?.hrv_ms != null,
-      value: activeMetric?.hrv_ms != null ? String(Math.round(activeMetric.hrv_ms)) : '—',
+      value: activeMetric?.hrv_ms != null ? formatDecimal(activeMetric.hrv_ms) : '—',
       unit: 'ms',
       rangeType: 'reference',
       rangeValue: '> 50 ms',
@@ -565,7 +578,7 @@ export default function App({
       metricKey: 'spo2_avg_pct',
       title: 'SpO₂ Médio',
       hasValue: activeMetric?.spo2_avg_pct != null,
-      value: activeMetric?.spo2_avg_pct != null ? activeMetric.spo2_avg_pct.toFixed(0) : '—',
+      value: activeMetric?.spo2_avg_pct != null ? formatDecimal(activeMetric.spo2_avg_pct) : '—',
       unit: '%',
       rangeType: 'reference',
       rangeValue: '≥ 95%',
@@ -1056,8 +1069,8 @@ export default function App({
           selectedDate={selectedDate}
           refreshKey={guidanceRevision}
           formaViva={dashboardPreferences.active === 'hub3'}
-          daily={customActiveMetric}
-          measurements={customMetrics}
+          daily={effectiveCustomMetric}
+          measurements={effectiveCustomMeasurements}
           favoriteMetrics={dashboardPreferences.favoriteMetrics}
           onToggleFavorite={metric => setDashboardPreferences(current => ({
             ...current,
@@ -1068,12 +1081,16 @@ export default function App({
         />
       case 'pillars':
         return <HealthPillars
-          metric={customActiveMetric}
+          metric={effectiveCustomMetric}
           selectedDate={selectedDate}
           labs={labs}
+          metricState={pillarMetricState}
+          historyState={pillarHistoryState}
           labState={labSource.state}
           cgmState={cgmSource.state}
           cgmSummary={cgmSummaries.find(summary => summary.date_ref === selectedDate) ?? null}
+          measurements={effectiveCustomMeasurements}
+          formaViva={dashboardPreferences.active === 'hub3'}
         />
       case 'healthmap':
         return <HealthHeatmap selectedDate={selectedDate} todayDate={todayDate} onSelectDate={setSelectedDate} refreshKey={guidanceRevision} />
@@ -1085,6 +1102,25 @@ export default function App({
           document.getElementById('dashboard-date-controls')?.focus()
         }} />
       case 'longevity':
+        if (dashboardPreferences.active === 'hub3') {
+          return (
+            <Suspense fallback={<div role="status" className="fv-longevity-panel">Carregando longevidade…</div>}>
+              <LongevityPanel
+                chronologicalAge={typeof profile.chronological_age === 'number' && Number.isFinite(profile.chronological_age) ? profile.chronological_age : null}
+                latestRecord={phenoHistory[0]}
+                latestKdmRecord={latestKdmRecord}
+                phenoHistory={phenoHistory}
+                vo2Max={typeof effectiveCustomMetric?.vo2_max === 'number' && Number.isFinite(effectiveCustomMetric.vo2_max) ? effectiveCustomMetric.vo2_max : null}
+                vo2MaxDate={effectiveCustomMetric?.vo2_max_measured_at ?? null}
+                vo2MaxSource={metricSource(effectiveCustomMetric, 'vo2_max')}
+                selectedDate={selectedDate}
+                todayDate={todayDate}
+                hasModuleError={Boolean(moduleErrors['PhenoAge'] || moduleErrors['KDM'])}
+                onRecalculate={handleRecalculatePheno}
+              />
+            </Suspense>
+          )
+        }
         return (
           <section aria-label="Painel de longevidade" className="surface-card fv-longevity space-y-4 rounded-radius-xl border border-slate-200 p-4 dark:border-slate-800 sm:p-5">
             <header>
@@ -1096,7 +1132,7 @@ export default function App({
               <div className="rounded-radius-md bg-surface-canvas p-3"><p className="text-xs text-content-secondary">VO₂ máximo · {customActiveMetric?.vo2_max_measured_at ?? 'data não informada'}</p><p className="mt-1 font-semibold tabular-nums">{customActiveMetric?.vo2_max != null ? `${formatDecimal(customActiveMetric.vo2_max)} mL/kg/min` : 'Sem registro nesta data'}</p></div>
               <div className="rounded-radius-md bg-surface-canvas p-3"><p className="text-xs text-content-secondary">Estimativas biológicas</p><p className="mt-1 text-sm text-slate-700 dark:text-slate-300">PhenoAge e KDM têm metodologias e limitações distintas.</p></div>
             </div>
-            {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <>{historicalAgeNotice}<PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} />{dashboardPreferences.active === 'hub3' && <LongevityHistory history={phenoHistory} selectedDate={selectedDate} />}</>}
+            {moduleErrors['PhenoAge'] || moduleErrors['KDM'] ? <div role="status">Não foi possível carregar as estimativas de idade biológica.</div> : <>{historicalAgeNotice}<PhenoAgeWidget latestRecord={phenoHistory[0]} latestKdmRecord={latestKdmRecord} onRecalculate={handleRecalculatePheno} /></>}
           </section>
         )
       case 'metrics':
@@ -1122,6 +1158,15 @@ export default function App({
           </section>
         )
       case 'checkin':
+        if (dashboardPreferences.active === 'hub3') {
+          return (
+            <DailyCheckinStrip
+              selectedDate={selectedDate}
+              refreshKey={guidanceRevision}
+              onOpen={() => setIsCheckinDialogOpen(true)}
+            />
+          )
+        }
         return (
           <section className={`rounded-radius-xl border p-4 ${dashboardPreferences.active === 'modular' ? 'border-violet-500/30 bg-surface-card' : 'border-slate-200 bg-surface-card dark:border-slate-800'}`} aria-label="Check-in">
             <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Check-in</h3>

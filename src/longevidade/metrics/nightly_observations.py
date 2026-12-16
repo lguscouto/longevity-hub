@@ -112,7 +112,7 @@ def sleep_nights(events: list[dict], zone: ZoneInfo, first: str, last: str) -> d
             "id": event.get("id"), "source": "Zepp", "device_id": event.get("device_id"),
             "start": start, "end": end,
             "start_local": local_start.isoformat(), "end_local": local_end.isoformat(),
-            "sleep_minutes": sleep, "deep_minutes": deep, "rem_minutes": rem, "waso_minutes": awake,
+            "sleep_minutes": sleep, "deep_minutes": deep, "light_minutes": light, "rem_minutes": rem, "waso_minutes": awake,
             "episode_minutes": span, "awakenings": _minutes(raw, "awakenings"),
             "long_awakenings": _long_awakenings(raw.get("stages"), start, end, awake),
             "latency_minutes": _minutes(raw, "sleep_latency_min"),

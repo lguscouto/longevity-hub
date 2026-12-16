@@ -60,6 +60,8 @@ Em Configurações, a navegação mantém acessíveis as áreas de IA, Integraç
 
 Os widgets complementares mantêm calendário e insights lado a lado no desktop, além de resumo semanal, longevidade e check-in. Em telas menores, os widgets voltam a uma coluna. Verificar `375×667` e `1280×800`, nos temas claro e escuro. Não inserir valores ausentes, novas métricas ou escalas clínicas para reproduzir o conceito.
 
+No refinamento **Forma Viva 2.0**, a linguagem gráfica Bio Intelligence se estende por toda a rolagem do Hub 3.0 sem cartões aninhados nem tabelas administrativas: (1) o cartão de **Sono** exibe barra proporcional de fases registradas (Profundo, REM, Leve e Acordado separado) e legenda legível; (2) **Atenção** reflete apenas fatores negativos do motor de prontidão, sem classificar VFC acima da faixa pessoal neutra como alerta; (3) **VFC noturna** (mediana no sono) e **FC no sono** (média na janela) identificam seus métodos em contraste com as medições diárias dos pilares; (4) **Composição** preserva lacunas reais em pontos isolados e compartilha o último peso datado com o pilar **Composição corporal**; (5) **Pilares da saúde** adotam quatro superfícies tonais em grade 2×2 com barras de cobertura e gauge segmentado de referência clínica para HbA1c; (6) **Longevidade** ocupa largura total com três anéis duplos gráficos (Cronológica, PhenoAge, KDM) e rodapé de VO₂ máximo; (7) **Resumo semanal** combina colunas diárias de prontidão, comparativo semanal, barras de sono e cápsulas de **Adesão semanal** (`Seg`–`Dom`); e (8) **Check-in** é integrado como faixa compacta na rotina diária.
+
 ---
 
 ## 2. Cores e Tokens Semânticos

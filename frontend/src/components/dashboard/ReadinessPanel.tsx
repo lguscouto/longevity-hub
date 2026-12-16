@@ -46,7 +46,7 @@ export type Indicator = {
   cardiovascular?: Record<string, Indicator>
   daily_measurement?: { value: number; method: string | null }
   sleep_components?: Record<string, SleepPart>
-  sleep_context?: { start_local?: string; end_local?: string; awakenings: number | null; long_awakenings?: number | null; zepp_score: number | null; latency_minutes: number | null; efficiency_pct: number | null; adult_reference_applicable: boolean; adult_duration_context: boolean }
+  sleep_context?: { start_local?: string; end_local?: string; light_minutes?: number | null; awakenings: number | null; long_awakenings?: number | null; zepp_score: number | null; latency_minutes: number | null; efficiency_pct: number | null; adult_reference_applicable: boolean; adult_duration_context: boolean }
   regularity?: { valid_nights: number; required_nights: number; onset_variation_minutes?: number; wake_variation_minutes?: number }
 }
 export type ReadinessPayload = {

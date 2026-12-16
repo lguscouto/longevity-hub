@@ -318,6 +318,114 @@ def _insight(
     }
 
 
+def _resolve_eligible_sleep(
+    row: dict[str, Any] | None,
+) -> tuple[Any, bool, str | None, str | None]:
+    """Resolve sleep duration and eligibility from verified daily rows or valid granular episodes."""
+    sleep_night = (row or {}).get("sleep_night") or {}
+    night_sleep = sleep_night.get("sleep_minutes")
+    night_sleep_valid = (
+        isinstance(night_sleep, (int, float))
+        and math.isfinite(night_sleep)
+        and 0 < night_sleep <= 1080
+    )
+    sleep_value = row.get("sleep_minutes") if row else None
+    sleep_provenance = _provenance_for_day(row, "sleep_minutes")
+    sleep_quality = sleep_provenance.get("quality_status")
+    daily_sleep_eligible = (
+        isinstance(sleep_value, (int, float))
+        and math.isfinite(sleep_value)
+        and 0 < sleep_value <= 1080
+        and sleep_quality in {"high", "verified", "accepted", "medium", "partial"}
+    )
+    sleep_eligible = daily_sleep_eligible or night_sleep_valid
+    if not daily_sleep_eligible and night_sleep_valid:
+        sleep_value = night_sleep
+    sleep_device = (
+        sleep_provenance.get("device_id")
+        or (sleep_night.get("device_id") if night_sleep_valid else None)
+    ) if sleep_value is not None else None
+    return sleep_value, sleep_eligible, sleep_quality, sleep_device
+
+
+def _nightly_sustained_episode(
+    nightly_key: str,
+    threshold: float,
+    direction: str,
+    selected_day: date,
+    rows: list[dict[str, Any]],
+    indexed: dict[str, dict[str, Any]],
+    target_sleep_hours: float | None,
+) -> tuple[list[tuple[date, float, float]], str | None] | None:
+    """Find the latest >=3-day sustained deviation in comparable v2.1 nightly signals."""
+    episode: list[tuple[date, float, float]] = []
+    episode_key: tuple[Any, Any, Any] | None = None
+    episodes: list[tuple[list[tuple[date, float, float]], str | None]] = []
+
+    for offset in range(29, -1, -1):
+        day = selected_day - timedelta(days=offset)
+        day_iso = day.isoformat()
+        history_start = (day - timedelta(days=60)).isoformat()
+        scored = score_nightly_indicator(
+            nightly_key,
+            indexed.get(day_iso) or {},
+            [
+                row for row in rows
+                if history_start <= str(row.get("date_ref") or "") < day_iso
+            ],
+            day,
+            target_sleep_hours,
+        )
+        value = scored.get("value")
+        delta: float | None = None
+        if scored.get("score") is not None and isinstance(value, (int, float)) and math.isfinite(value):
+            if nightly_key == "hrv_nightly":
+                raw_delta = scored.get("delta_pct")
+                if isinstance(raw_delta, (int, float)) and math.isfinite(raw_delta):
+                    delta = float(raw_delta)
+            else:
+                baseline_median = (scored.get("baseline") or {}).get("median")
+                if (
+                    isinstance(baseline_median, (int, float))
+                    and math.isfinite(baseline_median)
+                    and baseline_median > 0
+                ):
+                    delta = (float(value) / float(baseline_median) - 1.0) * 100.0
+
+        active = (
+            delta is not None
+            and (delta >= threshold if direction == "above" else delta <= threshold)
+        )
+        if active and delta is not None and isinstance(value, (int, float)):
+            provenance = scored.get("metric_provenance") or {}
+            series_key = (
+                provenance.get("source") or scored.get("source"),
+                provenance.get("method") or scored.get("method"),
+                provenance.get("device_id"),
+            )
+            if episode and series_key != episode_key:
+                if len(episode) >= 3:
+                    episodes.append((episode, episode_key[1] if episode_key else None))
+                episode = []
+            episode_key = series_key
+            episode.append((day, round(float(value), 1), round(delta, 1)))
+            continue
+
+        if len(episode) >= 3:
+            episodes.append((episode, episode_key[1] if episode_key else None))
+        episode = []
+        episode_key = None
+
+    if len(episode) >= 3:
+        episodes.append((episode, episode_key[1] if episode_key else None))
+    if not episodes:
+        return None
+    latest_episode, method = max(episodes, key=lambda item: item[0][-1][0])
+    if latest_episode[-1][0] < selected_day - timedelta(days=2):
+        return None
+    return latest_episode, method
+
+
 @router.get("/insights")
 def get_dashboard_insights(
     response: Response,
@@ -327,21 +435,25 @@ def get_dashboard_insights(
     response.headers["Cache-Control"] = "no-store"
     repo = LongevityRepository(get_db_path())
     profile = repo.get_user_profile()
-    local_today, _ = _local_date(profile)
+    local_today, timezone_name = _local_date(profile)
     selected_day = date_ref or local_today
     if selected_day > local_today:
         raise HTTPException(status_code=422, detail="A data da análise não pode estar no futuro.")
     start = selected_day - timedelta(days=90)
-    rows = attach_provenance(
+    rows = load_readiness_rows(
         repo,
-        repo.get_daily_metrics_between(start.isoformat(), selected_day.isoformat()),
-        include_zepp_summaries=False,
+        start,
+        selected_day,
+        timezone_name,
+        night_first_day=selected_day - timedelta(days=60),
     )
     indexed = _rows_by_date(rows)
+    target_hours = profile.get("target_sleep_hours")
+    target_hours_num = _finite_number(target_hours)
     insights: list[dict[str, Any]] = []
-    for metric_key, label, threshold, direction in (
-        ("rhr_bpm", "FC de repouso", 5.0, "above"),
-        ("hrv_ms", "VFC RMSSD", -15.0, "below"),
+    for metric_key, nightly_key, label, threshold, direction in (
+        ("rhr_bpm", "readiness_heart_rate", "FC de repouso", 5.0, "above"),
+        ("hrv_ms", "hrv_nightly", "VFC RMSSD", -15.0, "below"),
     ):
         episode: list[tuple[date, float, float]] = []
         episodes: list[list[tuple[date, float, float]]] = []
@@ -355,7 +467,7 @@ def get_dashboard_insights(
                     if (day - timedelta(days=60)).isoformat() <= str(row.get("date_ref") or "") < day.isoformat()
                 ],
                 date_ref=day,
-                sleep_target_hours=profile.get("target_sleep_hours"),
+                sleep_target_hours=target_hours,
             )
             delta = scored.get("delta_pct")
             value = scored.get("value")
@@ -369,6 +481,7 @@ def get_dashboard_insights(
             episode = []
         if len(episode) >= 3:
             episodes.append(episode)
+        emitted = False
         if episodes:
             # Reporta somente o episódio mais recente por métrica; episódios antigos
             # na mesma janela não reaparecem como alertas concorrentes.
@@ -383,8 +496,41 @@ def get_dashboard_insights(
                     [{"metric": metric_key, "values": values, "unit": unit, "days": len(latest_episode)}],
                     f"Sua {label} permaneceu fora do padrão pessoal por {len(latest_episode)} dias consecutivos.",
                 ))
+                emitted = True
+        if not emitted:
+            nightly_match = _nightly_sustained_episode(
+                nightly_key, threshold, direction, selected_day, rows, indexed, target_hours_num,
+            )
+            if nightly_match:
+                latest_episode, method = nightly_match
+                first, last = latest_episode[0][0], latest_episode[-1][0]
+                values = [item[1] for item in latest_episode]
+                unit = "bpm" if nightly_key == "readiness_heart_rate" else "ms"
+                if nightly_key == "readiness_heart_rate":
+                    nightly_label = (
+                        "FC no sono"
+                        if method == "zepp_sleep_window_heart_rate_mean@1"
+                        else "FC em repouso acordado"
+                        if method == "awake_resting"
+                        else "FC estimada no sono"
+                    )
+                else:
+                    nightly_label = "VFC noturna (RMSSD)"
+                evidence_item: dict[str, Any] = {
+                    "metric": nightly_key,
+                    "values": values,
+                    "unit": unit,
+                    "days": len(latest_episode),
+                }
+                if method:
+                    evidence_item["method"] = method
+                insights.append(_insight(
+                    f"sustained-{nightly_key}", "recovery", "moderate",
+                    first, last, [nightly_key],
+                    [evidence_item],
+                    f"Sua {nightly_label} permaneceu fora do padrão pessoal por {len(latest_episode)} dias consecutivos.",
+                ))
 
-    target_hours = profile.get("target_sleep_hours")
     sleep_deficit: dict[str, Any] = {}
     if isinstance(target_hours, (int, float)) and 4 <= target_hours <= 14:
         for window_days, minimum_days in ((7, 5), (14, 10), (30, 21)):
@@ -392,15 +538,8 @@ def get_dashboard_insights(
             deficit = 0
             for offset in range(window_days - 1, -1, -1):
                 day = selected_day - timedelta(days=offset)
-                metric = indexed.get(day.isoformat())
-                sleep = metric.get("sleep_minutes") if metric else None
-                provenance = _provenance_for_day(metric, "sleep_minutes")
-                if (
-                    isinstance(sleep, (int, float))
-                    and math.isfinite(sleep)
-                    and 0 < sleep <= 1080
-                    and provenance.get("quality_status") in {"high", "verified", "accepted", "medium", "partial"}
-                ):
+                sleep, sleep_eligible, _, _ = _resolve_eligible_sleep(indexed.get(day.isoformat()))
+                if sleep_eligible and isinstance(sleep, (int, float)):
                     eligible_days.append(day.isoformat())
                     deficit += max(0, int(target_hours * 60 - sleep))
             sleep_deficit[str(window_days)] = {
@@ -418,15 +557,8 @@ def get_dashboard_insights(
         previous_observed_days = 0
         for offset in range(7, 0, -1):
             day = selected_day - timedelta(days=offset)
-            metric = indexed.get(day.isoformat())
-            sleep = metric.get("sleep_minutes") if metric else None
-            provenance = _provenance_for_day(metric, "sleep_minutes")
-            if (
-                isinstance(sleep, (int, float))
-                and math.isfinite(sleep)
-                and 0 < sleep <= 1080
-                and provenance.get("quality_status") in {"high", "verified", "accepted", "medium", "partial"}
-            ):
+            sleep, sleep_eligible, _, _ = _resolve_eligible_sleep(indexed.get(day.isoformat()))
+            if sleep_eligible and isinstance(sleep, (int, float)):
                 previous_observed_days += 1
                 previous_deficit += max(0, int(target_hours * 60 - sleep))
         if previous_observed_days < 5:
@@ -450,7 +582,7 @@ def get_dashboard_insights(
             ))
     return {
         "date_ref": selected_day.isoformat(),
-        "rule_version": "dashboard-insights@1.1.0",
+        "rule_version": "dashboard-insights@1.2.0",
         "sleep_deficit": sleep_deficit,
         "insights": insights[:limit],
     }
@@ -496,8 +628,14 @@ def get_dashboard_weekly(
         device
         for offset in range(1, 8)
         if (record := indexed.get((monday - timedelta(days=offset)).isoformat()))
-        and record.get("sleep_minutes") is not None
-        and (device := _provenance_for_day(record, "sleep_minutes").get("device_id"))
+        and (
+            record.get("sleep_minutes") is not None
+            or (record.get("sleep_night") or {}).get("sleep_minutes") is not None
+        )
+        and (
+            device := _provenance_for_day(record, "sleep_minutes").get("device_id")
+            or (record.get("sleep_night") or {}).get("device_id")
+        )
     ), None)
     for offset in range((end_day - monday).days + 1):
         day = monday + timedelta(days=offset)
@@ -511,16 +649,7 @@ def get_dashboard_weekly(
                 comparison_key = day_key
             if day_key == comparison_key:
                 scores.append(int(readiness["score"]))
-        sleep_value = row.get("sleep_minutes") if row else None
-        sleep_provenance = _provenance_for_day(row, "sleep_minutes")
-        sleep_quality = sleep_provenance.get("quality_status")
-        sleep_eligible = (
-            isinstance(sleep_value, (int, float))
-            and math.isfinite(sleep_value)
-            and 0 < sleep_value <= 1080
-            and sleep_quality in {"high", "verified", "accepted", "medium", "partial"}
-        )
-        sleep_device = sleep_provenance.get("device_id") if sleep_value is not None else None
+        sleep_value, sleep_eligible, sleep_quality, sleep_device = _resolve_eligible_sleep(row)
         device_changed = bool(sleep_device and previous_sleep_device and sleep_device != previous_sleep_device)
         if sleep_device:
             previous_sleep_device = sleep_device

@@ -145,6 +145,7 @@ def _score_sleep(row: dict, history: list[dict], day: date, target: float | None
         "sleep_components": parts,
         "sleep_context": {
             "start_local": night["start_local"], "end_local": night["end_local"],
+            "light_minutes": night.get("light_minutes"),
             "awakenings": night["awakenings"], "zepp_score": night["zepp_score"],
             "long_awakenings": night.get("long_awakenings"),
             "latency_minutes": night["latency_minutes"], "efficiency_pct": night["efficiency_pct"],

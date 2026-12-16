@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requestJson } from '../../lib/api'
 import { ReadinessPanel } from './ReadinessPanel'
@@ -164,5 +164,37 @@ describe('dashboard Longevidade Hub 3.0', () => {
     expect(screen.getByRole('link', { name: 'Baixar relatório semanal em Markdown' })).toHaveAttribute(
       'download', 'longevidade-resumo-2026-11-23.md',
     )
+  })
+
+  it('renderiza o resumo semanal Forma Viva com adesão em 7 cápsulas e explica noites observadas não elegíveis', async () => {
+    vi.mocked(requestJson).mockResolvedValueOnce({
+      week_start: '2026-10-19', week_end: '2026-10-25', in_progress: true,
+      average_readiness: 76,
+      previous_week: { average_readiness: 79.5, comparable_days: 6, delta: null, comparable: false },
+      coverage: { days_with_readiness: 2, scored_days: 2, days_elapsed: 2, comparable_method: true },
+      days: [
+        { date_ref: '2026-10-19', readiness: 75, readiness_comparable: true, sleep_minutes: 370, sleep_eligible: false, sleep_status: 'not_verifiable', checkin: false, step_adherence: true, workout_count: 1 },
+        { date_ref: '2026-10-20', readiness: 77, readiness_comparable: true, sleep_minutes: 385, sleep_eligible: false, sleep_status: 'not_verifiable', checkin: true, step_adherence: false, workout_count: 0 },
+      ],
+      training: {
+        session_count: 1, record_count: 1, sources: ['Hevy'],
+        source_counts: [{ source: 'Hevy', records: 1 }],
+        deduplication: 'not_cross_source_deduplicated',
+      },
+      checkin_days: 1,
+      step_adherence: { eligible_days: 2, days_meeting_goal: 1 },
+      report_markdown: '# Resumo semanal',
+    })
+
+    render(<WeeklySummary selectedDate="2026-10-20" formaViva onSelectDate={() => {}} />)
+
+    const adherence = await screen.findByLabelText('Adesão semanal')
+    expect(within(adherence).getByText('Adesão semanal')).toBeInTheDocument()
+    expect(within(adherence).getAllByText('1/2 dias')).toHaveLength(2)
+    expect(within(adherence).getByText('50% dos dias decorridos com check-in.')).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: 'Seg: sem check-in' })).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: 'Ter: check-in registrado' })).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: 'Qua: dia futuro' })).toBeInTheDocument()
+    expect(screen.getByText(/2 noites observadas fora da média estrita/i)).toBeInTheDocument()
   })
 })

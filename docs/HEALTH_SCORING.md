@@ -89,7 +89,7 @@ A meta de sono é lida do perfil atual. O esquema atual não guarda histórico d
 
 ### Resumos da Zepp com cobertura desconhecida
 
-A versão `1.2.0` aceita, na prontidão e nas séries de duração do sono e FC de repouso, resumos da data selecionada com origem Zepp, método reconhecido, valor plausível, contagem positiva, referência SHA-256 de importação e ausência de avisos de qualidade. O status original permanece `not_verifiable` e a cobertura continua desconhecida. A nota indica a evidência `zepp_summary_unknown_coverage`. Insights e déficit de sono conservam os critérios estritos.
+A versão `1.2.0` aceita, na prontidão e nas séries de duração do sono e FC de repouso, resumos da data selecionada com origem Zepp, método reconhecido, valor plausível, contagem positiva, referência SHA-256 de importação e ausência de avisos de qualidade. O status original permanece `not_verifiable` e a cobertura continua desconhecida. A nota indica a evidência `zepp_summary_unknown_coverage`. O resumo semanal (`/api/dashboard/weekly`) e os insights/déficit de sono (`/api/dashboard/insights`, `dashboard-insights@1.2.0`) aceitam como noite elegível tanto medições diárias verificadas quanto episódios granulares íntegros de sono (`zepp_sleep_episode`, mesmo critério de entrada da prontidão `health-scoring@2.1.0`), preservando os critérios estritos sobre resumos diários sem evidência granular e registrando a origem de dispositivo para detecção de trocas.
 
 A FC de repouso exige dispositivo identificado. O importador registra separadamente a FC de repouso diária, a FC durante o sono do fluxo de prontidão e a FC durante o sono do resumo da pulseira. Para linhas antigas com método genérico, o Hub consulta os arquivos retidos de frequência cardíaca e prontidão. Só usa um método quando consegue corroborar o valor armazenado na mesma data. Essa confirmação depende da disponibilidade dos arquivos locais e não altera o histórico no banco. O baseline da FC pode usar resumos que atendam aos mesmos critérios quando o valor atual também for um resumo elegível.
 
@@ -122,11 +122,11 @@ Quando aplicável, `I = 100 × Σ(peso_da_dimensão × valor) ÷ Σ(pesos aplic�
 
 ## Insights e déficit de sono
 
-As regras determinísticas versionadas neste piloto são:
+As regras determinísticas versionadas (`dashboard-insights@1.2.0`) são:
 
-- FC de repouso ≥5% acima da mediana individual por pelo menos três dias consecutivos pontuáveis.
-- RMSSD ≤15% abaixo da mediana individual por pelo menos três dias consecutivos pontuáveis.
-- Déficit de sono estimado em 7, 14 e 30 dias, somando `max(0, meta−sono)` apenas em noites com qualidade aceita. Cobertura mínima: 5/7, 10/14 e 21/30 noites. Insight de 7 dias aparece a partir de 120 minutos de déficit e expõe as noites elegíveis.
+- FC de repouso ≥5% acima da mediana individual por pelo menos três dias consecutivos pontuáveis (ou, na ausência de série diária verificada, a FC noturna elegível do motor `health-scoring@2.1.0` dentro de mesma origem, método e dispositivo).
+- RMSSD ≤15% abaixo da mediana individual por pelo menos três dias consecutivos pontuáveis (ou, na ausência de série diária verificada, o RMSSD noturno elegível `hrv_nightly` dentro de mesma origem, método e dispositivo).
+- Déficit de sono estimado em 7, 14 e 30 dias, somando `max(0, meta−sono)` apenas em noites elegíveis (qualidade diária aceita ou episódio granular íntegro `sleep_episode`). Cobertura mínima: 5/7, 10/14 e 21/30 noites. Insight de 7 dias aparece a partir de 120 minutos de déficit e expõe as noites elegíveis.
 
 Cada insight inclui ID baseado na regra/período, versão da regra, categoria, relevância, datas, métricas, evidências e instante de geração. Os limites são heurísticos e pequenos desvios não devem gerar alertas. Uma associação temporal não demonstra causalidade. Alertas adicionais só entram depois de revisão da frequência e do ruído observado.
 
