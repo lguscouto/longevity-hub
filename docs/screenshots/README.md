@@ -1,6 +1,6 @@
 # Baselines visuais — Longevidade Hub
 
-O teste visual cobre seis telas (`overview`, `labs`, `workouts`, `supplements`, `ai` e `profile`), em dois tamanhos (375×667 e 1280×800) e dois temas (claro e escuro): 24 capturas por plataforma. O prefixo e a versão no manifesto acompanham `frontend/package.json`.
+O teste visual cobre seis telas (`overview`, `labs`, `workouts`, `supplements`, `ai` e `profile`), em dois tamanhos (375×667 e 1280×800) e dois temas (claro e escuro): 24 capturas por plataforma. A comparação usa a versão do manifesto aprovado de cada plataforma. As capturas candidatas usam a versão de `frontend/package.json`.
 
 ## Referências ativas
 

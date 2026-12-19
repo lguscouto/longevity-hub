@@ -5,7 +5,16 @@ import fs from 'fs';
 const PACKAGE_VERSION = JSON.parse(
   fs.readFileSync(new URL('../package.json', import.meta.url), 'utf-8'),
 ).version as string;
-const BASELINE_VERSION = `v${PACKAGE_VERSION}`;
+// Comparisons use the approved platform manifest. Candidate captures use the
+// application version so a release bump never changes the approved references.
+const isCandidateCapture = process.env.LONGEVIDADE_VISUAL_CANDIDATES === '1';
+const baselineVersion = isCandidateCapture
+  ? PACKAGE_VERSION
+  : (JSON.parse(fs.readFileSync(
+      new URL(`../../docs/screenshots/baselines/${process.platform}/metadata.json`, import.meta.url),
+      'utf-8',
+    )).version as string);
+const BASELINE_VERSION = `v${baselineVersion}`;
 
 const mockApi = async (page: Page) => {
   await page.route('**/api/**', async (route) => {
