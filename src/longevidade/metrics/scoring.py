@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 
-SCORING_VERSION = "health-scoring@1.2.0"
+SCORING_VERSION = "health-scoring@1.2.1"
 DEFAULT_DAILY_STEP_GOAL = 8000
 ZEPP_SUMMARY_EVIDENCE = "zepp_summary_unknown_coverage"
 ZEPP_SUMMARY_CONFIDENCE_CAP = 59.0
@@ -225,8 +225,14 @@ def _historical_values(
     metric: dict[str, Any] | None = None,
     allow_zepp_summary: bool = False,
 ) -> list[float]:
-    values: list[float] = []
+    values: dict[date, set[float]] = {}
     current_provenance = _provenance(metric, metric_key)
+    if not current_provenance.get("source") or not current_provenance.get("method"):
+        return []
+    if not current_provenance.get("device_id") and not (
+        current_provenance.get("source") == "Manual" and current_provenance.get("method") == "awake_resting"
+    ):
+        return []
     for item in history:
         try:
             day = date.fromisoformat(str(item.get("date_ref")))
@@ -236,6 +242,10 @@ def _historical_values(
             continue
         value = _finite_number(item.get(metric_key))
         if value is None:
+            continue
+        if ((metric_key == "hrv_ms" and value <= 0)
+                or (metric_key == "rhr_bpm" and not 20 <= value <= 250)
+                or (metric_key == "respiratory_rate_rpm" and not 4 <= value <= 60)):
             continue
         if metric_key == "hrv_ms" and method:
             historical_method = item.get("hrv_method")
@@ -248,8 +258,8 @@ def _historical_values(
         ):
             continue
         if all(current_provenance.get(key) == provenance.get(key) for key in ("source", "method", "device_id")):
-            values.append(value)
-    return values
+            values.setdefault(day, set()).add(value)
+    return [next(iter(values[day])) for day in sorted(values) if len(values[day]) == 1]
 
 
 def score_indicator(

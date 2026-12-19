@@ -91,7 +91,7 @@ def iter_interval_dates(intervals: Optional[List[WebhookInterval]]) -> List[str]
 
 class WebhookNotificationData(BaseModel):
     healthUserId: Optional[str] = None
-    operation: Optional[str] = "UPSERT"  # "UPSERT", "DELETE", "user-deleted", "user-revoked-access"
+    operation: Optional[str] = None  # "UPSERT", "DELETE", "user-deleted", "user-revoked-access"
     dataType: Optional[str] = None
     intervals: Optional[List[WebhookInterval]] = None
     deviceInfo: Optional[Dict[str, Any]] = None

@@ -49,7 +49,7 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `GET` | `/api/pipeline-runs` | Proprietário | Histórico sanitizado de execuções de sincronização (`?limit=20`), incluindo interrupções e contenções de lock |
 | `GET` | `/api/pipeline-runs/logs` | Proprietário | Logs estruturados e sanitizados de `sync.log` (`?limit=100&level=&source=&origin=&q=`, `Cache-Control: no-store`) |
 | `GET` | `/api/quality/daily` | Proprietário | Diagnóstico de qualidade e cobertura observacional diária |
-| `GET` | `/api/daily-guidance?date_ref=AAAA-MM-DD` | Proprietário | Usa `health-scoring@2.1.0` com a mesma qualidade, baseline, curva de duração e ajuste de histórico de sono de `/api/dashboard/day`. Rejeita datas futuras no fuso do perfil. `Cache-Control: no-store`. |
+| `GET` | `/api/daily-guidance?date_ref=AAAA-MM-DD` | Proprietário | Usa `health-scoring@2.1.1` com a mesma qualidade, baseline, curva de duração e ajuste de histórico de sono de `/api/dashboard/day`. Rejeita datas futuras no fuso do perfil. `Cache-Control: no-store`. |
 | `GET` | `/api/energy-circadian` | Proprietário | Energy Bank e janelas circadianas |
 | `GET` | `/api/correlations` | Proprietário | Correlações longitudinais |
 
@@ -75,6 +75,13 @@ O estado da sincronização mantém `is_syncing`, `started_at`, `current_source`
 As rotas de sincronização retornam `outcome` com `success`, `partial`, `error`, `not_configured` ou `no_new_data` quando aplicável. O HTTP 409 sinaliza o lock ocupado. O erro da coleta primária Zepp continua retornando HTTP 502 antes da importação secundária.
 
 ### 3.3 Zepp e Google Health API v4
+
+Na importação Google Health, a proveniência de VFC distingue o resumo diário da média de amostras e registra a plataforma quando informada. A VFC exclusiva do sono profundo permanece no registro bruto e não substitui a VFC diária. Os limites de confiança da SpO₂ diária não são mínimos ou máximos observados. Esses extremos exigem amostras. A data do sono considera o encerramento civil ou o offset fornecido pela origem. A temperatura relativa exige uma referência basal ou um delta explícito. [Guia de sono](https://developers.google.com/health/data-types/sleep) · [Referência REST](https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints).
+
+O fallback entre tipos Google ocorre por data, usando o primeiro tipo com valor válido. Quando a sessão principal é conhecida, amostras de VFC e resumos respiratórios de sono precisam coincidir com sua janela física e com os atributos de origem disponíveis. Resumos sem sessão conhecida permanecem identificados como tal. A projeção de sono seleciona duração, estágios e horários da mesma observação, preservando registros legados protegidos.
+
+Na sincronização, uma alteração de conteúdo sob o mesmo identificador Google gera uma versão bruta imutável. A versão ativa determina a projeção e permite retirar a contribuição anterior quando a data muda. Notificações de exclusão com identificador removem apenas os registros Google correspondentes e suas projeções rastreáveis, preservando outras fontes. Uma marca local impede a reimportação de respostas antigas. Exclusões sem identificador exigem verificação e podem permanecer pendentes. [Notificações do Google](https://developers.google.com/health/notifications) · [Consulta de registros](https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints/list).
+
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|
 | `GET` | `/api/zepp/status` | Proprietário | Estado de configuração Zepp (token mascarado) |
@@ -210,7 +217,7 @@ Após a confirmação, repita os parâmetros na rota correspondente com o `revie
 ### 3.8 Dashboard Hub 3.0
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|
-| `GET` | `/api/dashboard/day?date_ref=AAAA-MM-DD` | Proprietário | Prontidão experimental `health-scoring@2.1.0`, componentes, confiança, cobertura, fatores, orientação e `sleep_history` rastreável (noites observadas, pesos e penalidade); inclui comparações compatíveis e indicadores com proveniência. Sem data, usa o dia civil no fuso do perfil. Rejeita datas futuras e envia `Cache-Control: no-store`. |
+| `GET` | `/api/dashboard/day?date_ref=AAAA-MM-DD` | Proprietário | Prontidão experimental `health-scoring@2.1.1`, componentes, confiança, cobertura, fatores, orientação e `sleep_history` rastreável (noites observadas, pesos e penalidade); inclui comparações compatíveis e indicadores com proveniência. Sem data, usa o dia civil no fuso do perfil. Rejeita datas futuras e envia `Cache-Control: no-store`. |
 | `GET` | `/api/dashboard/series?metric=&start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` | Proprietário | Série diária para `readiness`, `sleep_composite`, `hrv_nightly`, `readiness_heart_rate`, `sleep_minutes`, `hrv_ms`, `rhr_bpm`, `steps` e `respiratory_rate_rpm`. Até 366 datas inclusivas. Cada ponto fornece estado, versão, método de medição, valor observado e nota (`value`). |
 | `GET` | `/api/dashboard/insights?date_ref=AAAA-MM-DD&limit=3` | Proprietário | Regras determinísticas versionadas para desvios sustentados de HRV/RHR e déficit de sono 7/14/30 dias, com período e evidências. Retém somente o episódio mais recente por métrica e gera o insight de sono na transição do limite, reduzindo repetição sem estado persistido. `limit` de 1 a 10. Não demonstra causalidade. |
 | `GET` | `/api/dashboard/weekly?week_of=AAAA-MM-DD` | Proprietário | Resumo da semana ISO (segunda a domingo), cobertura e prontidão média apenas entre componentes comparáveis, comparação com a semana anterior somente com pelo menos 4 dias compatíveis em cada período, sono limitado a observações com qualidade elegível e contagens de registros de treino por origem. Retorna `report_markdown` para download manual pela interface; sessões de fontes diferentes ainda não são deduplicadas. Carrega até 60 dias de histórico antes da semana anterior para reproduzir o baseline comparável. Sem data, usa o dia civil do perfil. |

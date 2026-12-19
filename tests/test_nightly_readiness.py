@@ -179,7 +179,7 @@ def test_short_sleep_curve_caps_readiness_below_70_and_recent_debt_fades_after_r
     isolated_short = build_nightly_readiness(short_night, history, None, date_ref=TODAY, sleep_target_hours=7)
 
     duration = isolated_short["indicators"]["sleep_composite"]["sleep_components"]["duration"]
-    assert NIGHTLY_SCORING_VERSION == "health-scoring@2.1.0"
+    assert NIGHTLY_SCORING_VERSION == "health-scoring@2.1.1"
     assert duration["score"] == pytest.approx(18.57, abs=0.02)
     assert isolated_short["score"] <= 69
     assert isolated_short["sleep_history"]["penalty_points"] == 0
@@ -290,3 +290,61 @@ def test_heart_rate_uses_the_first_series_with_an_eligible_personal_reference():
     assert result["score"] is not None
     assert result["cardiovascular"]["sleep_mean"]["status"] == "calibrating"
     assert result["cardiovascular"]["manufacturer"]["score"] is not None
+
+
+def test_provisional_sleep_and_unknown_zepp_summary_have_capped_confidence():
+    current = _row(TODAY)
+    sleep = score_nightly_indicator("sleep_composite", current, _history(9), TODAY, 7)
+    assert sleep["score"] is not None
+    assert sleep["confidence_index"] == 59
+    assert sleep["confidence"] == "low"
+
+    def summary(row, value=65):
+        row["sleep_night"].pop("heart_rate")
+        row.update({"rhr_bpm": value, "metric_provenance": {"rhr_bpm": {
+            "source": "Zepp", "method": "zepp_heart_rate_resting", "device_id": "watch",
+            "quality_status": "not_verifiable", "coverage_pct": None, "sample_count": 1,
+            "original_reference": "sha256:" + "a" * 64, "warnings": [],
+        }}})
+        return row
+
+    result = score_nightly_indicator("readiness_heart_rate", summary(_row(TODAY)),
+                                     [summary(r) for r in _history(24)], TODAY, 7)
+    assert result["score"] is not None
+    assert result["confidence_index"] == 59
+
+
+def test_duplicate_days_do_not_inflate_reference_and_conflicts_are_excluded():
+    current = _row(TODAY)
+    history = _history(8)
+    result = score_nightly_indicator("hrv_nightly", current, history * 4, TODAY, 7)
+    assert result["score"] is None
+    assert result["baseline"]["valid_days"] == 8
+    history.append(_row(TODAY - timedelta(days=1), rmssd=55))
+    result = score_nightly_indicator("hrv_nightly", current, history, TODAY, 7)
+    assert result["baseline"]["valid_days"] == 7
+
+
+@pytest.mark.parametrize("value", [-1, 0, float("nan"), float("inf")])
+def test_invalid_nightly_rmssd_never_enters_logarithm(value):
+    result = score_nightly_indicator("hrv_nightly", _row(TODAY, rmssd=value), _history(24), TODAY, 7)
+    assert result["score"] is None
+    assert result["status"] == "invalid"
+
+
+def test_unknown_device_cannot_establish_nightly_baseline():
+    current = _row(TODAY, watch=None)
+    result = score_nightly_indicator("hrv_nightly", current, _history(24), TODAY, 7)
+    assert result["score"] is None
+    assert result["status"] == "coverage_unknown"
+
+
+@pytest.mark.parametrize("axis", ["source", "method"])
+def test_reference_never_mixes_sources_or_protocols(axis):
+    current = _row(TODAY)
+    history = _history(24)
+    for row in history:
+        row["sleep_night"]["rmssd"][axis] = "different"
+    result = score_nightly_indicator("hrv_nightly", current, history, TODAY, 7)
+    assert result["score"] is None
+    assert result["baseline"]["valid_days"] == 0

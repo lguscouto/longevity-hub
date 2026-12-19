@@ -16,6 +16,11 @@ COMPANIONS = {
     "vo2_max_measured_at": "vo2_max", "vo2_max_modality": "vo2_max",
     "sleep_start": "sleep_minutes", "sleep_end": "sleep_minutes",
 }
+SLEEP_SESSION_FIELDS = frozenset({
+    "sleep_minutes", "sleep_deep_min", "sleep_light_min", "sleep_rem_min", "sleep_awake_min",
+    "sleep_start", "sleep_end", "sleep_score", "sleep_awakenings", "sleep_time_in_bed_min",
+    "sleep_latency_min", "sleep_lingering_min", "sleep_efficiency_pct",
+})
 
 
 def measurement_time(value: object) -> str | None:

@@ -473,7 +473,7 @@ DATA_TYPES: Dict[str, DataTypeConfig] = {
         webhook_supported=True,
         is_active=True,
         unit="celsius",
-        metric_fields=["temperature_delta_c"],
+        metric_fields=["skin_temp_delta_c"],
         description="Derivações de temperatura durante o sono em relação à média basal.",
         time_model="daily",
     ),

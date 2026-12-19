@@ -1,6 +1,6 @@
 # Motor de Pontuação de Saúde — Hub 3.0
 
-**Versão da prontidão noturna:** `health-scoring@2.1.0` · **Estado:** experimental e calculado sob demanda. A prontidão é compartilhada entre o modelo opcional Hub 3.0, a orientação diária clássica e as séries; ativar o novo layout não altera a metodologia.
+**Versão da prontidão noturna:** `health-scoring@2.1.1` · **Estado:** experimental e calculado sob demanda. A prontidão é compartilhada entre o modelo opcional Hub 3.0, a orientação diária clássica e as séries; ativar o novo layout não altera a metodologia.
 
 ## Prontidão noturna 2.1
 
@@ -35,9 +35,11 @@ Garmin descreve o Training Readiness como combinação de sono da última noite,
 
 A confiança do sono usa índice 65 com referência principal e 59 com referência provisória. Para série noturna válida de FC/VFC, o índice sobe de 60 a 74 conforme a cobertura vai de 70% a 100%, limitado a 59 quando metadados de qualidade do sinal não estão disponíveis. Medições elegíveis de FC sem cobertura temporal granular usam 65. Referência provisória também limita a confiança a 59. A confiança geral é a menor das três e fica indisponível durante calibração. O teto matemático do sono é 88, pois o peso de duração limita o seu próprio escore a 85. Os pesos, índices e cortes são heurísticas do Hub para acompanhamento pessoal.
 
+Em `2.1.1`, cada data conta uma vez na referência pessoal. Duplicatas conflitantes da mesma data são excluídas. Sinais fisiológicos exigem origem, método e dispositivo identificáveis, exceto o registro manual explícito de repouso acordado. Resumos Zepp com cobertura desconhecida têm confiança limitada a 59.
+
 ## Indicadores civis e método anterior 1.2
 
-As regras abaixo documentam os indicadores civis e o cálculo anterior para reprodução de resultados `health-scoring@1.2.0`. A dashboard e a orientação diária usam a prontidão noturna descrita acima.
+As regras abaixo documentam os indicadores civis e o cálculo anterior. Em `health-scoring@1.2.1`, referências civis também excluem valores inválidos e datas duplicadas conflitantes e exigem proveniência identificável. Resultados anteriores usam `health-scoring@1.2.0`. A dashboard e a orientação diária usam a prontidão noturna descrita acima.
 **Escopo:** acompanhamento pessoal informativo; não é escala clínica, diagnóstico, prognóstico nem recomendação de tratamento.
 
 ## Princípios
@@ -89,7 +91,7 @@ A meta de sono é lida do perfil atual. O esquema atual não guarda histórico d
 
 ### Resumos da Zepp com cobertura desconhecida
 
-A versão `1.2.0` aceita, na prontidão e nas séries de duração do sono e FC de repouso, resumos da data selecionada com origem Zepp, método reconhecido, valor plausível, contagem positiva, referência SHA-256 de importação e ausência de avisos de qualidade. O status original permanece `not_verifiable` e a cobertura continua desconhecida. A nota indica a evidência `zepp_summary_unknown_coverage`. O resumo semanal (`/api/dashboard/weekly`) e os insights/déficit de sono (`/api/dashboard/insights`, `dashboard-insights@1.2.0`) aceitam como noite elegível tanto medições diárias verificadas quanto episódios granulares íntegros de sono (`zepp_sleep_episode`, mesmo critério de entrada da prontidão `health-scoring@2.1.0`), preservando os critérios estritos sobre resumos diários sem evidência granular e registrando a origem de dispositivo para detecção de trocas.
+A versão `1.2.0` aceita, na prontidão e nas séries de duração do sono e FC de repouso, resumos da data selecionada com origem Zepp, método reconhecido, valor plausível, contagem positiva, referência SHA-256 de importação e ausência de avisos de qualidade. O status original permanece `not_verifiable` e a cobertura continua desconhecida. A nota indica a evidência `zepp_summary_unknown_coverage`. O resumo semanal (`/api/dashboard/weekly`) e os insights/déficit de sono (`/api/dashboard/insights`, `dashboard-insights@1.2.0`) aceitam como noite elegível tanto medições diárias verificadas quanto episódios granulares íntegros de sono (`zepp_sleep_episode`, mesmo critério de entrada da prontidão `health-scoring@2.1.1`), preservando os critérios estritos sobre resumos diários sem evidência granular e registrando a origem de dispositivo para detecção de trocas.
 
 A FC de repouso exige dispositivo identificado. O importador registra separadamente a FC de repouso diária, a FC durante o sono do fluxo de prontidão e a FC durante o sono do resumo da pulseira. Para linhas antigas com método genérico, o Hub consulta os arquivos retidos de frequência cardíaca e prontidão. Só usa um método quando consegue corroborar o valor armazenado na mesma data. Essa confirmação depende da disponibilidade dos arquivos locais e não altera o histórico no banco. O baseline da FC pode usar resumos que atendam aos mesmos critérios quando o valor atual também for um resumo elegível.
 
@@ -124,7 +126,7 @@ Quando aplicável, `I = 100 × Σ(peso_da_dimensão × valor) ÷ Σ(pesos aplic�
 
 As regras determinísticas versionadas (`dashboard-insights@1.2.0`) são:
 
-- FC de repouso ≥5% acima da mediana individual por pelo menos três dias consecutivos pontuáveis (ou, na ausência de série diária verificada, a FC noturna elegível do motor `health-scoring@2.1.0` dentro de mesma origem, método e dispositivo).
+- FC de repouso ≥5% acima da mediana individual por pelo menos três dias consecutivos pontuáveis (ou, na ausência de série diária verificada, a FC noturna elegível do motor `health-scoring@2.1.1` dentro de mesma origem, método e dispositivo).
 - RMSSD ≤15% abaixo da mediana individual por pelo menos três dias consecutivos pontuáveis (ou, na ausência de série diária verificada, o RMSSD noturno elegível `hrv_nightly` dentro de mesma origem, método e dispositivo).
 - Déficit de sono estimado em 7, 14 e 30 dias, somando `max(0, meta−sono)` apenas em noites elegíveis (qualidade diária aceita ou episódio granular íntegro `sleep_episode`). Cobertura mínima: 5/7, 10/14 e 21/30 noites. Insight de 7 dias aparece a partir de 120 minutos de déficit e expõe as noites elegíveis.
 

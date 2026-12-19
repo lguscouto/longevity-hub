@@ -24,6 +24,7 @@ from typing import Any, Dict, Optional
 
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.google_health_client import GoogleHealthClient
+from longevidade.ingestion.google_deletions import process_deletions
 
 
 def _parse_timestamp_to_date_str(ts_ms: str | int | float) -> str | None:
@@ -91,6 +92,7 @@ def sync_google_health_api(
         repo.log_pipeline_run("GoogleHealthAPI", 0, result["status"], result["summary"])
         return result
 
+    pending_deletions = process_deletions(repo, gh_client)
     try:
         records, errors = gh_client.fetch_daily_metrics_summary(
             days=days,
@@ -100,6 +102,8 @@ def sync_google_health_api(
         )
     except TypeError:
         records, errors = gh_client.fetch_daily_metrics_summary(days=days, selected_types=selected_types)
+    if pending_deletions:
+        errors = [*errors, "Exclusões pendentes de verificação."]
 
     raw_points = getattr(gh_client, "last_collected_raw_points", [])
     metric_metadata = getattr(gh_client, "last_collected_metric_provenance", {})

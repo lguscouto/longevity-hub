@@ -6,6 +6,7 @@ acquires the shared sync lock, and only updates dates with Zepp HRV provenance.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import sqlite3
@@ -21,6 +22,7 @@ for import_root in (ROOT, ROOT / "src"):
         sys.path.insert(0, str(import_root))
 from backend.app.config import get_db_path
 from longevidade.backup import create_verified_backup
+from longevidade.metrics.nightly_observations import select_zepp_rmssd
 from longevidade.sync_lock import file_sync_lock
 
 
@@ -43,6 +45,12 @@ def _load_health_metrics(data_dir: Path):
 
 def _record(data_dir: Path, ref: date) -> tuple[float | None, str | None]:
     result = _load_health_metrics(data_dir).build_zepp_daily_record(data_dir, ref)
+    if result.get("hrv_rmssd_series"):
+        samples = select_zepp_rmssd(result["hrv_rmssd_series"])
+        if samples:
+            return sum(sample[1] for sample in samples) / len(samples), "RMSSD_mean"
+        value = result.get("hrv_sono_ms")
+        return (float(value), "Zepp_sleep_summary") if value is not None else (None, None)
     if result.get("hrv_rmssd_media_ms") is not None:
         return float(result["hrv_rmssd_media_ms"]), "RMSSD_mean"
     if result.get("hrv_sono_ms") is not None:
@@ -103,7 +111,8 @@ def _preview(conn: sqlite3.Connection, data_dir: Path, start: date, end: date) -
         placeholders = ",".join("?" for _ in chunk)
         rows.extend(conn.execute(f"""
             SELECT d.date_ref,d.hrv_ms,d.hrv_method,d.hrv_source,q.source AS quality_source,
-                   q.quality_status,q.sample_count,q.coverage_pct,q.warnings_json,q.observed_at
+                   q.quality_status,q.sample_count,q.coverage_pct,q.warnings_json,q.observed_at,
+                   q.method,q.device_id,q.original_reference,q.parser_version
             FROM daily_metrics d
             JOIN daily_metric_quality q ON q.date_ref=d.date_ref AND q.metric_key='hrv_ms'
             WHERE d.date_ref IN ({placeholders})
@@ -111,6 +120,7 @@ def _preview(conn: sqlite3.Connection, data_dir: Path, start: date, end: date) -
             ORDER BY d.date_ref
         """, chunk).fetchall())
     changes = []
+    references: dict[Path, str | None] = {}
     for row in rows:
         if row["quality_source"] != "Zepp":
             continue
@@ -119,16 +129,41 @@ def _preview(conn: sqlite3.Connection, data_dir: Path, start: date, end: date) -
         source = "HRVRMSSD/real_data" if method == "RMSSD_mean" else ("readiness/watch_score.sleepHRV" if method else None)
         if old == value and row["hrv_method"] == method and row["hrv_source"] == source:
             continue
+        snapshot = data_dir / ("hrv.json" if method == "RMSSD_mean" else "readiness.json")
+        if snapshot not in references:
+            references[snapshot] = "sha256:" + hashlib.sha256(snapshot.read_bytes()).hexdigest() if snapshot.is_file() else None
+        reference = references[snapshot] if method else None
         changes.append({"date_ref": row["date_ref"], "metric_key": "hrv_ms", "old_value": old,
                         "new_value": value, "old_method": row["hrv_method"], "new_method": method,
                         "old_source": row["hrv_source"], "new_source": source,
-                        "old_quality": {key: row[key] for key in ("quality_source", "quality_status", "sample_count", "coverage_pct", "warnings_json", "observed_at")},
+                        "old_quality": {"source": row["quality_source"], **{key: row[key] for key in (
+                            "quality_status", "sample_count", "coverage_pct", "warnings_json", "observed_at",
+                            "method", "device_id", "original_reference", "parser_version")}},
                         "new_quality": {"source": "Zepp", "quality_status": "unavailable" if value is None else "not_verifiable",
-                                        "sample_count": 0 if value is None else 1, "coverage_pct": None,
-                                        "warnings_json": json.dumps(["HRV ausente no snapshot Zepp"] if value is None else ["Reconciliação Zepp HRV com parser v1"]),
-                                        "observed_at": row["observed_at"]},
+                                        "sample_count": 0 if value is None else None, "coverage_pct": None,
+                                        "warnings_json": json.dumps(["HRV ausente no snapshot Zepp"] if value is None else ["Reconciliação Zepp HRV com seleção de dispositivo"]),
+                                        "observed_at": row["observed_at"], "method": method, "device_id": None,
+                                        "original_reference": reference, "parser_version": "zepp-hrv-reconcile-v2"},
                         "source": "Zepp", "reason": "reprocessar snapshot com parser RMSSD v1"})
     return changes
+
+
+_QUALITY_FIELDS = (
+    "source", "quality_status", "sample_count", "coverage_pct", "warnings_json", "observed_at",
+    "method", "device_id", "original_reference", "parser_version",
+)
+
+
+def _write_quality(conn: sqlite3.Connection, day: str, quality: dict) -> None:
+    # Older reconciliation logs contain only a subset of the quality fields.
+    values = dict(quality)
+    if "source" not in values and "quality_source" in values:
+        values["source"] = values["quality_source"]
+    fields = [key for key in _QUALITY_FIELDS if key in values]
+    if fields:
+        assignments = ", ".join(f"{key}=?" for key in fields)
+        conn.execute(f"UPDATE daily_metric_quality SET {assignments} WHERE date_ref=? AND metric_key='hrv_ms'",
+                     (*[values[key] for key in fields], day))
 
 
 def main() -> int:
@@ -164,12 +199,10 @@ def main() -> int:
                     quality = metadata.get("quality") or {}
                     current_quality = conn.execute("SELECT * FROM daily_metric_quality WHERE date_ref=? AND metric_key='hrv_ms'", (row["date_ref"],)).fetchone()
                     if (current_quality is None
-                            or any(current_quality[key] != (new_metadata.get("quality") or {}).get(key)
-                                   for key in ("source", "quality_status", "sample_count", "coverage_pct", "warnings_json", "observed_at"))):
+                            or any(current_quality[key] != value for key, value in (new_metadata.get("quality") or {}).items()
+                                   if key in _QUALITY_FIELDS)):
                         raise RuntimeError("A proveniência ou qualidade foi alterada depois da reconciliação; reversão recusada.")
-                    conn.execute("""UPDATE daily_metric_quality SET source=?,quality_status=?,sample_count=?,coverage_pct=?,warnings_json=?,observed_at=?
-                        WHERE date_ref=? AND metric_key='hrv_ms'""", (quality.get("quality_source") or "Zepp", quality.get("quality_status"), quality.get("sample_count"),
-                        quality.get("coverage_pct"), quality.get("warnings_json") or "[]", quality.get("observed_at"), row["date_ref"]))
+                    _write_quality(conn, row["date_ref"], quality)
                     conn.execute("UPDATE zepp_reconciliation_log SET reverted_at=? WHERE id=?",
                                  (datetime.now(timezone.utc).isoformat(), args.rollback))
             finally:
@@ -202,11 +235,7 @@ def main() -> int:
                         UPDATE daily_metrics SET hrv_ms=?,hrv_method=?,hrv_source=? WHERE date_ref=?
                     """, (change["new_value"], change["new_method"], change["new_source"], change["date_ref"]))
                     quality = change["new_quality"]
-                    conn.execute("""
-                        UPDATE daily_metric_quality SET source=?,sample_count=?,coverage_pct=?,
-                            quality_status=?,warnings_json=?,observed_at=? WHERE date_ref=? AND metric_key='hrv_ms' AND source='Zepp'
-                    """, (quality["source"], quality["sample_count"], quality["coverage_pct"], quality["quality_status"], quality["warnings_json"], quality["observed_at"],
-                          change["date_ref"]))
+                    _write_quality(conn, change["date_ref"], quality)
                     conn.execute("""
                         INSERT INTO zepp_reconciliation_log(id,date_ref,metric_key,old_value,new_value,old_source,new_source,reason,applied_at,old_metadata_json,new_metadata_json)
                         VALUES(?,?,'hrv_ms',?,?,?,?,?,?,?,?)

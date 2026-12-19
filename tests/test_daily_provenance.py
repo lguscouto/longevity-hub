@@ -75,8 +75,10 @@ def test_google_civil_date_and_old_raw_replay(tmp_path: Path, monkeypatch):
     )
     monkeypatch.setattr(client, "fetch_data_points", lambda *_args, **_kwargs: ([sample, sample], None))
     result = sync_google_health_api(repo, days=4, client=client, selected_types=["weight"])
-    assert result["records_inserted"] == result["raw_inserted"] == 0
-    assert repo.get_daily_metric_by_date(civil) is None
+    assert result["records_inserted"] == result["raw_inserted"] == 1
+    assert repo.get_daily_metric_by_date(civil)["weight_kg"] == 80
+    replay = sync_google_health_api(repo, days=4, client=client, selected_types=["weight"])
+    assert replay["records_inserted"] == replay["raw_inserted"] == 0
     sample["id"] = "new-weight"
     assert sync_google_health_api(repo, days=4, client=client, selected_types=["weight"])["raw_inserted"] == 1
     assert repo.get_daily_metric_by_date(day) is None

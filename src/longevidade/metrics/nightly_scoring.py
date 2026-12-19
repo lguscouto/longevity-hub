@@ -18,7 +18,7 @@ from longevidade.metrics.scoring import (
 )
 
 
-NIGHTLY_SCORING_VERSION = "health-scoring@2.1.0"
+NIGHTLY_SCORING_VERSION = "health-scoring@2.1.1"
 SLEEP_WEIGHTS = {"duration": 0.50, "continuity": 0.30, "deep": 0.10, "rem": 0.10}
 OBJECTIVE_WEIGHTS = {"sleep_composite": 35 / 90, "hrv_nightly": 30 / 90, "readiness_heart_rate": 25 / 90}
 SLEEP_HISTORY_WINDOW_NIGHTS = 3
@@ -33,10 +33,21 @@ STATUS_TEXT = {
 }
 
 
+def _unique_days(values: list[tuple[date, float]]) -> list[tuple[date, float]]:
+    # A calendar day contributes at most once. Conflicting duplicates cannot
+    # establish a trustworthy reference for that day.
+    by_day: dict[date, set[float]] = {}
+    for key, value in values:
+        if _finite_number(value) is not None:
+            by_day.setdefault(key, set()).add(value)
+    return [(key, next(iter(items))) for key, items in by_day.items() if len(items) == 1]
+
+
 def _reference(day: date, values: list[tuple[date, float]]) -> dict:
-    recent = sum(day - timedelta(days=7) <= key < day for key, _ in values)
-    month = [v for key, v in values if day - timedelta(days=30) <= key < day]
-    fortnight = [v for key, v in values if day - timedelta(days=14) <= key < day]
+    unique = _unique_days([(key, value) for key, value in values if day - timedelta(days=30) <= key < day])
+    recent = sum(day - timedelta(days=7) <= key < day for key, _ in unique)
+    month = [v for _, v in unique]
+    fortnight = [v for key, v in unique if day - timedelta(days=14) <= key]
     selected, window, minimum = (month, 30, 18) if len(month) >= 18 else (fortnight, 14, 9)
     baseline = _baseline(selected, window, minimum)
     baseline.update({
@@ -132,7 +143,7 @@ def _score_sleep(row: dict, history: list[dict], day: date, target: float | None
         parts[key]["weight"] = weight
     missing = [v["status"] for v in parts.values() if v["score"] is None]
     score = None if missing else sum(parts[k]["score"] * weight for k, weight in SLEEP_WEIGHTS.items())
-    confidence = 74 if score is not None and any(
+    confidence = 59 if score is not None and any(
         p.get("baseline", {}).get("kind") == "provisional" for p in parts.values()
     ) else 65 if score is not None else 0
     result = _result_v2(
@@ -242,22 +253,31 @@ def heart_observations(row: dict) -> dict[str, dict]:
 def _score_physiology(
     key: str, label: str, current: dict, history: list[tuple[date, dict]], day: date, *, rmssd: bool,
 ) -> dict:
-    value = current.get("value")
+    value = _finite_number(current.get("value"))
     status = current.get("status", "missing")
     baseline = None
     score = deviation = trend = shift = None
     confidence = 0
     persistent = False
     if status == "eligible":
-        if not value or (not rmssd and not 20 <= value <= 250):
+        identity_known = bool(current.get("source") and current.get("method") and (
+            current.get("device_id") or (
+                current.get("source") == "Manual" and current.get("method") == "awake_resting"
+            )
+        ))
+        if value is None or value <= 0 or (not rmssd and not 20 <= value <= 250):
             status = "invalid"
+        elif not identity_known:
+            status = "coverage_unknown"
         else:
             axes = ("source", "method", "device_id")
-            comparable = [
+            comparable = _unique_days([
                 (when, float(obs["value"])) for when, obs in history
-                if obs.get("status") == "eligible" and obs.get("value")
+                if obs.get("status") == "eligible"
+                and (number := _finite_number(obs.get("value"))) is not None
+                and (number > 0 if rmssd else 20 <= number <= 250)
                 and all(obs.get(axis) == current.get(axis) for axis in axes)
-            ]
+            ])
             transformed = [(when, math.log(x) if rmssd else x) for when, x in comparable]
             baseline = _reference(day, transformed)
             if baseline["status"] != "ok":
@@ -290,9 +310,13 @@ def _score_physiology(
                     persistent = deviation > 3 and all(
                         by_day.get(day - timedelta(days=i), base) > base + 3 for i in (1, 2)
                     )
-                coverage = current.get("coverage_pct")
+                coverage = _finite_number(current.get("coverage_pct"))
+                if coverage is not None:
+                    coverage = min(100, max(0, coverage))
                 confidence = 60 + 14 * (coverage - 70) / 30 if coverage is not None else 65
-                if current.get("signal_quality") == "unknown":
+                if current.get("signal_quality") == "unknown" or (
+                    coverage is None and current.get("quality_status") in {"not_verifiable", "unverified", "low"}
+                ):
                     confidence = min(confidence, 59)
                 if baseline["kind"] == "provisional":
                     confidence = min(confidence, 59)

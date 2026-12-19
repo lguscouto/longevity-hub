@@ -117,6 +117,34 @@ def test_source_or_device_change_does_not_mix_the_baseline():
     assert result["baseline"]["valid_days"] == 0
 
 
+def test_civil_reference_ignores_invalid_and_duplicate_days():
+    selected = date(2026, 11, 28)
+    current = _observation(selected)
+    history = [_observation(selected - timedelta(days=i)) for i in range(1, 10)]
+    history[0]["hrv_ms"] = 0
+    history[1]["hrv_ms"] = -1
+    result = score_indicator("hrv_ms", current, history * 3, date_ref=selected)
+    assert result["score"] is None
+    assert result["baseline"]["valid_days"] == 7
+
+    history[0]["hrv_ms"] = 42
+    history[1]["hrv_ms"] = 42
+    conflict = _observation(selected - timedelta(days=3), hrv=99)
+    result = score_indicator("hrv_ms", current, history + [conflict], date_ref=selected)
+    assert result["baseline"]["valid_days"] == 8
+
+
+def test_civil_reference_requires_identifiable_provenance():
+    selected = date(2026, 11, 28)
+    current = _observation(selected)
+    history = [_observation(selected - timedelta(days=i)) for i in range(1, 25)]
+    for row in [current, *history]:
+        row["metric_provenance"]["hrv_ms"]["device_id"] = None
+    result = score_indicator("hrv_ms", current, history, date_ref=selected)
+    assert result["score"] is None
+    assert result["baseline"]["valid_days"] == 0
+
+
 def test_zero_steps_is_a_valid_adherence_value_with_quality_and_goal():
     day = date(2026, 11, 28)
     result = score_indicator("steps", _observation(day), [], date_ref=day, steps_target=8000)

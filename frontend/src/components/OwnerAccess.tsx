@@ -306,7 +306,7 @@ export function OwnerAccess() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <span className="font-semibold text-slate-700 dark:text-slate-300">Longevidade Hub</span>
-            <span>v2.5.0</span>
+            <span>v2.9.0</span>
             <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">•</span>
             <span>Armazenamento local e privacidade de dados</span>
           </div>

@@ -175,8 +175,9 @@ def test_sync_google_health_api_persists_extended_metrics_and_provenance(repo: L
         assert q_map[key]["coverage_pct"] is None
         assert q_full[key]["parser_version"] == "google-health-v4"
         assert q_full[key]["original_reference"].startswith("daily-observation:")
-    assert "sleep_start" not in q_map
-    assert "sleep_end" not in q_map
+    for key in ("sleep_start", "sleep_end"):
+        assert q_map[key]["source"] == "GoogleHealthAPI"
+        assert q_full[key]["original_reference"] == q_full["sleep_minutes"]["original_reference"]
 
 
 def test_sync_google_health_metric_and_provenance_roll_back_together(

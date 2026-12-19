@@ -49,6 +49,28 @@ def zepp_rmssd_device(raw: Any) -> str | None:
     return match[1].upper() if match else token
 
 
+def select_zepp_rmssd(samples: Any) -> list[tuple]:
+    """Select one device stream and remove duplicate instants before averaging."""
+    groups: dict[str | None, dict[float, set[float]]] = {}
+    originals: dict[tuple[str | None, float], tuple] = {}
+    for sample in samples if isinstance(samples, list) else []:
+        if not isinstance(sample, (tuple, list)) or len(sample) < 2:
+            continue
+        stamp, value = instant(str(sample[0])), _number(sample[1])
+        if stamp is None or value is None or value <= 0:
+            continue
+        device = zepp_rmssd_device(sample[2] if len(sample) > 2 else None)
+        time = stamp.timestamp()
+        groups.setdefault(device, {}).setdefault(time, set()).add(value)
+        originals[(device, time)] = (sample[0], value, device)
+    valid = {device: times for device, times in groups.items()
+             if all(len(values) == 1 for values in times.values())}
+    if not valid:
+        return []
+    device, times = max(valid.items(), key=lambda item: (item[0] is not None, len(item[1]), item[0] or ""))
+    return [originals[(device, time)] for time in sorted(times)]
+
+
 def _minutes(raw: dict, key: str) -> float | None:
     value = _number(raw.get(key))
     return value if value is not None and 0 <= value <= 1080 else None

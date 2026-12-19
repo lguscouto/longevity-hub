@@ -121,7 +121,7 @@ def test_google_health_client_fetch_daily_summary(tmp_path: Path):
         assert rec["rhr_bpm"] == 58.0
         assert rec["avg_hr_bpm"] == 68.0
         assert rec["max_hr_bpm"] == 74.0
-        assert rec["sleep_minutes"] == 450
+        assert rec["sleep_minutes"] == 430
         assert rec["sleep_deep_min"] == 90
         assert rec["sleep_rem_min"] == 100
         assert rec["spo2_avg_pct"] == 98.0
@@ -367,8 +367,8 @@ def test_fetch_daily_summary_canonical_v4_payloads(tmp_path: Path):
         assert rec["sleep_start"] == f"{yesterday_str}T23:15:00"
         assert rec["sleep_end"] == f"{today_str}T06:45:00"
         assert rec["spo2_avg_pct"] == 97.6
-        assert rec["spo2_min_pct"] == 95.0
-        assert rec["spo2_max_pct"] == 99.0
+        assert "spo2_min_pct" not in rec
+        assert "spo2_max_pct" not in rec
         assert rec["respiratory_rate_rpm"] == 14.8
         assert rec["skin_temp_delta_c"] == 0.12
         assert rec["vo2_max"] == 49.5

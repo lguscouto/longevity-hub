@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from math import fsum
+from math import fsum, isfinite
 import os
 import random
 import re
@@ -520,6 +520,41 @@ def _format_civil_or_iso(civil_obj: Any, phys_val: Any) -> Optional[str]:
     return None
 
 
+def _sleep_local_end(interval: dict) -> datetime | None:
+    """Resolve the sleep end using the offset recorded by the source."""
+    end, offset = interval.get("endTime"), interval.get("endUtcOffset")
+    if not isinstance(end, str) or not isinstance(offset, str):
+        return None
+    try:
+        stamp = datetime.fromisoformat(end.replace("Z", "+00:00"))
+        if stamp.tzinfo is None or not re.fullmatch(r"[+-]?\d+(?:\.\d+)?s", offset):
+            return None
+        zone = timezone(timedelta(seconds=float(offset[:-1])))
+        return stamp.astimezone(zone)
+    except (ValueError, OverflowError):
+        return None
+
+
+def _physiological_value(value: Any, minimum: float, maximum: float) -> float | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if isfinite(number) and minimum <= number <= maximum else None
+
+
+def _temperature_delta(data: dict) -> float | None:
+    nightly = _physiological_value(data.get("nightlyTemperatureCelsius"), 0, 60)
+    baseline = _physiological_value(data.get("baselineTemperatureCelsius"), 0, 60)
+    if nightly is not None and baseline is not None:
+        return nightly - baseline
+    return _physiological_value(
+        _first_not_none(data.get("temperatureDeltaCelsius"), data.get("deltaCelsius")), -60, 60,
+    )
+
+
 def _extract_date_ref_from_point(pt: Dict[str, Any], field_key: str) -> Optional[str]:
     """Extrai data civil YYYY-MM-DD canônica (camelCase/Daily/Sleep end/RollUp)."""
     data_obj = _extract_data_obj(pt, field_key)
@@ -535,8 +570,10 @@ def _extract_date_ref_from_point(pt: Dict[str, Any], field_key: str) -> Optional
         or isinstance(pt.get("sleep"), dict)
     )
     if is_sleep:
+        local_end = _sleep_local_end(interval)
         for candidate in (
             _date_str_from_civil_obj(interval.get("civilEndTime")),
+            local_end.date().isoformat() if local_end else None,
             _date_str_from_ts_val(interval.get("endTime")),
             _date_str_from_ts_val(pt.get("endTime")),
             _date_str_from_ts_val(data_obj.get("endTime")),
@@ -604,17 +641,30 @@ def _parse_sleep_session(pt: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     sleep_end = _format_civil_or_iso(interval.get("civilEndTime"), interval.get("endTime") or pt.get("endTime"))
 
     summary = sleep_data.get("summary") if isinstance(sleep_data.get("summary"), dict) else {}
-    raw_min = _first_not_none(
-        summary.get("minutesAsleep"),
-        summary.get("minutesInSleepPeriod"),
-        sleep_data.get("durationMinutes"),
-    )
+    raw_min = summary.get("minutesAsleep")
+    if raw_min is None:
+        stages = summary.get("stagesSummary")
+        if isinstance(stages, list):
+            totals = {}
+            for stage in stages:
+                if isinstance(stage, dict):
+                    minutes = _physiological_value(stage.get("minutes"), 0, 1440)
+                    if minutes is not None:
+                        totals[str(stage.get("type") or "").upper()] = minutes
+            if all(key in totals for key in ("LIGHT", "DEEP", "REM")):
+                raw_min = sum(totals[key] for key in ("LIGHT", "DEEP", "REM"))
+            elif "ASLEEP" in totals:
+                raw_min = totals["ASLEEP"]
+        legacy_stages = sleep_data.get("stages")
+        if raw_min is None and isinstance(legacy_stages, dict):
+            stages = [_physiological_value(legacy_stages.get(key), 0, 1440)
+                      for key in ("lightMinutes", "deepMinutes", "remMinutes")]
+            if all(value is not None for value in stages):
+                raw_min = sum(stages)
     sleep_minutes: Optional[int] = None
-    if raw_min is not None:
-        try:
-            sleep_minutes = int(round(float(raw_min)))
-        except (TypeError, ValueError):
-            pass
+    valid_minutes = _physiological_value(raw_min, 0, 1440)
+    if valid_minutes is not None:
+        sleep_minutes = int(round(valid_minutes))
 
     sleep_deep_min: Optional[int] = None
     sleep_rem_min: Optional[int] = None
@@ -631,11 +681,9 @@ def _parse_sleep_session(pt: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 continue
             s_type = str(item.get("type") or "").upper()
             s_mins = item.get("minutes")
-            if s_type and s_mins is not None:
-                try:
-                    stage_totals[s_type] = stage_totals.get(s_type, 0) + int(round(float(s_mins)))
-                except (TypeError, ValueError):
-                    pass
+            minutes = _physiological_value(s_mins, 0, 1440)
+            if s_type and minutes is not None:
+                stage_totals[s_type] = stage_totals.get(s_type, 0) + int(round(minutes))
         if "DEEP" in stage_totals:
             sleep_deep_min = stage_totals["DEEP"]
         if "REM" in stage_totals:
@@ -671,13 +719,10 @@ def _parse_sleep_session(pt: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         if "AWAKE" in stage_secs:
             sleep_awake_min = int(round(stage_secs["AWAKE"] / 60.0))
         if sleep_minutes is None:
-            asleep_secs = (
-                stage_secs.get("DEEP", 0.0)
-                + stage_secs.get("REM", 0.0)
-                + stage_secs.get("LIGHT", 0.0)
-                + stage_secs.get("ASLEEP", 0.0)
-            )
-            if asleep_secs > 0:
+            asleep_secs = (sum(stage_secs[key] for key in ("DEEP", "REM", "LIGHT"))
+                           if all(key in stage_secs for key in ("DEEP", "REM", "LIGHT"))
+                           else stage_secs.get("ASLEEP", 0.0))
+            if 0 < asleep_secs <= 1440 * 60:
                 sleep_minutes = int(round(asleep_secs / 60.0))
     elif isinstance(stages_raw, dict):
         if "deepMinutes" in stages_raw and stages_raw["deepMinutes"] is not None:
@@ -750,7 +795,6 @@ def _extract_raw_value_and_unit(data_type: str, pt: Dict[str, Any]) -> Tuple[Any
         hrv_obj = data_obj or pt.get("dailyHeartRateVariability") or pt.get("heartRateVariability") or pt.get("heart_rate_variability") or {}
         val = _first_not_none(
             hrv_obj.get("averageHeartRateVariabilityMilliseconds"),
-            hrv_obj.get("deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds"),
             hrv_obj.get("rootMeanSquareOfSuccessiveDifferencesMilliseconds"),
             hrv_obj.get("rmssdMs"),
             pt.get("value"),
@@ -762,13 +806,7 @@ def _extract_raw_value_and_unit(data_type: str, pt: Dict[str, Any]) -> Tuple[Any
         val = _first_not_none(rr_obj.get("breathsPerMinute"), full_stats.get("breathsPerMinute"), pt.get("value"))
         return val, "rpm"
     if clean_dt == "daily-sleep-temperature-derivations":
-        nightly = data_obj.get("nightlyTemperatureCelsius")
-        baseline = data_obj.get("baselineTemperatureCelsius")
-        if nightly is not None and baseline is not None:
-            val = float(nightly) - float(baseline)
-        else:
-            val = _first_not_none(data_obj.get("temperatureDeltaCelsius"), data_obj.get("deltaCelsius"), nightly, pt.get("value"))
-        return val, "celsius"
+        return _temperature_delta(data_obj), "celsius"
     if clean_dt in ("daily-vo2-max", "vo2-max", "run-vo2-max"):
         vo2_obj = data_obj or pt.get("dailyVo2Max") or pt.get("vo2Max") or pt.get("runVo2Max") or {}
         val = _first_not_none(vo2_obj.get("vo2Max"), vo2_obj.get("runVo2Max"), pt.get("value"))
@@ -1680,6 +1718,7 @@ class GoogleHealthClient:
 
         all_points: List[Dict[str, Any]] = []
         next_page_token = None
+        seen_page_tokens = set()
 
         while True:
             call_params = dict(params)
@@ -1701,8 +1740,9 @@ class GoogleHealthClient:
 
             if err:
                 return all_points, err
-            if not data:
-                break
+            if (not isinstance(data, dict) or not isinstance(data.get("dataPoints", []), list)
+                    or any(not isinstance(point, dict) for point in data.get("dataPoints", []))):
+                return all_points, "Resposta inválida na listagem de dataPoints."
 
             points = data.get("dataPoints", [])
             for pt in points:
@@ -1712,6 +1752,11 @@ class GoogleHealthClient:
             next_page_token = data.get("nextPageToken")
             if not next_page_token:
                 break
+            if not isinstance(next_page_token, str):
+                return all_points, "Token inválido na paginação de dataPoints."
+            if next_page_token in seen_page_tokens:
+                return all_points, "Token repetido na paginação de dataPoints."
+            seen_page_tokens.add(next_page_token)
 
         return all_points, None
 
@@ -2007,10 +2052,16 @@ class GoogleHealthClient:
             return daily_map[d_str]
 
         contributions: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        sleep_sessions: dict[str, dict] = {}
         seen: set[str] = set()
 
         def register(data_type: str, point: dict, *, rollup: bool = False) -> dict | None:
             raw = _build_raw_point(data_type, point)
+            if rollup:
+                day = _extract_date_ref_from_point(point, data_type)
+                if day:
+                    # A daily rollup is a window, not a named individual data point.
+                    raw["id"] = f"google-rollup:{data_type}:{day}"
             if raw["id"] in seen:
                 return None
             seen.add(raw["id"])
@@ -2030,6 +2081,8 @@ class GoogleHealthClient:
             return {
                 "id": raw["id"],
                 "measured_at": measurement_time(raw["measured_at"]),
+                "start_time": measurement_time(raw["start_time"]),
+                "end_time": measurement_time(raw["end_time"]),
                 "device_id": label if isinstance(label, str) and label else None,
                 "stream": stream,
                 "method": f"google_health_v4:{data_type}" + (":daily_rollup" if rollup else ""),
@@ -2041,6 +2094,44 @@ class GoogleHealthClient:
 
         def point_order(raw: dict) -> tuple[str, str]:
             return raw["measured_at"] or "", raw["id"]
+
+        def select_stream(observations: list[tuple[float, dict]]) -> list[tuple[float, dict]]:
+            streams: dict[tuple, list[tuple[float, dict]]] = {}
+            for observation in observations:
+                streams.setdefault(observation[1]["stream"], []).append(observation)
+            return max(streams.values(), key=lambda group: (len(group), max(point_order(x[1]) for x in group)))
+
+        def fetch_candidates(candidates: list[tuple[str, datetime]]):
+            # A valid daily record takes precedence only for its own date.
+            for data_type, end in candidates:
+                if data_type not in types_to_fetch:
+                    continue
+                points, error = self.fetch_data_points(data_type, start_time=start_time, end_time=end)
+                if error:
+                    errors.append(f"{data_type}: {error}")
+                else:
+                    yield data_type, points
+
+        def belongs_to_sleep(day: str, raw: dict) -> bool:
+            session = sleep_sessions.get(day)
+            if session is None:
+                return True
+            start, end, stamp = session["start_time"], session["end_time"], raw["measured_at"]
+            if not start or not end or not stamp or not start <= stamp <= end:
+                return False
+            # Compare known source attributes without assuming that absent metadata matches.
+            return all(not left or not right or left == right
+                       for left, right in zip(session["stream"], raw["stream"]))
+
+        def sleep_reference(day: str, raw: dict) -> str | None:
+            # A sample before midnight belongs to the following wake date when
+            # its physical timestamp falls inside that session.
+            civil_day = date.fromisoformat(day)
+            for offset in (0, 1, -1):
+                candidate = (civil_day + timedelta(days=offset)).isoformat()
+                if candidate in sleep_sessions and belongs_to_sleep(candidate, raw):
+                    return candidate
+            return None if day in sleep_sessions else day
 
         def select(day: str, key: str, value: float, raw: dict) -> None:
             prior = contributions.get((day, key))
@@ -2282,6 +2373,10 @@ class GoogleHealthClient:
                         sleep_by_date.setdefault(st, []).append(parsed_sleep)
 
                 for d_str, sessions in sleep_by_date.items():
+                    sessions = [session for session in sessions
+                                if not session.get("_is_nap") and (session.get("sleep_minutes") or 0) > 0]
+                    if not sessions:
+                        continue
                     best = max(
                         sessions,
                         key=lambda s: (
@@ -2291,23 +2386,19 @@ class GoogleHealthClient:
                             point_order(s["_provenance"]),
                         ),
                     )
+                    if (best.get("sleep_minutes") or 0) > 0:
+                        sleep_sessions[d_str] = best["_provenance"]
                     for key, val in best.items():
                         if not key.startswith("_"):
                             daily_map[d_str][key] = val
                             note(d_str, best["_provenance"], key)
 
         # 4. SpO2 (daily-oxygen-saturation com fallback oxygen-saturation)
-        spo2_points, spo2_used, spo2_err_dt, spo2_err = self._fetch_first_available_type(
-            [("daily-oxygen-saturation", daily_end_time), ("oxygen-saturation", now)],
-            start_time=start_time,
-            types_to_fetch=types_to_fetch,
-        )
-        if spo2_err:
-            errors.append(f"{spo2_err_dt}: {spo2_err}")
-        elif spo2_points and spo2_used:
-            spo2_avg_by_date: Dict[str, List[float]] = {}
-            spo2_min_by_date: Dict[str, List[float]] = {}
-            spo2_max_by_date: Dict[str, List[float]] = {}
+        spo2_dates: set[str] = set()
+        for spo2_used, spo2_points in fetch_candidates(
+            [("daily-oxygen-saturation", daily_end_time), ("oxygen-saturation", now)]
+        ):
+            spo2_by_date: Dict[str, List[tuple[float, dict]]] = {}
             for pt in spo2_points:
                 raw = register(spo2_used, pt)
                 if raw is None:
@@ -2315,33 +2406,30 @@ class GoogleHealthClient:
                 st = _extract_date_ref_from_point(pt, spo2_used)
                 sp_obj = _extract_data_obj(pt, spo2_used)
                 if spo2_used == "daily-oxygen-saturation":
-                    avg_v = _first_not_none(sp_obj.get("averagePercentage"), sp_obj.get("percentage"), pt.get("value"))
-                    min_v = sp_obj.get("lowerBoundPercentage")
-                    max_v = sp_obj.get("upperBoundPercentage")
+                    avg_v = _physiological_value(_first_not_none(sp_obj.get("averagePercentage"), sp_obj.get("percentage"), pt.get("value")), 0.01, 100)
+                    # Bounds describe a confidence interval, not observed extrema.
                 else:
-                    avg_v = _first_not_none(sp_obj.get("percentage"), sp_obj.get("averagePercentage"), pt.get("value"))
-                    min_v = avg_v
-                    max_v = sp_obj.get("upperBoundPercentage")
+                    avg_v = _physiological_value(_first_not_none(sp_obj.get("percentage"), sp_obj.get("averagePercentage"), pt.get("value")), 0.01, 100)
                 if st and st in daily_map:
                     if avg_v is not None:
-                        spo2_avg_by_date.setdefault(st, []).append(float(avg_v))
-                        note(st, raw, "spo2_avg_pct")
-                    if min_v is not None:
-                        spo2_min_by_date.setdefault(st, []).append(float(min_v))
-                        note(st, raw, "spo2_min_pct")
-                    if max_v is not None:
-                        spo2_max_by_date.setdefault(st, []).append(float(max_v))
-                        note(st, raw, "spo2_max_pct")
+                        spo2_by_date.setdefault(st, []).append((avg_v, raw))
 
-            for d_str, vals in spo2_avg_by_date.items():
-                if vals:
-                    daily_map[d_str]["spo2_avg_pct"] = round(fsum(vals) / len(vals), 1)
-            for d_str, vals in spo2_min_by_date.items():
-                if vals:
-                    daily_map[d_str]["spo2_min_pct"] = round(min(vals), 1)
-            for d_str, vals in spo2_max_by_date.items():
-                if vals:
-                    daily_map[d_str]["spo2_max_pct"] = round(max(vals), 1)
+            for d_str, observations in spo2_by_date.items():
+                if d_str in spo2_dates:
+                    continue
+                spo2_dates.add(d_str)
+                selected = select_stream(observations)
+                if spo2_used == "daily-oxygen-saturation":
+                    selected = [max(selected, key=lambda x: point_order(x[1]))]
+                values = [value for value, _ in selected]
+                daily_map[d_str]["spo2_avg_pct"] = round(fsum(values) / len(values), 1)
+                for _, raw in selected:
+                    note(d_str, raw, "spo2_avg_pct")
+                if spo2_used == "oxygen-saturation":
+                    daily_map[d_str]["spo2_min_pct"] = round(min(values), 1)
+                    daily_map[d_str]["spo2_max_pct"] = round(max(values), 1)
+                    for _, raw in selected:
+                        note(d_str, raw, "spo2_min_pct", "spo2_max_pct")
 
         # 5. Peso Corporal (weight em gramas ou kg)
         if "weight" in types_to_fetch:
@@ -2384,15 +2472,11 @@ class GoogleHealthClient:
                         select(st, "body_fat_pct", round(float(pct), 2), raw)
 
         # 6. Variabilidade de Frequência Cardíaca (daily-heart-rate-variability / heart-rate-variability)
-        hrv_points, hrv_used, hrv_err_dt, hrv_err = self._fetch_first_available_type(
-            [("daily-heart-rate-variability", daily_end_time), ("heart-rate-variability", now)],
-            start_time=start_time,
-            types_to_fetch=types_to_fetch,
-        )
-        if hrv_err:
-            errors.append(f"{hrv_err_dt}: {hrv_err}")
-        elif hrv_points and hrv_used:
-            hrv_by_date: Dict[str, List[float]] = {}
+        hrv_dates: set[str] = set()
+        for hrv_used, hrv_points in fetch_candidates(
+            [("daily-heart-rate-variability", daily_end_time), ("heart-rate-variability", now)]
+        ):
+            hrv_by_date: Dict[str, List[tuple[float, dict, str]]] = {}
             for pt in hrv_points:
                 raw = register(hrv_used, pt)
                 if raw is None:
@@ -2401,31 +2485,46 @@ class GoogleHealthClient:
                 hrv_obj = _extract_data_obj(pt, hrv_used)
                 ms = _first_not_none(
                     hrv_obj.get("averageHeartRateVariabilityMilliseconds"),
-                    hrv_obj.get("deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds"),
                     hrv_obj.get("rootMeanSquareOfSuccessiveDifferencesMilliseconds"),
                     hrv_obj.get("rmssdMs"),
                     pt.get("value"),
                 )
-                if st and st in daily_map and ms is not None:
-                    hrv_by_date.setdefault(st, []).append(float(ms))
-                    note(st, raw, "hrv_ms")
+                value = _physiological_value(ms, 1, 200)
+                if st and hrv_used != "daily-heart-rate-variability":
+                    st = sleep_reference(st, raw)
+                if st and st in daily_map and value is not None:
+                    source = pt.get("dataSource") or (pt.get("primaryDataPoint") or {}).get("dataSource") or {}
+                    platform = str(source.get("platform") or "unknown").upper()
+                    hrv_by_date.setdefault(st, []).append((value, raw, platform))
 
-            for d_str, vals in hrv_by_date.items():
-                if vals:
-                    daily_map[d_str]["hrv_ms"] = round(fsum(vals) / len(vals), 1)
+            for d_str, observations in hrv_by_date.items():
+                if d_str in hrv_dates:
+                    continue
+                hrv_dates.add(d_str)
+                streams: dict[tuple, list[tuple[float, dict, str]]] = {}
+                for observation in observations:
+                    streams.setdefault(observation[1]["stream"], []).append(observation)
+                # Select one stream deterministically before aggregating its samples.
+                selected = max(streams.values(), key=lambda group: (len(group), max(point_order(x[1]) for x in group)))
+                platform = selected[0][2]
+                if hrv_used == "daily-heart-rate-variability":
+                    selected = [max(selected, key=lambda x: point_order(x[1]))]
+                    aggregation = "median" if platform == "FITBIT" else "mean" if platform in {"HEALTH_CONNECT", "HEALTH_KIT"} else "unspecified"
+                else:
+                    aggregation = "sample_mean_sleep_window" if d_str in sleep_sessions else "sample_mean"
+                if selected:
+                    daily_map[d_str]["hrv_ms"] = round(fsum(x[0] for x in selected) / len(selected), 1)
                     daily_map[d_str]["hrv_method"] = "RMSSD"
                     daily_map[d_str]["hrv_source"] = "GoogleHealthAPI"
+                    for _, raw, _ in selected:
+                        note(d_str, {**raw, "method": f"{raw['method']}:{aggregation}:{platform}"}, "hrv_ms")
 
         # 7. Frequência Respiratória (daily-respiratory-rate / respiratory-rate-sleep-summary)
-        rr_points, rr_used, rr_err_dt, rr_err = self._fetch_first_available_type(
-            [("daily-respiratory-rate", daily_end_time), ("respiratory-rate-sleep-summary", now)],
-            start_time=start_time,
-            types_to_fetch=types_to_fetch,
-        )
-        if rr_err:
-            errors.append(f"{rr_err_dt}: {rr_err}")
-        elif rr_points and rr_used:
-            rr_by_date: Dict[str, List[float]] = {}
+        rr_dates: set[str] = set()
+        for rr_used, rr_points in fetch_candidates(
+            [("daily-respiratory-rate", daily_end_time), ("respiratory-rate-sleep-summary", now)]
+        ):
+            rr_by_date: Dict[str, List[tuple[float, dict]]] = {}
             for pt in rr_points:
                 raw = register(rr_used, pt)
                 if raw is None:
@@ -2434,13 +2533,27 @@ class GoogleHealthClient:
                 rr_obj = _extract_data_obj(pt, rr_used)
                 full_stats = rr_obj.get("fullSleepStats") if isinstance(rr_obj.get("fullSleepStats"), dict) else {}
                 brpm = _first_not_none(rr_obj.get("breathsPerMinute"), full_stats.get("breathsPerMinute"), pt.get("value"))
-                if st and st in daily_map and brpm is not None:
-                    rr_by_date.setdefault(st, []).append(float(brpm))
-                    note(st, raw, "respiratory_rate_rpm")
+                value = _physiological_value(brpm, 0.01, 100)
+                if st and rr_used == "respiratory-rate-sleep-summary":
+                    st = sleep_reference(st, raw)
+                if st and st in daily_map and value is not None:
+                    rr_by_date.setdefault(st, []).append((value, raw))
 
-            for d_str, vals in rr_by_date.items():
-                if vals:
-                    daily_map[d_str]["respiratory_rate_rpm"] = round(fsum(vals) / len(vals), 1)
+            for d_str, observations in rr_by_date.items():
+                if d_str in rr_dates:
+                    continue
+                rr_dates.add(d_str)
+                selected = select_stream(observations)
+                if rr_used in {"daily-respiratory-rate", "respiratory-rate-sleep-summary"}:
+                    # Sleep summaries can occur once per session. Never average naps
+                    # with the main session or combine separate unlinked summaries.
+                    selected = [max(selected, key=lambda x: point_order(x[1]))]
+                values = [value for value, _ in selected]
+                daily_map[d_str]["respiratory_rate_rpm"] = round(fsum(values) / len(values), 1)
+                for _, raw in selected:
+                    if rr_used == "respiratory-rate-sleep-summary":
+                        raw = {**raw, "method": raw["method"] + (":main_sleep_window" if d_str in sleep_sessions else ":unlinked_session")}
+                    note(d_str, raw, "respiratory_rate_rpm")
 
         # 8. Temperatura Cutânea Noturna (daily-sleep-temperature-derivations -> skin_temp_delta_c)
         if "daily-sleep-temperature-derivations" in types_to_fetch:
@@ -2458,13 +2571,7 @@ class GoogleHealthClient:
                         continue
                     st = _extract_date_ref_from_point(pt, "daily-sleep-temperature-derivations")
                     t_obj = _extract_data_obj(pt, "daily-sleep-temperature-derivations")
-                    nightly = t_obj.get("nightlyTemperatureCelsius")
-                    baseline = t_obj.get("baselineTemperatureCelsius")
-                    if nightly is not None and baseline is not None:
-                        delta_c: Optional[float] = float(nightly) - float(baseline)
-                    else:
-                        fallback_delta = _first_not_none(t_obj.get("temperatureDeltaCelsius"), t_obj.get("deltaCelsius"))
-                        delta_c = float(fallback_delta) if fallback_delta is not None else None
+                    delta_c = _temperature_delta(t_obj)
                     if st and delta_c is not None:
                         select(st, "skin_temp_delta_c", round(delta_c, 2), raw)
 

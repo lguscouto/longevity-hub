@@ -38,6 +38,7 @@ from longevidade.ingestion.google_health_client import (
     get_default_token_path,
 )
 from longevidade.ingestion.google_importer import sync_google_health_api
+from longevidade.ingestion.google_deletions import process_deletions, queue_deletions
 from longevidade.integrations.google_health.auth import (
     DEFAULT_REDIRECT_URI,
     GOOGLE_AUTH_URL,
@@ -648,11 +649,7 @@ def _process_webhook_sync(
             if client.credentials.health_user_id != health_user_id:
                 logger.warning('Google Health webhook: usuário recebido não corresponde ao usuário local; sincronização ignorada.')
                 return
-        elif client.credentials and not client.credentials.health_user_id:
-            # Associa se ainda não persistido
-            client.credentials.health_user_id = health_user_id
-            client.credentials.save_to_file(token_path)
-            logger.info('Identificador de usuário associado à credencial local.')
+    verified_user = bool(health_user_id and client.credentials and client.credentials.health_user_id == health_user_id)
 
     COLLECTION_MAP: Dict[str, List[str]] = {
         "activity": ["steps", "distance"],
@@ -728,27 +725,15 @@ def _process_webhook_sync(
     from longevidade.sync_status import record_sync_contention, track_sync
     lock_file = db_path.parent / 'sync.lock'
     try:
+        if deleted_events and verified_user:
+            queue_deletions(db_path, health_user_id, deleted_events)
+        elif deleted_events:
+            logger.warning("Exclusão Google ignorada sem identidade local confirmada.")
         with file_sync_lock(lock_path=lock_file, timeout_seconds=0.1, owner='webhook_google'):
             initialize_db(db_path)
             repo = LongevityRepository(db_path)
-            if deleted_events:
-                with repo._get_connection() as conn:
-                    for del_ev in deleted_events:
-                        rec_id = del_ev.get("recordId")
-                        del_dt = del_ev.get("dataType")
-                        st_iso = del_ev.get("startTime")
-                        et_iso = del_ev.get("endTime")
-                        if rec_id:
-                            conn.execute(
-                                "DELETE FROM health_data_points WHERE provider = 'google_health' AND (id = ? OR id LIKE ?);",
-                                (str(rec_id), f"%/{rec_id}"),
-                            )
-                        elif del_dt and st_iso and et_iso:
-                            conn.execute(
-                                "DELETE FROM health_data_points WHERE provider = 'google_health' AND data_type = ? AND start_time >= ? AND start_time < ?;",
-                                (str(del_dt), str(st_iso), str(et_iso)),
-                            )
-                    conn.commit()
+            if process_deletions(repo, client):
+                logger.warning("Há exclusões Google pendentes de verificação.")
             with track_sync(repo, "webhook") as run:
                 run.start("google_health")
                 result = sync_google_health_api(repo=repo, days=days, client=client, selected_types=types_to_sync)
@@ -898,12 +883,10 @@ async def google_health_webhook(
 
             if op == "delete":
                 logger.info('Google Health webhook: notificação DELETE recebida; agendando reconciliação.')
-                first_iv = ev.intervals[0] if (ev.intervals and len(ev.intervals) > 0) else None
                 bucket["deleted_events"].append({
                     "dataType": ev.dataType,
                     "recordId": ev.recordId,
-                    "startTime": first_iv.startTime if first_iv else None,
-                    "endTime": first_iv.endTime if first_iv else None,
+                    "intervals": [iv.model_dump() for iv in ev.intervals or []],
                 })
         except Exception:
             logger.error('Erro isolado ao processar evento de webhook.')

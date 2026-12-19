@@ -8,6 +8,7 @@ from __future__ import annotations
 from contextlib import contextmanager, nullcontext
 from collections.abc import Collection
 import json
+import math
 import re
 import sqlite3
 import unicodedata
@@ -25,7 +26,10 @@ from longevidade.ai.secrets_store import (
     is_masked_or_blank_secret,
     is_plain_secret_value,
 )
-from longevidade.metrics.provenance import (COMPANIONS, OBSERVATION_PREFIX, build_observation, measurement_time, observation_rank)
+from longevidade.metrics.provenance import (
+    COMPANIONS, OBSERVATION_PREFIX, SLEEP_SESSION_FIELDS, build_observation, measurement_time, observation_rank,
+)
+from longevidade.ingestion.google_revisions import deleted_key, logical_key, prepare_google_versions
 from longevidade.lab_provenance import (
     normalize_lab_record_origin,
 )
@@ -629,6 +633,7 @@ class LongevityRepository:
         ingested_at = datetime.now(timezone.utc).isoformat()
         with self._get_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
+            raw_points, remap, superseded, activated = prepare_google_versions(conn, raw_points)
             fresh_ids = set()
             for offset in range(0, len(raw_points), 500):
                 ids = list(dict.fromkeys(point["id"] for point in raw_points[offset:offset + 500]))
@@ -636,6 +641,13 @@ class LongevityRepository:
                 existing = {row[0] for row in conn.execute(f"SELECT id FROM health_data_points WHERE id IN ({slots})", ids)}
                 fresh_ids.update(set(ids) - existing)
             inserted_raw = self.insert_health_data_points(raw_points, ignore_existing=True, connection=conn)
+            fresh_ids.update(activated)
+            legacy_replaced, rollups_activated = self._supersede_legacy_google_rollups(conn, items, remap, fresh_ids)
+            superseded.update(legacy_replaced)
+            activated.update(rollups_activated)
+            fresh_ids.update(rollups_activated)
+            if superseded:
+                self._invalidate_google_projections(conn, superseded)
             quality_map = self.get_daily_metric_quality_map(dates, include_reference=True, connection=conn)
             current: Dict[str, Dict[str, Any]] = {}
             for offset in range(0, len(dates), 500):
@@ -653,15 +665,55 @@ class LongevityRepository:
                 day_quality = quality_map.setdefault(day, {})
                 by_key = {item["metric_key"]: item for item in qualities}
                 source = data.get("source")
+                # Sleep stages and timestamps describe one session. Project them together
+                # so a partial observation cannot inherit stages from another source.
+                duration = data.get("sleep_minutes")
+                if isinstance(duration, (int, float)) and not isinstance(duration, bool) and math.isfinite(duration) and duration > 0:
+                    anchor = dict(by_key.get("sleep_minutes") or {
+                        "date_ref": day, "metric_key": "sleep_minutes", "source": source,
+                        "quality_status": "not_verifiable",
+                    })
+                    anchor["observed_at"] = anchor.get("observed_at") or ingested_at
+                    if anchor.get("raw_ids"):
+                        anchor["raw_ids"] = [remap.get(key, key) for key in anchor["raw_ids"]]
+                    present = [key for key in SLEEP_SESSION_FIELDS if values.get(key) is not None]
+                    legacy = any(not str(day_quality.get(key, {}).get("original_reference") or "").startswith(
+                        OBSERVATION_PREFIX
+                    ) for key in present)
+                    previous = day_quality.get("sleep_minutes", {})
+                    if (not (present and (fill_missing_only or legacy))
+                            and not any(key.startswith("google-deleted-unavailable:") for key in anchor.get("raw_ids") or [])
+                            and not (anchor.get("raw_ids") and fresh_ids.isdisjoint(anchor["raw_ids"]))):
+                        companions = {key: data.get(key) for key in sorted(SLEEP_SESSION_FIELDS - {"sleep_minutes"})}
+                        candidate = build_observation(day, "sleep_minutes", duration, anchor, companions)
+                        inserted = self.insert_health_data_points([candidate], ignore_existing=True, connection=conn)
+                        if (inserted or activated.intersection(anchor.get("raw_ids") or [])) and (not present or observation_rank("sleep_minutes", anchor)
+                                         > observation_rank("sleep_minutes", previous)):
+                            updates = {"sleep_minutes": duration, **companions}
+                            values.update(updates)
+                            changes.setdefault(day, {"date_ref": day}).update(updates)
+                            for key, value in updates.items():
+                                if value is None:
+                                    day_quality.pop(key, None)
+                                    selected.get(day, {}).pop(key, None)
+                                    continue
+                                item = {**anchor, "metric_key": key, "original_reference": candidate["id"],
+                                        "measured_at": measurement_time(anchor.get("measured_at"))}
+                                selected.setdefault(day, {})[key] = item
+                                day_quality[key] = item
                 for key in _DAILY_METRIC_FIELDS:
                     value = data.get(key)
-                    if value is None or key in {"date_ref", "source"} or key in COMPANIONS:
+                    if value is None or key in {"date_ref", "source"} or key in COMPANIONS or key in SLEEP_SESSION_FIELDS:
                         continue
                     item = dict(by_key.get(key) or {
                         "date_ref": day, "metric_key": key, "source": source,
                         "quality_status": "not_verifiable",
                     })
                     item["observed_at"] = item.get("observed_at") or ingested_at
+                    if item.get("raw_ids"):
+                        item["raw_ids"] = [remap.get(raw_id, raw_id) for raw_id in item["raw_ids"]]
+                    if any(key.startswith("google-deleted-unavailable:") for key in item.get("raw_ids") or []):
+                        continue
                     if item.get("raw_ids") and fresh_ids.isdisjoint(item["raw_ids"]):
                         continue
                     previous = day_quality.get(key, {})
@@ -672,7 +724,8 @@ class LongevityRepository:
                         continue
                     companion = {name: data.get(name) for name, anchor in COMPANIONS.items() if anchor == key}
                     candidate = build_observation(day, key, value, item, companion)
-                    if not self.insert_health_data_points([candidate], ignore_existing=True, connection=conn):
+                    if (not self.insert_health_data_points([candidate], ignore_existing=True, connection=conn)
+                            and not activated.intersection(item.get("raw_ids") or [])):
                         continue
                     if is_legacy:
                         continue
@@ -703,8 +756,188 @@ class LongevityRepository:
                 for name in COMPANIONS:
                     if name in updates and updates[name] is None:
                         conn.execute(f"UPDATE daily_metrics SET {name} = NULL WHERE date_ref = ?", (day,))
+                for name in SLEEP_SESSION_FIELDS:
+                    if name in updates and updates[name] is None:
+                        conn.execute(f"UPDATE daily_metrics SET {name} = NULL WHERE date_ref = ?", (day,))
+                        conn.execute("DELETE FROM daily_metric_quality WHERE date_ref = ? AND metric_key = ?", (day, name))
             conn.commit()
         return written, inserted_raw
+
+    def _supersede_legacy_google_rollups(self, conn, items, remap, fresh_ids) -> tuple[set[str], set[str]]:
+        """Connect older content-hashed daily rollups to their stable window identity."""
+        superseded, activated = set(), set()
+        windows = {}
+        for data, qualities in items:
+            day = data["date_ref"]
+            for quality in qualities:
+                ids = quality.get("raw_ids") or []
+                method = str(quality.get("method") or "")
+                if len(ids) != 1 or not ids[0].startswith("google-rollup:") or ":daily_rollup" not in method:
+                    continue
+                target = remap.get(ids[0], ids[0])
+                if target not in fresh_ids:
+                    continue
+                kind = ids[0].split(":", 2)[1]
+                windows.setdefault(quality["metric_key"], {})[(day, method)] = (kind, target)
+        for metric, targets in windows.items():
+            rows = conn.execute("""SELECT raw_json FROM health_data_points
+                WHERE provider='daily_projection' AND data_type=?""", (metric,))
+            for row in rows.fetchall():
+                observation = json.loads(row[0])
+                if observation.get("source") != "GoogleHealthAPI":
+                    continue
+                match = targets.get((observation.get("date_ref"), observation.get("method")))
+                if not match:
+                    continue
+                kind, target = match
+                for old in observation.get("source_points") or []:
+                    if not old.startswith(f"google_health_{kind}_"):
+                        continue
+                    point = conn.execute("""SELECT 1 FROM health_data_points
+                        WHERE id=? AND provider='google_health' AND data_type=?""", (old, kind)).fetchone()
+                    state_id = "google-current:" + logical_key(old)
+                    state = conn.execute("SELECT 1 FROM health_data_points WHERE id=?", (state_id,)).fetchone()
+                    if not point or state:
+                        continue
+                    conn.execute("""INSERT INTO health_data_points (id,provider,data_type,raw_json)
+                        VALUES (?,'google_health_state',?,?)""",
+                        (state_id, kind, json.dumps({"active_id": target})))
+                    superseded.add(old)
+                    activated.add(target)
+        return superseded, activated
+
+    def _invalidate_google_projections(self, conn: sqlite3.Connection, invalid: set[str], *, purge: bool = False) -> None:
+        """Remove only projections backed by invalid Google versions and restore safe alternatives."""
+        if not invalid:
+            return
+
+        def payload(row):
+            try:
+                value = json.loads(row["raw_json"] or "{}")
+                return value if isinstance(value, dict) else {}
+            except (TypeError, ValueError):
+                return {}
+
+        def usable(observation):
+            ids = observation.get("source_points") or []
+            if str(observation.get("source") or "").casefold() != "googlehealthapi":
+                return True
+            if not ids or invalid.intersection(ids):
+                return False
+            for point_id in ids:
+                point = conn.execute("SELECT 1 FROM health_data_points WHERE id=? AND provider='google_health'",
+                                     (point_id,)).fetchone()
+                state = conn.execute("SELECT raw_json FROM health_data_points WHERE id=? AND provider='google_health_state'",
+                                     ("google-current:" + logical_key(point_id),)).fetchone()
+                if not point or (state and json.loads(state[0]).get("active_id") != point_id):
+                    return False
+            return True
+
+        rows = conn.execute("""SELECT DISTINCT q.date_ref,q.original_reference,o.data_type,o.raw_json
+            FROM daily_metric_quality q JOIN health_data_points o ON o.id=q.original_reference
+            WHERE q.source='GoogleHealthAPI' AND o.provider='daily_projection'""").fetchall()
+        affected = [row for row in rows if invalid.intersection(payload(row).get("source_points") or [])]
+        for row in affected:
+            day, reference, metric = row["date_ref"], row["original_reference"], row["data_type"]
+            if metric not in _DAILY_METRIC_FIELDS:
+                continue
+            linked = {r[0] for r in conn.execute(
+                "SELECT metric_key FROM daily_metric_quality WHERE date_ref=? AND original_reference=?", (day, reference)
+            )}
+            fields = (set(SLEEP_SESSION_FIELDS) if metric == "sleep_minutes" else
+                      {metric, *(key for key, anchor in COMPANIONS.items() if anchor == metric)})
+            current = conn.execute("SELECT * FROM daily_metrics WHERE date_ref=?", (day,)).fetchone()
+            old_companions = payload(row).get("companion_fields") or {}
+            matching_companions = {key for key, value in old_companions.items()
+                                   if key in COMPANIONS and current and current[key] == value}
+            clear = (linked | matching_companions) & set(_DAILY_METRIC_FIELDS)
+            if not clear:
+                continue
+            candidates = []
+            for alternative in conn.execute("""SELECT id,raw_json,recorded_at FROM health_data_points
+                WHERE provider='daily_projection' AND data_type=? AND json_extract(raw_json,'$.date_ref')=?""",
+                (metric, day)):
+                data = payload(alternative)
+                if alternative["id"] == reference or not usable(data):
+                    continue
+                quality = {key: data.get(key) for key in (
+                    "source", "method", "device_id", "parser_version", "coverage_pct", "sample_count",
+                    "quality_status", "warnings", "measured_at",
+                )}
+                quality.update(date_ref=day, metric_key=metric, original_reference=alternative["id"],
+                               observed_at=alternative["recorded_at"])
+                candidates.append((observation_rank(metric, quality), data, quality))
+
+            updates = {key: None for key in clear}
+            qualities = []
+            if candidates:
+                _, data, quality = max(candidates, key=lambda item: item[0])
+                proposed = {metric: data.get("value"), **(data.get("companion_fields") or {})}
+                protected = {key for key in proposed if key in _DAILY_METRIC_FIELDS and key not in clear
+                             and current and current[key] is not None and key not in COMPANIONS}
+                if not protected:
+                    updates.update({key: value for key, value in proposed.items() if key in fields})
+                    for key, value in updates.items():
+                        if value is not None and key not in COMPANIONS:
+                            qualities.append({**quality, "metric_key": key})
+            assignments = ", ".join(f"{key}=?" for key in updates)
+            conn.execute(f"UPDATE daily_metrics SET {assignments}, updated_at=CURRENT_TIMESTAMP WHERE date_ref=?",
+                         (*updates.values(), day))
+            for key in clear:
+                conn.execute("DELETE FROM daily_metric_quality WHERE date_ref=? AND metric_key=?", (day, key))
+            if qualities:
+                self._save_daily_metric_quality(conn, qualities)
+            sources = {r[0] for r in conn.execute(
+                "SELECT DISTINCT source FROM daily_metric_quality WHERE date_ref=?", (day,)
+            ) if r[0]}
+            current = conn.execute("SELECT * FROM daily_metrics WHERE date_ref=?", (day,)).fetchone()
+            known = {r[0] for r in conn.execute("SELECT metric_key FROM daily_metric_quality WHERE date_ref=?", (day,))}
+            if current and current["source"] and any(current[key] is not None and key not in known
+                    for key in _DAILY_METRIC_FIELDS if key not in {"date_ref", "source"} and key not in COMPANIONS):
+                sources.add(current["source"])
+            source = next(iter(sources)) if len(sources) == 1 else "Múltiplas fontes" if sources else None
+            conn.execute("UPDATE daily_metrics SET source=? WHERE date_ref=?", (source, day))
+
+        if purge:
+            # Remove archived projections that contain deleted source data as well.
+            archived = conn.execute("SELECT id,raw_json FROM health_data_points WHERE provider='daily_projection'").fetchall()
+            ids = [r["id"] for r in archived if invalid.intersection(payload(r).get("source_points") or [])]
+            conn.executemany("DELETE FROM health_data_points WHERE id=?", [(key,) for key in ids])
+
+    def delete_google_records(self, data_type: str, record_ids: set[str], *, tombstone: bool = False) -> int:
+        """Delete exact Google resources and their versions, preserving other sources."""
+        if not data_type or not record_ids:
+            return 0
+        with self._get_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            base_ids = set()
+            for record_id in record_ids:
+                if "/" in record_id:
+                    rows = conn.execute("SELECT id FROM health_data_points WHERE provider='google_health' AND data_type=? AND id=?",
+                                        (data_type, record_id))
+                else:
+                    rows = conn.execute("""SELECT id FROM health_data_points WHERE provider='google_health' AND data_type=?
+                        AND (id=? OR substr(id,-length(?)-1)='/' || ?) AND substr(id,1,16) != 'google-revision:'""",
+                        (data_type, record_id, record_id, record_id))
+                base_ids.update(row[0] for row in rows)
+            invalid = set(base_ids)
+            state_ids = []
+            for base in base_ids:
+                key = logical_key(base)
+                prefix = f"google-revision:{key}:"
+                invalid.update(row[0] for row in conn.execute(
+                    "SELECT id FROM health_data_points WHERE provider='google_health' AND data_type=? AND substr(id,1,?)=?",
+                    (data_type, len(prefix), prefix)))
+                state_ids.append("google-current:" + key)
+            self._invalidate_google_projections(conn, invalid, purge=True)
+            conn.executemany("DELETE FROM health_data_points WHERE provider='google_health' AND id=?", [(key,) for key in invalid])
+            conn.executemany("DELETE FROM health_data_points WHERE provider='google_health_state' AND id=?", [(key,) for key in state_ids])
+            if tombstone:
+                conn.executemany("""INSERT OR IGNORE INTO health_data_points
+                    (id,provider,data_type,raw_json) VALUES (?,'google_health_deleted',?,'{}')""",
+                    [(deleted_key(data_type, key), data_type) for key in record_ids])
+            conn.commit()
+        return len(invalid)
 
     def get_daily_metrics(self, days: int = 30, *, connection: sqlite3.Connection | None = None) -> List[Dict[str, Any]]:
         sql = """

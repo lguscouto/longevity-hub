@@ -28,7 +28,7 @@ from zoneinfo import ZoneInfo
 
 from longevidade.metrics.catalog import METRICS_CATALOG
 from longevidade.metrics.provenance import measurement_time
-from longevidade.metrics.nightly_observations import zepp_rmssd_device
+from longevidade.metrics.nightly_observations import select_zepp_rmssd, zepp_rmssd_device
 
 from longevidade.db.repository import LongevityRepository
 from longevidade.ingestion.zepp_workout_decoder import (
@@ -1119,6 +1119,21 @@ def import_zepp_data(
             records_read += 1
             rec = build_zepp_daily_record(data_dir, ref)
             if rec:
+                raw_hrv_series = rec.get("hrv_rmssd_series", [])
+                selected_hrv = select_zepp_rmssd(raw_hrv_series)
+                if raw_hrv_series:
+                    rec = dict(rec)
+                    rec["hrv_rmssd_series"] = selected_hrv
+                    rec["hrv_rmssd_media_ms"] = (
+                        sum(sample[1] for sample in selected_hrv) / len(selected_hrv) if selected_hrv else None
+                    )
+                    rec["hrv_method"] = (
+                        "RMSSD_mean" if selected_hrv else "Zepp_sleep_summary" if rec.get("hrv_sono_ms") is not None else None
+                    )
+                    rec["hrv_source"] = (
+                        "HRVRMSSD/real_data" if selected_hrv else "readiness/watch_score.sleepHRV" if rec.get("hrv_sono_ms") is not None else None
+                    )
+                    rec["amostras_hrv_rmssd"] = len(selected_hrv)
                 rhr_val = rec.get("fc_repouso_bpm") if rec.get("fc_repouso_bpm") is not None else rec.get("rhr_sono_bpm")
                 if _has_importable_daily_value(rec):
                     mapped = {
@@ -1203,7 +1218,7 @@ def import_zepp_data(
                             mapped["hrv_source"] = None
                     points = []
                     point_streams = (
-                        ("hrv_rmssd", "ms", rec.get("hrv_rmssd_series", [])),
+                        ("hrv_rmssd", "ms", raw_hrv_series),
                         ("heart_rate_band", "bpm", rec.get("heart_rate_band_series", [])),
                         ("heart_rate_event", "bpm", rec.get("heart_rate_event_series", [])),
                         ("respiratory_rate", "brpm", rec.get("respiratory_rate_series", [])),

@@ -108,3 +108,38 @@ def test_reconciliation_refuses_rollback_after_later_value_change(tmp_path, monk
     import pytest
     with pytest.raises(RuntimeError, match="alterado depois"):
         reconcile.main()
+
+
+def test_reconciliation_restores_all_quality_fields_and_guards_provenance(tmp_path, monkeypatch, capsys):
+    db = tmp_path / "isolated.sqlite3"
+    initialize_db(db)
+    repo = LongevityRepository(db)
+    day = "2026-08-01"
+    repo.upsert_daily_metric({"date_ref": day, "hrv_ms": 30, "source": "Zepp",
+                              "hrv_method": "old", "hrv_source": "old"})
+    repo.save_daily_metric_quality([{
+        "date_ref": day, "metric_key": "hrv_ms", "source": "Zepp", "quality_status": "not_verifiable",
+        "method": "old", "device_id": "test-device", "original_reference": "old-reference",
+        "parser_version": "old-version", "warnings": ["old warning"],
+    }])
+    with sqlite3.connect(db) as conn:
+        before = conn.execute("SELECT * FROM daily_metric_quality WHERE date_ref=?", (day,)).fetchone()
+    @contextmanager
+    def fake_lock(*_args, **_kwargs):
+        yield tmp_path / "sync.lock"
+    monkeypatch.setattr(reconcile, "ROOT", tmp_path)
+    monkeypatch.setattr(reconcile, "get_db_path", lambda: db)
+    monkeypatch.setattr(reconcile, "create_verified_backup", lambda *_args: None)
+    monkeypatch.setattr(reconcile, "file_sync_lock", fake_lock)
+    monkeypatch.setattr(reconcile, "_affected_hrv_dates", lambda *_args: {day})
+    monkeypatch.setattr(reconcile, "_record", lambda *_args: (42, "RMSSD_mean"))
+    monkeypatch.setattr(sys, "argv", ["reconcile", "--start", day, "--end", day, "--apply"])
+    assert reconcile.main() == 0
+    capsys.readouterr()
+    with sqlite3.connect(db) as conn:
+        identifier = conn.execute("SELECT id FROM zepp_reconciliation_log").fetchone()[0]
+        assert conn.execute("SELECT method FROM daily_metric_quality").fetchone()[0] == "RMSSD_mean"
+    monkeypatch.setattr(sys, "argv", ["reconcile", "--rollback", identifier])
+    assert reconcile.main() == 0
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT * FROM daily_metric_quality WHERE date_ref=?", (day,)).fetchone() == before

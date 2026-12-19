@@ -93,6 +93,10 @@ Veja comandos e regras de teste em [docs/development-and-validation.md](docs/dev
 | IA | Copiloto multi-provedor (OpenRouter, OpenAI, Anthropic) alimentado com contexto fisiológico enriquecido (Daily Guidance e Energy Bank); vault Windows Keyring; modos `minimal` e `full`. |
 | Relatórios | Resumo para consulta em Markdown e PDF, gerado localmente a partir do perfil e dos dados disponíveis. Inclui cobertura/origem, tendências de 7/30/90 dias, insumos registrados das estimativas de idade, sintomas, intervenções, experimentos e perguntas do usuário. Somente leitura; não substitui avaliação médica. |
 
+O sono importado é selecionado em conjunto por sessão. O Google Health usa fallback por data e associa amostras à janela de sono quando disponível. A média RMSSD Zepp usa uma única série por dispositivo. A reconciliação de HRV preserva os metadados anteriores para reversão.
+
+A prontidão `health-scoring@2.1.1` conta cada data uma vez na referência e limita a confiança de resumos Zepp sem cobertura verificável.
+
 ## Dados, privacidade e isolamento
 
 - O repositório não versiona o banco, tokens ou artefatos de runtime.
