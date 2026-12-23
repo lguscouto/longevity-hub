@@ -99,4 +99,4 @@ O CI mantém os jobs Linux e tem um job Windows com instalação pelos locks e j
 - [AGENTS.md](AGENTS.md) — Regras de trabalho, verificação e segurança para IAs e mantenedores
 - [PRD](docs/PRD.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Banco de Dados](docs/DATABASE.md)
 - [API](docs/API.md) · [Segurança](docs/SECURITY.md) · [Padrão de Código](docs/CODE_STYLE.md)
-- Guias operacionais: [Desenvolvimento e validação](docs/development-and-validation.md) · [Acesso e credenciais](docs/acesso-e-credenciais.md) · [Operação, backup e fontes](docs/operacao-backup-e-fontes.md) · [Validação fase 7](docs/validacao-final-fase-7.md)
+- Guias operacionais: [Desenvolvimento e validação](docs/development-and-validation.md) · [Acesso e credenciais](docs/acesso-e-credenciais.md) · [Operação, backup e fontes](docs/operacao-backup-e-fontes.md) · [Validação fase 7](docs/validacao-final-fase-7.md) · [Registro de tempo](docs/registro-de-tempo.md)

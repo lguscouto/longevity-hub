@@ -108,3 +108,13 @@ Antes de analisar, planejar, modificar ou validar o projeto, leia integralmente:
 ## 6. Manter a Documentação Viva
 
 Se uma mudança alterar tabelas/migrações, endpoints/auth, arquitetura, tokens/primitives ou convenções, atualize o ficheiro correspondente em `docs/` (`PRD.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `SECURITY.md`, `CODE_STYLE.md`) **na mesma tarefa**.
+
+---
+
+## 7. Registro Obrigatório de Tempo
+
+Ao concluir **qualquer** trabalho neste repositório (implementação, correção, auditoria, planejamento, testes, build ou documentação), é **obrigatório** registrar o tempo gasto em [docs/registro-de-tempo.md](docs/registro-de-tempo.md) **antes de encerrar a tarefa**:
+
+1. Adicionar uma nova linha sequencial na tabela **"Entradas registradas"** da Seção 7 com `Data`, `Início`, `Fim` (`-03:00`), `Duração ativa` (descontando pausas `> 15 min`), `Ferramenta`, `Tipo`, `Escopo / Entregáveis`, `Commit / Refs`, `Acumulado Hub` e `Notas / Evidência`.
+2. Atualizar o quadro **"Acumulado atual"** no topo do arquivo (sem dupla contagem com sessões paralelas).
+3. Nunca apagar ou alterar linhas históricas já registradas; nunca gravar segredos ou dados clínicos no registro.
