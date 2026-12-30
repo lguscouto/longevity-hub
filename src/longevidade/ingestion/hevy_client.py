@@ -14,13 +14,26 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, tzinfo
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 HEVY_BASE_URL = "https://api.hevyapp.com/v1"
+DEFAULT_TIMEZONE = "America/Sao_Paulo"
+
+
+def _resolve_timezone(tz: str | tzinfo | None = None) -> tzinfo:
+    """Resolve o fuso horário local para normalização de data/hora dos treinos."""
+    if isinstance(tz, tzinfo):
+        return tz
+    tz_name = str(tz or os.environ.get("APP_TIMEZONE") or DEFAULT_TIMEZONE).strip()
+    try:
+        return ZoneInfo(tz_name or DEFAULT_TIMEZONE)
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo(DEFAULT_TIMEZONE)
 
 
 def get_default_hevy_token_path() -> Path:
@@ -161,7 +174,10 @@ class HevyClient:
         return all_workouts, None
 
 
-def normalize_hevy_workout(raw: Dict[str, Any]) -> Dict[str, Any]:
+def normalize_hevy_workout(
+    raw: Dict[str, Any],
+    tz: str | tzinfo | None = None,
+) -> Dict[str, Any]:
     """
     Transforma o payload de um treino da API do Hevy em uma estrutura padronizada
     compatível com o LongevidadeRepository (tabela workouts + workout_exercises + workout_sets).
@@ -170,6 +186,7 @@ def normalize_hevy_workout(raw: Dict[str, Any]) -> Dict[str, Any]:
     title = raw.get("title") or "Treino Musculação"
     start_time_iso = raw.get("start_time") or ""
     end_time_iso = raw.get("end_time") or ""
+    target_tz = _resolve_timezone(tz)
 
     workout_date = "2026-01-01"
     workout_time = "00:00"
@@ -178,14 +195,19 @@ def normalize_hevy_workout(raw: Dict[str, Any]) -> Dict[str, Any]:
     if start_time_iso:
         try:
             st = datetime.fromisoformat(start_time_iso.replace("Z", "+00:00"))
-            workout_date = st.strftime("%Y-%m-%d")
-            workout_time = st.strftime("%H:%M")
+            if st.tzinfo is None:
+                st = st.replace(tzinfo=timezone.utc)
+            local_st = st.astimezone(target_tz)
+            workout_date = local_st.strftime("%Y-%m-%d")
+            workout_time = local_st.strftime("%H:%M")
             if end_time_iso:
                 et = datetime.fromisoformat(end_time_iso.replace("Z", "+00:00"))
+                if et.tzinfo is None:
+                    et = et.replace(tzinfo=timezone.utc)
                 diff_sec = (et - st).total_seconds()
                 if diff_sec > 0:
                     duration_min = round(diff_sec / 60.0, 1)
-        except Exception:
+        except (ValueError, TypeError):
             pass
 
     raw_exercises = raw.get("exercises") or []
@@ -300,7 +322,14 @@ def sync_hevy_workouts(
             "exception_message": summary,
         }
 
-    normalized = [normalize_hevy_workout(w) for w in raw_workouts]
+    profile_tz: Optional[str] = None
+    if hasattr(repo, "get_user_profile"):
+        profile = repo.get_user_profile()
+        if isinstance(profile, dict) and profile.get("timezone"):
+            profile_tz = str(profile["timezone"])
+    target_tz = _resolve_timezone(profile_tz)
+
+    normalized = [normalize_hevy_workout(w, tz=target_tz) for w in raw_workouts]
     inserted = repo.upsert_hevy_workouts(normalized)
 
     status = "SUCESSO" if not err else "AVISO"

@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta, timezone
-import json
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
+from zoneinfo import ZoneInfo
 
 import pytest
 
+from longevidade.context.backfill import reconcile_all_sources
 from longevidade.db.repository import LongevityRepository
 from longevidade.db.schema import initialize_db
 from longevidade.ingestion.hevy_client import (
@@ -60,7 +61,7 @@ def test_normalize_hevy_workout():
     norm = normalize_hevy_workout(raw)
     assert norm["id"] == "hw_123"
     assert norm["workout_date"] == "2026-09-15"
-    assert norm["workout_time"] == "14:00"
+    assert norm["workout_time"] == "11:00"
     assert norm["duration_min"] == 60.0
     assert norm["source"] == "Hevy"
     assert norm["category"] == "Treino Força"
@@ -75,6 +76,71 @@ def test_normalize_hevy_workout():
     assert norm["exercises"][0]["title"] == "Puxada Frontal"
     assert len(norm["exercises"][0]["sets"]) == 3
     assert norm["exercises"][0]["sets"][1]["weight_kg"] == 60.0
+
+
+def test_normalize_hevy_workout_converts_utc_across_midnight():
+    raw = {
+        "id": "hw_midnight",
+        "title": "Treino Noturno Sintético",
+        "start_time": "2026-05-10T00:45:00+00:00",
+        "end_time": "2026-05-10T01:45:00+00:00",
+        "exercises": [],
+    }
+
+    norm_sp = normalize_hevy_workout(raw)
+    assert norm_sp["workout_date"] == "2026-05-09"
+    assert norm_sp["workout_time"] == "21:45"
+    assert norm_sp["duration_min"] == 60.0
+
+    norm_manaus = normalize_hevy_workout(raw, tz="America/Manaus")
+    assert norm_manaus["workout_date"] == "2026-05-09"
+    assert norm_manaus["workout_time"] == "20:45"
+
+    norm_fallback = normalize_hevy_workout(raw, tz="Invalid/Timezone")
+    assert norm_fallback["workout_date"] == "2026-05-09"
+    assert norm_fallback["workout_time"] == "21:45"
+
+
+def test_sync_hevy_respects_profile_timezone_and_health_events_roundtrip(tmp_path: Path):
+    db_file = tmp_path / "test_hevy_tz.sqlite3"
+    initialize_db(db_file)
+    repo = LongevityRepository(db_file)
+    repo.upsert_user_profile({"timezone": "America/Sao_Paulo"})
+
+    mock_client = MagicMock(spec=HevyClient)
+    mock_client.is_configured.return_value = True
+    mock_client.fetch_all_workouts.return_value = (
+        [
+            {
+                "id": "hw_tz_01",
+                "title": "Treino Força Sintético",
+                "start_time": "2026-05-10T00:45:35+00:00",
+                "end_time": "2026-05-10T01:35:35+00:00",
+                "exercises": [],
+            }
+        ],
+        None,
+    )
+
+    res = sync_hevy_workouts(repo=repo, client=mock_client)
+    assert res["status"] == "SUCESSO"
+
+    details = repo.get_workout_details("hw_tz_01")
+    assert details is not None
+    assert details["workout_date"] == "2026-05-09"
+    assert details["workout_time"] == "21:45"
+    assert details["duration_min"] == 50.0
+
+    reconcile_all_sources(db_file)
+    with repo._get_connection() as conn:
+        event = conn.execute(
+            "SELECT date_ref, time_ref, timestamp FROM health_events WHERE source_key = ?",
+            ("workout:hw_tz_01",),
+        ).fetchone()
+    assert event is not None
+    assert event["date_ref"] == "2026-05-09"
+    assert event["time_ref"] == "21:45"
+    assert event["timestamp"] == "2026-05-10T00:45:00Z"
 
 
 def test_sync_retries_old_titles_and_rolls_back_failed_links(tmp_path: Path, monkeypatch):
@@ -151,8 +217,11 @@ def test_sync_hevy_workouts(tmp_path: Path):
     assert mapping["catalog_exercise_id"] == "0025"
 
     # Verifica persistência no banco
+    expected_local = (now - timedelta(hours=2)).astimezone(ZoneInfo("America/Sao_Paulo"))
     details = repo.get_workout_details("hevy_test_01")
     assert details is not None
+    assert details["workout_date"] == expected_local.strftime("%Y-%m-%d")
+    assert details["workout_time"] == expected_local.strftime("%H:%M")
     assert details["title"] == "Treino Pernas"
     assert details["volume_kg"] == 800.0
     assert len(details["exercises"]) == 1
