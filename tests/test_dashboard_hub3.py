@@ -399,12 +399,12 @@ def test_weekly_summary_compares_compatible_weeks_and_exports_auditable_data(
     repo.upsert_workouts([
         {
             "id": f"weekly-test-hevy-{index}", "workout_date": today.isoformat(),
-            "source": "Hevy", "duration_min": 30,
+            "source": "Hevy", "duration_min": 30, "category": "Treino Força",
         }
         for index in range(101)
     ] + [{
         "id": "weekly-test-zepp-1", "workout_date": today.isoformat(),
-        "source": "Zepp", "duration_min": 30,
+        "source": "Zepp", "duration_min": 30, "category": "Corrida",
     }])
 
     monkeypatch.setattr(dashboard, "_local_date", lambda _profile: (today, profile_timezone))
@@ -450,7 +450,8 @@ def test_weekly_summary_compares_compatible_weeks_and_exports_auditable_data(
     assert body["training"]["source_counts"] == [
         {"source": "Hevy", "records": 101}, {"source": "Zepp", "records": 1},
     ]
-    assert "deduplic" in body["report_markdown"]
+    assert "Força pelo Hevy" in body["report_markdown"]
+    assert body["days"][-1]["workout_count"] == 102
     assert "Orientação sintética para validação." in body["report_markdown"]
 
 

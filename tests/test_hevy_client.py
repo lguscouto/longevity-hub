@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from longevidade.db.repository import LongevityRepository
 from longevidade.db.schema import initialize_db
 from longevidade.ingestion.hevy_client import (
@@ -75,6 +77,35 @@ def test_normalize_hevy_workout():
     assert norm["exercises"][0]["sets"][1]["weight_kg"] == 60.0
 
 
+def test_sync_retries_old_titles_and_rolls_back_failed_links(tmp_path: Path, monkeypatch):
+    db_file = tmp_path / "test_longevity.sqlite3"
+    initialize_db(db_file)
+    repo = LongevityRepository(db_file)
+    workout = {
+        "id": "old", "source": "Hevy", "workout_date": "2026-01-01", "title": "Original",
+        "exercises": [{"title": "Rosca Invertida (Barra)", "sets": [{"reps": 10}]}],
+    }
+    repo.upsert_hevy_workouts([workout])
+    with repo._get_connection() as conn, conn:
+        conn.execute("DELETE FROM exercise_mappings WHERE exercise_title = ?", ("Rosca Invertida (Barra)",))
+    client = MagicMock(spec=HevyClient)
+    client.is_configured.return_value = True
+    client.fetch_all_workouts.return_value = ([], None)
+    assert sync_hevy_workouts(repo, client)["records_inserted"] == 0
+    assert repo.get_exercise_mappings()["Rosca Invertida (Barra)"]["catalog_exercise_id"] == "0080"
+
+    def fail_matching(*args):
+        raise RuntimeError("Falha de teste")
+
+    monkeypatch.setattr(repo, "_ensure_titles_mapped", fail_matching)
+    changed = {**workout, "title": "Atualizado", "exercises": [{"title": "Rosca Direta (Barra W)"}]}
+    with pytest.raises(RuntimeError, match="Falha de teste"):
+        repo.upsert_hevy_workouts([changed])
+    session, = repo.athlete_sessions("2026-01-01", "2026-01-01")
+    assert session["title"] == "Original"
+    assert session["exercises"][0]["sets"][0]["reps"] == 10
+
+
 def test_sync_hevy_workouts(tmp_path: Path):
     db_file = tmp_path / "test_longevity.sqlite3"
     initialize_db(db_file)
@@ -108,6 +139,16 @@ def test_sync_hevy_workouts(tmp_path: Path):
     assert res["status"] == "SUCESSO"
     assert res["records_inserted"] == 1
     assert res["records_read"] == 1
+
+    # A consulta do mapa precisa funcionar antes de abrir o detalhe do treino.
+    snapshot = repo.athlete_sessions("2000-01-01", "2100-01-01")
+    assert snapshot[0]["exercises"][0]["target"] == "glutes"
+    assert repo.get_exercise_mappings()["Agachamento Livre"]["is_manual"] == 0
+    repo.set_exercise_mapping("Agachamento Livre", "0025")
+    sync_hevy_workouts(repo=repo, client=mock_client)
+    mapping = repo.get_exercise_mappings()["Agachamento Livre"]
+    assert mapping["is_manual"] == 1
+    assert mapping["catalog_exercise_id"] == "0025"
 
     # Verifica persistência no banco
     details = repo.get_workout_details("hevy_test_01")

@@ -624,7 +624,7 @@ export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0, form
                   </div>
                   <p className="fv-weekly-note">
                     {payload.training.source_counts.map(item => `${item.source}: ${item.records}`).join(' · ') || 'Sem registros'}
-                    {payload.training.sources.length > 1 && ' · sem deduplicação cruzada'}
+                    {payload.training.sources.length > 1 && (payload.training.deduplication === 'source_by_modality' ? ' · Força pelo Hevy e cardio pelo Zepp' : ' · sem deduplicação cruzada')}
                   </p>
                 </div>
               </div>
@@ -673,7 +673,7 @@ export function WeeklySummary({ selectedDate, onSelectDate, refreshKey = 0, form
           <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Sono médio observado</p><p className="mt-1 font-semibold tabular-nums">{sleepAverage == null ? 'Sem registro elegível' : `${Math.floor(sleepAverage / 60)}h ${String(sleepAverage % 60).padStart(2, '0')}min`}</p><p className="text-xs text-content-secondary">{sleepValues.length}/{payload.coverage.days_elapsed} noites elegíveis</p></div>
           <div className="rounded-radius-md bg-slate-50 p-3 dark:bg-slate-900"><p className="text-xs text-content-secondary">Adesão registrada</p><p className="mt-1 font-semibold tabular-nums">{payload.checkin_days}/{payload.coverage.days_elapsed} dias com check-in</p><p className="text-xs text-content-secondary">{payload.step_adherence?.eligible_days ? `Meta de passos atingida em ${payload.step_adherence.days_meeting_goal}/${payload.step_adherence.eligible_days} dias com medida e meta` : 'Sem dias comparáveis para a meta de passos'}</p></div>
         </div>
-        <p className="mt-3 text-xs text-content-secondary">Treinos · {payload.training.source_counts.map(item => `${item.source}: ${item.records}`).join(' · ') || 'sem registros'}{payload.training.sources.length > 1 && ' · sem deduplicação cruzada'}</p>
+        <p className="mt-3 text-xs text-content-secondary">Treinos · {payload.training.source_counts.map(item => `${item.source}: ${item.records}`).join(' · ') || 'sem registros'}{payload.training.sources.length > 1 && (payload.training.deduplication === 'source_by_modality' ? ' · Força pelo Hevy e cardio pelo Zepp' : ' · sem deduplicação cruzada')}</p>
         <details className="mt-3 rounded-radius-md border border-border-subtle px-3">
           <summary className="cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-border-focus">Evidências por dia</summary>
           <ul className="divide-y divide-border-subtle">

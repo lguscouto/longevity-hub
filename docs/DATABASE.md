@@ -66,7 +66,7 @@
 | `workout_exercises` | `id` (PK) | Exercícios de uma sessão; **FK** `workout_id → workouts(id) ON DELETE CASCADE`. |
 | `workout_sets` | `id` (PK) | Séries executadas (`weight_kg`, `reps`, `rpe`, distância/duração); **FK** `exercise_id → workout_exercises(id)` e `workout_id → workouts(id)` (`ON DELETE CASCADE`). |
 | `exercise_catalog` | `id` (PK) | 1.300+ exercícios populados de `src/longevidade/data/exercises_catalog.json`. |
-| `exercise_mappings` | `exercise_title` (PK) | Pareamento automático/manual para `catalog_exercise_id`; **FK** `catalog_exercise_id → exercise_catalog(id) ON DELETE CASCADE`. |
+| `exercise_mappings` | `exercise_title` (PK) | Pareamento automático/manual para `catalog_exercise_id`; **FK** `catalog_exercise_id → exercise_catalog(id) ON DELETE CASCADE`. A sincronização Hevy insere somente títulos ainda sem vínculo com `is_manual=0` e `confidence=1.0` para equivalências únicas. |
 
 ### 2.6 Timeline Clínica e Context Engine
 | Tabela | Chave | Conteúdo e relações principais |
@@ -97,7 +97,7 @@ O Hub 3.0 calcula notas sob demanda e não cria cache de notas, histórico de in
 | Fuso e metas de perfil | `user_profile` | Data local e meta de duração de sono atual |
 | Disposição e energia percebidas | `daily_checkins` | A disposição nova tem precedência na prontidão; registros legados sem ela usam `energy_score`. Não são somadas duas percepções subjetivas. |
 | Qualidade de sono percebida | `daily_checkins` | Contexto subjetivo exibido; não recebe nota nem substitui dados do wearable |
-| Treinos | tabelas consultadas por `LongevityRepository.get_workouts_summary()` | Resumo semanal de registros por origem; duplicidades entre fontes ainda são explícitas e não deduplicadas |
+| Treinos | tabelas consultadas por `LongevityRepository.get_workouts_summary()` | Resumo semanal por origem, com força do Hevy e cardio do Zepp. A seleção é aplicada na leitura. |
 | Biomarcadores e avaliações | `lab_results`, `physical_assessments` e APIs existentes | Organização nos pilares e painel de longevidade, sem nova cópia |
 
 As notas e o resumo Markdown exportável são calculados sob demanda. Uma reconsulta histórica pode mudar após correção da proveniência, dos dados ou da meta atual do perfil; não existe hash de entradas nem versão histórica de meta persistidos. GETs não executam migração ou gravação. Persistência imutável de resultados derivados fica para uma etapa futura, após necessidade medida e revisão da política de retenção.

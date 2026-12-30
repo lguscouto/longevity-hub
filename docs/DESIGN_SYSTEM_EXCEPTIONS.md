@@ -26,6 +26,7 @@
 | DSX-019 | `frontend/src/components/OwnerAccess.tsx` | `gradients.bg` | Tipografia com gradiente da marca na tela de login (alinhado ao Header) | 2026-11-12 | Encerrada (proposta C, 13/12/2026) |
 | DSX-020 | `frontend/src/components/OwnerAccess.tsx` | `gradients.bg` | Filete decorativo superior do card de login (alinhado ao Portal do Personal) | 2026-11-12 | Encerrada (proposta C, 13/12/2026) |
 | DSX-021 | `frontend/src/components/OwnerAccess.tsx` | `gradients.bg` | Emblema principal de marca no card de login do proprietário | 2026-11-12 | Encerrada (proposta C, 13/12/2026) |
+| DSX-022 | `frontend/src/components/neofuturista/panel.css` | `effects.backdrop-blur` | Superfícies translúcidas sobre dunas e fundo dos detalhes do painel esportivo | 2026-12-27 | Ativa |
 
 ## Como adicionar
 

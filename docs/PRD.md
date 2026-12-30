@@ -38,7 +38,7 @@ As 6 áreas canônicas da aplicação já implementadas:
   - Exames Laboratoriais (`labs`) com prévia local PDF/imagem + OCR Tesseract, validação de duplicatas/unidades, comparação entre coletas e exportação CSV/ZIP.
   - Biomarcadores Derivados (`biomarkers`): **67 métricas** em 7 módulos (PhenoAge 2018, Light/GOLD BioAge, KDM Age, HOMA-IR/TyG/METS-IR, índices inflamatórios, esteatose/FIB-4, lipídico/renal CKD-EPI 2021, adiposidade).
   - Sono (`sleep`), Passos (`steps`), Linha do Tempo clínica + Context Insights (`timeline`) e Avaliações Físicas com fotos corporais por ângulo (`physical-assessments`).
-- **Treinos (`workouts`):** sincronização Zepp + Hevy, séries/repetições, catálogo de 1.300+ exercícios com pareamento semântico e acesso ao Portal do Personal.
+- **Treinos (`workouts`):** sincronização Zepp + Hevy, séries/repetições, catálogo de 1.300+ exercícios com pareamento semântico e acesso ao Portal do Personal. As análises usam o Hevy para força e o relógio via Zepp para corrida, caminhada e cardio.
 - **Intervenções (`interventions`):** pilha de suplementos/hormônios com catálogo customizável, registro diário, trilha de auditoria e experimentos pessoais *N-of-1*. A comparação mostra séries, cobertura, diferença observada e fatores de influência registrados. A estimativa de Welch e o d de Cohen, quando elegíveis, são exploratórios.
 - **IA e Copiloto (`ai`):** provedores BYOK (`OpenRouter`, `OpenAI`, `Anthropic`), revisão obrigatória e temporária para chat, análise, suplementos e síntese externa, modos `minimal` e `full` e relatórios estruturados. O histórico de novos envios em modo mínimo guarda apenas metadados.
 - **Perfil (`profile`):** perfil clínico/estilo de vida, conexão Google Health API v4 (OAuth 2.0 + Webhooks), credenciais Zepp/Hevy, histórico de pipelines/diagnóstico e gestão de **Acessos** (`access` — contas do Portal do Personal e link compartilhável `#personal`).
@@ -69,6 +69,10 @@ A revisão semanal apresenta até três destaques com evidências por data. O pi
 Continuam fora do escopo da pontuação experimental a regularidade, a qualidade percebida do sono, SpO₂, pressão arterial, VO₂, laboratórios e composição corporal. O check-in da migração v28 fornece disposição autorreferida e qualidade percebida do sono como registros opcionais. As metodologias, critérios e fontes do piloto estão documentados em [HEALTH_SCORING.md](HEALTH_SCORING.md).
 
 ---
+
+### 5.2 Neofuturista
+
+Painel esportivo independente para o proprietário, acessível pelo seletor de modelos da tela Hoje. Reúne indicadores diários, séries por músculo, estatísticas, conexões semanais, evolução, calendário e integrações. A intensidade muscular representa séries registradas nos últimos sete dias. O calendário apresenta sessões já existentes. [Detalhes](neofuturista.md)
 
 ## 6. O que NÃO entra (Anti-Escopo)
 

@@ -1,91 +1,44 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
-import math
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Response
 
-from backend.app.config import get_db_path
-from backend.app.readiness_data import attach_provenance, load_readiness_rows
-from backend.app.readiness_data import profile_local_date as _local_date
-from backend.app.readiness_data import provenance_for_day as _provenance_for_day
-from backend.app.readiness_data import readiness_for_day as _readiness_for_day
-from backend.app.readiness_data import rows_by_date as _rows_by_date
-from longevidade.db.repository import LongevityRepository
-from backend.app.routers.steps import _load_zepp_step_details, resolve_daily_step_goal
-from longevidade.metrics.nightly_scoring import (
-    NIGHTLY_SCORING_VERSION,
-    OBJECTIVE_WEIGHTS,
-    score_nightly_indicator,
+from backend.app.config import ZEPP_DATA_DIR, get_db_path
+from backend.app.readiness_data import (
+    attach_provenance,
+    load_readiness_rows,
+    profile_local_date as _local_date,
+    provenance_for_day as _provenance_for_day,
+    readiness_for_day as _readiness_for_day,
+    rows_by_date as _rows_by_date,
 )
-from longevidade.metrics.scoring import _finite_number, score_indicator
+from backend.app.routers.steps import _load_zepp_step_details, resolve_daily_step_goal
+from longevidade.db.repository import LongevityRepository
+from longevidade.metrics.dashboard_service import (
+    METRIC_LABELS,
+    SERIES_METRICS,
+    build_dashboard_day,
+    build_dashboard_insights,
+    build_dashboard_series,
+    build_dashboard_weekly,
+)
+from longevidade.metrics.scoring import score_indicator
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
-_WEEKLY_SLEEP_STATUS = {
-    "no_observation": "sem medição",
-    "quality_unknown": "qualidade indisponível",
-    "not_verifiable": "qualidade não verificável",
-    "invalid": "medição inválida",
-}
-
-SERIES_METRICS = {
-    *OBJECTIVE_WEIGHTS,
-    "readiness",
-    "sleep_minutes",
-    "hrv_ms",
-    "rhr_bpm",
-    "steps",
-    "respiratory_rate_rpm",
-}
-METRIC_LABELS = {
-    "sleep_composite": "Sono noturno",
-    "hrv_nightly": "VFC RMSSD noturna",
-    "readiness_heart_rate": "Frequência cardíaca da prontidão",
-    "readiness": "Prontidão diária",
-    "sleep_minutes": "Duração do sono",
-    "hrv_ms": "VFC RMSSD",
-    "rhr_bpm": "FC de repouso",
-    "steps": "Passos",
-    "respiratory_rate_rpm": "Frequência respiratória",
-}
-
-
-def _readiness_comparison_key(readiness: dict[str, Any]) -> tuple[Any, ...] | None:
-    """Build a key for score comparisons whose inputs and references match."""
-    if readiness.get("score") is None:
-        return None
-    indicators = readiness.get("indicators") or {}
-    components = []
-    for item in readiness.get("components") or []:
-        metric_key = str(item.get("metric_key") or "")
-        indicator = indicators.get(metric_key) or {}
-        baseline = indicator.get("baseline") or {}
-        reference = indicator.get("reference") or {}
-        provenance = indicator.get("metric_provenance") or {}
-        reference_key = tuple(sorted((str(key), repr(value)) for key, value in reference.items()))
-        components.append((
-            metric_key,
-            round(float(item.get("weight") or 0), 4),
-            indicator.get("method"),
-            indicator.get("score_evidence"),
-            baseline.get("window_days"),
-            reference_key,
-            provenance.get("source"),
-            provenance.get("method"),
-            provenance.get("device_id"),
-            provenance.get("quality_status"),
-            (None if readiness.get("method_version") == NIGHTLY_SCORING_VERSION
-             else provenance.get("coverage_pct")),
-            tuple((key, (part.get("baseline") or {}).get("window_days"))
-                  for key, part in (indicator.get("sleep_components") or {}).items()),
-        ))
-    return (
-        readiness.get("method_version"),
-        (readiness.get("coverage") or {}).get("status"),
-        tuple(sorted(components)),
-    )
+__all__ = [
+    "METRIC_LABELS",
+    "SERIES_METRICS",
+    "get_dashboard_day",
+    "get_dashboard_insights",
+    "get_dashboard_series",
+    "get_dashboard_weekly",
+    "resolve_daily_step_goal",
+    "router",
+    "score_indicator",
+]
 
 
 @router.get("/day")
@@ -95,105 +48,20 @@ def get_dashboard_day(
 ) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
     repo = LongevityRepository(get_db_path())
-    profile = repo.get_user_profile()
-    local_today, timezone_name = _local_date(profile)
-    selected_day = date_ref or local_today
-    if selected_day > local_today:
-        raise HTTPException(status_code=422, detail="A data da dashboard não pode estar no futuro.")
-
-    start_date = selected_day - timedelta(days=90)
-    rows = load_readiness_rows(
-        repo, start_date, selected_day, timezone_name,
-        night_first_day=selected_day - timedelta(days=37),
-    )
-    indexed = _rows_by_date(rows)
-    checkins = {
-        item["date_ref"]: item
-        for item in repo.get_daily_checkins_between(start_date.isoformat(), selected_day.isoformat())
-    }
-    readiness = _readiness_for_day(selected_day, indexed, profile, checkins)
-    metric = indexed.get(selected_day.isoformat())
-    indicators: dict[str, Any] = readiness["indicators"]
-    for metric_key in ("steps",):
-        step_details, _ = _load_zepp_step_details()
-        step_goal, step_goal_source = resolve_daily_step_goal(selected_day.isoformat(), step_details)
-        indicators[metric_key] = score_indicator(
-            metric_key,
-            metric,
-            [row for row in rows if row.get("date_ref") != selected_day.isoformat()],
-            date_ref=selected_day,
-            steps_target=step_goal,
-            steps_target_source=step_goal_source,
+    try:
+        return build_dashboard_day(
+            repo,
+            date_ref=date_ref,
+            zepp_data_dir=ZEPP_DATA_DIR,
+            local_date_fn=_local_date,
+            load_rows_fn=load_readiness_rows,
+            step_details_fn=_load_zepp_step_details,
+            readiness_for_day_fn=_readiness_for_day,
+            score_indicator_fn=score_indicator,
+            resolve_step_goal_fn=resolve_daily_step_goal,
         )
-
-    previous_day = selected_day - timedelta(days=1)
-    previous = _readiness_for_day(previous_day, indexed, profile, checkins)
-    current_key = _readiness_comparison_key(readiness)
-    previous_key = _readiness_comparison_key(previous)
-    previous_score = previous.get("score") if current_key is not None and current_key == previous_key else None
-    previous_week = []
-    if current_key is not None:
-        for offset in range(1, 8):
-            day_readiness = _readiness_for_day(selected_day - timedelta(days=offset), indexed, profile, checkins)
-            if _readiness_comparison_key(day_readiness) == current_key:
-                previous_week.append(int(day_readiness["score"]))
-    previous_week_average = round(sum(previous_week) / len(previous_week), 1) if len(previous_week) >= 4 else None
-    readiness["comparisons"] = {
-        "previous_day": {
-            "score": previous_score,
-            "comparable": previous_score is not None,
-            "delta": readiness["score"] - previous_score
-            if readiness.get("score") is not None and previous_score is not None else None,
-        },
-        "previous_7_days": {
-            "average": previous_week_average,
-            "days_with_score": len(previous_week),
-            "comparable_days": len(previous_week),
-            "delta": readiness["score"] - previous_week_average
-            if readiness.get("score") is not None and previous_week_average is not None else None,
-        },
-    }
-    readiness["as_of"] = selected_day.isoformat()
-    readiness["timezone"] = timezone_name
-    readiness["indicators"] = indicators
-    readiness["data_quality"] = {
-        "data_date": selected_day.isoformat(),
-        "day_status": "partial" if selected_day == local_today else "closed",
-        "source": metric.get("source") if metric else None,
-        "observations": sum(indicator.get("value") is not None for indicator in indicators.values()),
-        "scored_indicators": sum(indicator.get("score") is not None for indicator in indicators.values()),
-    }
-    for metric_key, indicator in indicators.items():
-        if metric_key == "energy_perceived":
-            continue
-        provenance = indicator.get("metric_provenance") or _provenance_for_day(metric, metric_key)
-        indicator["metric_provenance"] = provenance
-        indicator["source"] = indicator.get("source") or provenance.get("source")
-        indicator["method"] = indicator.get("method") or provenance.get("method")
-        recent_rows = [
-            row for row in rows
-            if (selected_day - timedelta(days=6)).isoformat() <= str(row.get("date_ref") or "") <= selected_day.isoformat()
-        ]
-        if metric_key in OBJECTIVE_WEIGHTS:
-            points = []
-            for row in sorted(recent_rows, key=lambda item: item["date_ref"]):
-                key = row["date_ref"]
-                day_result = score_nightly_indicator(
-                    metric_key, row, [], date.fromisoformat(key), _finite_number(profile.get("target_sleep_hours")),
-                )
-                current_provenance = day_result.get("metric_provenance") or {}
-                if day_result["value"] is not None and all(
-                    current_provenance.get(field) == provenance.get(field)
-                    for field in ("source", "method", "device_id")
-                ):
-                    points.append({"date_ref": key, "value": day_result["value"]})
-            indicator["sparkline"] = points
-        else:
-            indicator["sparkline"] = [
-                {"date_ref": row["date_ref"], "value": row.get(metric_key)}
-                for row in recent_rows if row.get(metric_key) is not None
-            ]
-    return readiness
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/series")
@@ -203,227 +71,25 @@ def get_dashboard_series(
     start_date: date = Query(...),
     end_date: date = Query(...),
 ) -> dict[str, Any]:
-    if metric not in SERIES_METRICS:
-        raise HTTPException(status_code=422, detail="Indicador não suportado.")
-    period_days = (end_date - start_date).days
-    if period_days < 0 or period_days > 365:
-        raise HTTPException(status_code=422, detail="O período deve ter de 1 a 366 dias.")
     response.headers["Cache-Control"] = "no-store"
-
     repo = LongevityRepository(get_db_path())
-    profile = repo.get_user_profile()
-    local_today, timezone_name = _local_date(profile)
-    if end_date > local_today:
-        raise HTTPException(status_code=422, detail="O fim do período não pode estar no futuro.")
-    history_start = start_date - timedelta(days=60)
-    rows = load_readiness_rows(
-        repo, history_start, end_date, timezone_name,
-        night_first_day=start_date - timedelta(days=30),
-    ) if (
-        metric == "readiness" or metric in OBJECTIVE_WEIGHTS
-    ) else attach_provenance(
-        repo,
-        repo.get_daily_metrics_between(history_start.isoformat(), end_date.isoformat()),
-        include_zepp_summaries=metric in {"sleep_minutes", "rhr_bpm"},
-    )
-    indexed = _rows_by_date(rows)
-    step_details = _load_zepp_step_details()[0] if metric == "steps" else {}
-    checkins = {
-        item["date_ref"]: item
-        for item in repo.get_daily_checkins_between(history_start.isoformat(), end_date.isoformat())
-    }
-    points = []
-    current_day = start_date
-    while current_day <= end_date:
-        key = current_day.isoformat()
-        row = indexed.get(key)
-        observed_value = None
-        if metric == "readiness":
-            result = _readiness_for_day(current_day, indexed, profile, checkins)
-            value = result.get("score")
-            status = result.get("state")
-            confidence = result.get("confidence")
-            method_version = result.get("method_version")
-            has_observation = any(
-                indicator.get("value") is not None
-                for code, indicator in result.get("indicators", {}).items() if code in OBJECTIVE_WEIGHTS
-            )
-        else:
-            if metric in OBJECTIVE_WEIGHTS:
-                start = (current_day - timedelta(days=60)).isoformat()
-                scored = score_nightly_indicator(
-                    metric, row or {}, [item for item in rows if start <= item["date_ref"] < key],
-                    current_day, _finite_number(profile.get("target_sleep_hours")),
-                )
-            else:
-                steps_target, steps_target_source = (
-                    resolve_daily_step_goal(key, step_details) if metric == "steps" else (None, None)
-                )
-                scored = score_indicator(
-                    metric,
-                    row,
-                    [item for item in rows if item.get("date_ref") != key],
-                    date_ref=current_day,
-                    sleep_target_hours=profile.get("target_sleep_hours"),
-                    steps_target=steps_target,
-                    steps_target_source=steps_target_source,
-                    allow_zepp_summary=True,
-                )
-            value = scored.get("score")
-            status = scored.get("status")
-            confidence = scored.get("confidence")
-            method_version = scored.get("method_version")
-            observed_value = scored.get("value")
-            has_observation = observed_value is not None
-        points.append({
-            "date_ref": key,
-            "value": value,
-            "status": status,
-            "confidence": confidence,
-            "method_version": method_version,
-            "observed_value": observed_value,
-            "measurement_method": scored.get("method") if metric != "readiness" else None,
-            "has_observation": has_observation,
-        })
-        current_day += timedelta(days=1)
-    return {
-        "metric": metric,
-        "label": METRIC_LABELS[metric],
-        "start_date": start_date.isoformat(),
-        "end_date": end_date.isoformat(),
-        "points": points,
-    }
-
-
-def _insight(
-    rule_id: str,
-    category: str,
-    relevance: str,
-    start_date: date,
-    end_date: date,
-    metric_keys: list[str],
-    evidence: list[dict[str, Any]],
-    message: str,
-) -> dict[str, Any]:
-    return {
-        "id": f"{rule_id}:{start_date.isoformat()}",
-        "rule_id": f"{rule_id}@2",
-        "category": category,
-        "relevance": relevance,
-        "period": {"start": start_date.isoformat(), "end": end_date.isoformat()},
-        "metrics": metric_keys,
-        "evidence": evidence,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "message": message,
-    }
-
-
-def _resolve_eligible_sleep(
-    row: dict[str, Any] | None,
-) -> tuple[Any, bool, str | None, str | None]:
-    """Resolve sleep duration and eligibility from verified daily rows or valid granular episodes."""
-    sleep_night = (row or {}).get("sleep_night") or {}
-    night_sleep = sleep_night.get("sleep_minutes")
-    night_sleep_valid = (
-        isinstance(night_sleep, (int, float))
-        and math.isfinite(night_sleep)
-        and 0 < night_sleep <= 1080
-    )
-    sleep_value = row.get("sleep_minutes") if row else None
-    sleep_provenance = _provenance_for_day(row, "sleep_minutes")
-    sleep_quality = sleep_provenance.get("quality_status")
-    daily_sleep_eligible = (
-        isinstance(sleep_value, (int, float))
-        and math.isfinite(sleep_value)
-        and 0 < sleep_value <= 1080
-        and sleep_quality in {"high", "verified", "accepted", "medium", "partial"}
-    )
-    sleep_eligible = daily_sleep_eligible or night_sleep_valid
-    if not daily_sleep_eligible and night_sleep_valid:
-        sleep_value = night_sleep
-    sleep_device = (
-        sleep_provenance.get("device_id")
-        or (sleep_night.get("device_id") if night_sleep_valid else None)
-    ) if sleep_value is not None else None
-    return sleep_value, sleep_eligible, sleep_quality, sleep_device
-
-
-def _nightly_sustained_episode(
-    nightly_key: str,
-    threshold: float,
-    direction: str,
-    selected_day: date,
-    rows: list[dict[str, Any]],
-    indexed: dict[str, dict[str, Any]],
-    target_sleep_hours: float | None,
-) -> tuple[list[tuple[date, float, float]], str | None] | None:
-    """Find the latest >=3-day sustained deviation in comparable v2.1 nightly signals."""
-    episode: list[tuple[date, float, float]] = []
-    episode_key: tuple[Any, Any, Any] | None = None
-    episodes: list[tuple[list[tuple[date, float, float]], str | None]] = []
-
-    for offset in range(29, -1, -1):
-        day = selected_day - timedelta(days=offset)
-        day_iso = day.isoformat()
-        history_start = (day - timedelta(days=60)).isoformat()
-        scored = score_nightly_indicator(
-            nightly_key,
-            indexed.get(day_iso) or {},
-            [
-                row for row in rows
-                if history_start <= str(row.get("date_ref") or "") < day_iso
-            ],
-            day,
-            target_sleep_hours,
+    try:
+        return build_dashboard_series(
+            repo,
+            metric=metric,
+            start_date=start_date,
+            end_date=end_date,
+            zepp_data_dir=ZEPP_DATA_DIR,
+            local_date_fn=_local_date,
+            load_rows_fn=load_readiness_rows,
+            attach_provenance_fn=attach_provenance,
+            step_details_fn=_load_zepp_step_details,
+            readiness_for_day_fn=_readiness_for_day,
+            score_indicator_fn=score_indicator,
+            resolve_step_goal_fn=resolve_daily_step_goal,
         )
-        value = scored.get("value")
-        delta: float | None = None
-        if scored.get("score") is not None and isinstance(value, (int, float)) and math.isfinite(value):
-            if nightly_key == "hrv_nightly":
-                raw_delta = scored.get("delta_pct")
-                if isinstance(raw_delta, (int, float)) and math.isfinite(raw_delta):
-                    delta = float(raw_delta)
-            else:
-                baseline_median = (scored.get("baseline") or {}).get("median")
-                if (
-                    isinstance(baseline_median, (int, float))
-                    and math.isfinite(baseline_median)
-                    and baseline_median > 0
-                ):
-                    delta = (float(value) / float(baseline_median) - 1.0) * 100.0
-
-        active = (
-            delta is not None
-            and (delta >= threshold if direction == "above" else delta <= threshold)
-        )
-        if active and delta is not None and isinstance(value, (int, float)):
-            provenance = scored.get("metric_provenance") or {}
-            series_key = (
-                provenance.get("source") or scored.get("source"),
-                provenance.get("method") or scored.get("method"),
-                provenance.get("device_id"),
-            )
-            if episode and series_key != episode_key:
-                if len(episode) >= 3:
-                    episodes.append((episode, episode_key[1] if episode_key else None))
-                episode = []
-            episode_key = series_key
-            episode.append((day, round(float(value), 1), round(delta, 1)))
-            continue
-
-        if len(episode) >= 3:
-            episodes.append((episode, episode_key[1] if episode_key else None))
-        episode = []
-        episode_key = None
-
-    if len(episode) >= 3:
-        episodes.append((episode, episode_key[1] if episode_key else None))
-    if not episodes:
-        return None
-    latest_episode, method = max(episodes, key=lambda item: item[0][-1][0])
-    if latest_episode[-1][0] < selected_day - timedelta(days=2):
-        return None
-    return latest_episode, method
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/insights")
@@ -434,158 +100,18 @@ def get_dashboard_insights(
 ) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
     repo = LongevityRepository(get_db_path())
-    profile = repo.get_user_profile()
-    local_today, timezone_name = _local_date(profile)
-    selected_day = date_ref or local_today
-    if selected_day > local_today:
-        raise HTTPException(status_code=422, detail="A data da análise não pode estar no futuro.")
-    start = selected_day - timedelta(days=90)
-    rows = load_readiness_rows(
-        repo,
-        start,
-        selected_day,
-        timezone_name,
-        night_first_day=selected_day - timedelta(days=60),
-    )
-    indexed = _rows_by_date(rows)
-    target_hours = profile.get("target_sleep_hours")
-    target_hours_num = _finite_number(target_hours)
-    insights: list[dict[str, Any]] = []
-    for metric_key, nightly_key, label, threshold, direction in (
-        ("rhr_bpm", "readiness_heart_rate", "FC de repouso", 5.0, "above"),
-        ("hrv_ms", "hrv_nightly", "VFC RMSSD", -15.0, "below"),
-    ):
-        episode: list[tuple[date, float, float]] = []
-        episodes: list[list[tuple[date, float, float]]] = []
-        for offset in range(29, -1, -1):
-            day = selected_day - timedelta(days=offset)
-            scored = score_indicator(
-                metric_key,
-                indexed.get(day.isoformat()),
-                [
-                    row for row in rows
-                    if (day - timedelta(days=60)).isoformat() <= str(row.get("date_ref") or "") < day.isoformat()
-                ],
-                date_ref=day,
-                sleep_target_hours=target_hours,
-            )
-            delta = scored.get("delta_pct")
-            value = scored.get("value")
-            if scored.get("score") is not None and delta is not None and value is not None:
-                active = delta >= threshold if direction == "above" else delta <= threshold
-                if active:
-                    episode.append((day, float(value), float(delta)))
-                    continue
-            if len(episode) >= 3:
-                episodes.append(episode)
-            episode = []
-        if len(episode) >= 3:
-            episodes.append(episode)
-        emitted = False
-        if episodes:
-            # Reporta somente o episódio mais recente por métrica; episódios antigos
-            # na mesma janela não reaparecem como alertas concorrentes.
-            latest_episode = max(episodes, key=lambda item: item[-1][0])
-            first, last = latest_episode[0][0], latest_episode[-1][0]
-            if last >= selected_day - timedelta(days=2):
-                values = [item[1] for item in latest_episode]
-                unit = "bpm" if metric_key == "rhr_bpm" else "ms"
-                insights.append(_insight(
-                    f"sustained-{metric_key}", "recovery", "moderate",
-                    first, last, [metric_key],
-                    [{"metric": metric_key, "values": values, "unit": unit, "days": len(latest_episode)}],
-                    f"Sua {label} permaneceu fora do padrão pessoal por {len(latest_episode)} dias consecutivos.",
-                ))
-                emitted = True
-        if not emitted:
-            nightly_match = _nightly_sustained_episode(
-                nightly_key, threshold, direction, selected_day, rows, indexed, target_hours_num,
-            )
-            if nightly_match:
-                latest_episode, method = nightly_match
-                first, last = latest_episode[0][0], latest_episode[-1][0]
-                values = [item[1] for item in latest_episode]
-                unit = "bpm" if nightly_key == "readiness_heart_rate" else "ms"
-                if nightly_key == "readiness_heart_rate":
-                    nightly_label = (
-                        "FC no sono"
-                        if method == "zepp_sleep_window_heart_rate_mean@1"
-                        else "FC em repouso acordado"
-                        if method == "awake_resting"
-                        else "FC estimada no sono"
-                    )
-                else:
-                    nightly_label = "VFC noturna (RMSSD)"
-                evidence_item: dict[str, Any] = {
-                    "metric": nightly_key,
-                    "values": values,
-                    "unit": unit,
-                    "days": len(latest_episode),
-                }
-                if method:
-                    evidence_item["method"] = method
-                insights.append(_insight(
-                    f"sustained-{nightly_key}", "recovery", "moderate",
-                    first, last, [nightly_key],
-                    [evidence_item],
-                    f"Sua {nightly_label} permaneceu fora do padrão pessoal por {len(latest_episode)} dias consecutivos.",
-                ))
-
-    sleep_deficit: dict[str, Any] = {}
-    if isinstance(target_hours, (int, float)) and 4 <= target_hours <= 14:
-        for window_days, minimum_days in ((7, 5), (14, 10), (30, 21)):
-            eligible_days = []
-            deficit = 0
-            for offset in range(window_days - 1, -1, -1):
-                day = selected_day - timedelta(days=offset)
-                sleep, sleep_eligible, _, _ = _resolve_eligible_sleep(indexed.get(day.isoformat()))
-                if sleep_eligible and isinstance(sleep, (int, float)):
-                    eligible_days.append(day.isoformat())
-                    deficit += max(0, int(target_hours * 60 - sleep))
-            sleep_deficit[str(window_days)] = {
-                "window_days": window_days,
-                "target_minutes": int(target_hours * 60 * window_days),
-                "observed_days": len(eligible_days),
-                "eligible_dates": eligible_days,
-                "required_days": minimum_days,
-                "deficit_minutes": deficit if len(eligible_days) >= minimum_days else None,
-                "status": "available" if len(eligible_days) >= minimum_days else "insufficient_data",
-            }
-        seven_day = sleep_deficit.get("7", {})
-        deficit = seven_day.get("deficit_minutes")
-        previous_deficit = 0
-        previous_observed_days = 0
-        for offset in range(7, 0, -1):
-            day = selected_day - timedelta(days=offset)
-            sleep, sleep_eligible, _, _ = _resolve_eligible_sleep(indexed.get(day.isoformat()))
-            if sleep_eligible and isinstance(sleep, (int, float)):
-                previous_observed_days += 1
-                previous_deficit += max(0, int(target_hours * 60 - sleep))
-        if previous_observed_days < 5:
-            previous_deficit = None
-        if isinstance(deficit, int) and deficit >= 120 and (previous_deficit is None or previous_deficit < 120):
-            insights.append(_insight(
-                "sleep-deficit-7d", "sleep", "moderate",
-                selected_day - timedelta(days=6), selected_day,
-                ["sleep_minutes"],
-                [{
-                    "metric": "sleep_minutes",
-                    "deficit_minutes": deficit,
-                    "observed_days": seven_day["observed_days"],
-                    "eligible_dates": seven_day["eligible_dates"],
-                    "expected_days": 7,
-                    "target_minutes_per_night": int(target_hours * 60),
-                    "previous_window_deficit_minutes": previous_deficit,
-                    "previous_window_observed_days": previous_observed_days,
-                }],
-                f"Seu déficit estimado de sono foi de {deficit // 60}h{deficit % 60:02d} nos últimos sete dias observados.",
-            ))
-    return {
-        "date_ref": selected_day.isoformat(),
-        "rule_version": "dashboard-insights@1.2.0",
-        "sleep_deficit": sleep_deficit,
-        "insights": insights[:limit],
-    }
+    try:
+        return build_dashboard_insights(
+            repo,
+            date_ref=date_ref,
+            limit=limit,
+            zepp_data_dir=ZEPP_DATA_DIR,
+            local_date_fn=_local_date,
+            load_rows_fn=load_readiness_rows,
+            score_indicator_fn=score_indicator,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/weekly")
@@ -595,221 +121,17 @@ def get_dashboard_weekly(
 ) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
     repo = LongevityRepository(get_db_path())
-    profile = repo.get_user_profile()
-    local_today, timezone_name = _local_date(profile)
-    selected_day = week_of or local_today
-    if selected_day > local_today:
-        raise HTTPException(status_code=422, detail="A semana não pode começar no futuro.")
-    monday = selected_day - timedelta(days=selected_day.weekday())
-    sunday = monday + timedelta(days=6)
-    end_day = min(sunday, local_today)
-    previous_monday = monday - timedelta(days=7)
-    previous_sunday = monday - timedelta(days=1)
-    history_start = previous_monday - timedelta(days=60)
-    rows = load_readiness_rows(
-        repo, history_start, end_day, timezone_name,
-        night_first_day=previous_monday - timedelta(days=30),
-    )
-    indexed = _rows_by_date(rows)
-    checkins = {
-        item["date_ref"]: item
-        for item in repo.get_daily_checkins_between(
-            history_start.isoformat(),
-            end_day.isoformat(),
+    try:
+        return build_dashboard_weekly(
+            repo,
+            week_of=week_of,
+            zepp_data_dir=ZEPP_DATA_DIR,
+            local_date_fn=_local_date,
+            load_rows_fn=load_readiness_rows,
+            step_details_fn=_load_zepp_step_details,
+            readiness_for_day_fn=_readiness_for_day,
+            score_indicator_fn=score_indicator,
+            resolve_step_goal_fn=resolve_daily_step_goal,
         )
-    }
-    days = []
-    scores = []
-    scored_days = 0
-    comparison_key = None
-    last_readiness = None
-    step_details, _ = _load_zepp_step_details()
-    previous_sleep_device = next((
-        device
-        for offset in range(1, 8)
-        if (record := indexed.get((monday - timedelta(days=offset)).isoformat()))
-        and (
-            record.get("sleep_minutes") is not None
-            or (record.get("sleep_night") or {}).get("sleep_minutes") is not None
-        )
-        and (
-            device := _provenance_for_day(record, "sleep_minutes").get("device_id")
-            or (record.get("sleep_night") or {}).get("device_id")
-        )
-    ), None)
-    for offset in range((end_day - monday).days + 1):
-        day = monday + timedelta(days=offset)
-        row = indexed.get(day.isoformat())
-        readiness = _readiness_for_day(day, indexed, profile, checkins)
-        last_readiness = readiness
-        day_key = _readiness_comparison_key(readiness)
-        if readiness.get("score") is not None:
-            scored_days += 1
-            if comparison_key is None:
-                comparison_key = day_key
-            if day_key == comparison_key:
-                scores.append(int(readiness["score"]))
-        sleep_value, sleep_eligible, sleep_quality, sleep_device = _resolve_eligible_sleep(row)
-        device_changed = bool(sleep_device and previous_sleep_device and sleep_device != previous_sleep_device)
-        if sleep_device:
-            previous_sleep_device = sleep_device
-        day_ref = day.isoformat()
-        step_goal, step_goal_source = resolve_daily_step_goal(day_ref, step_details)
-        step_result = score_indicator(
-            "steps", row, [], date_ref=day_ref, steps_target=step_goal, steps_target_source=step_goal_source,
-        )
-        step_adherence = (
-            step_result["value"] >= step_goal
-            if step_result.get("status") == "scored" and step_goal is not None else None
-        )
-        days.append({
-            "date_ref": day_ref,
-            "readiness": readiness.get("score"),
-            "readiness_comparable": day_key is not None and day_key == comparison_key,
-            "sleep_minutes": sleep_value,
-            "sleep_eligible": sleep_eligible,
-            "sleep_status": "eligible" if sleep_eligible else (
-                "no_observation" if sleep_value is None else (
-                    "invalid" if not isinstance(sleep_value, (int, float)) or not 0 < sleep_value <= 1080
-                    else sleep_quality or "quality_unknown"
-                )
-            ),
-            "sleep_device_changed": device_changed,
-            "checkin": day_ref in checkins,
-            "step_adherence": step_adherence,
-            "hrv_ms": row.get("hrv_ms") if row else None,
-            "rhr_bpm": row.get("rhr_bpm") if row else None,
-            "steps": row.get("steps") if row else None,
-            "workout_count": row.get("workout_count") if row else None,
-        })
-
-    previous_scores = []
-    if comparison_key is not None:
-        for offset in range(7):
-            previous_day = previous_monday + timedelta(days=offset)
-            previous_readiness = _readiness_for_day(previous_day, indexed, profile, checkins)
-            if (
-                previous_readiness.get("score") is not None
-                and _readiness_comparison_key(previous_readiness) == comparison_key
-            ):
-                previous_scores.append(int(previous_readiness["score"]))
-    current_average = round(sum(scores) / len(scores), 1) if scores else None
-    previous_average = round(sum(previous_scores) / len(previous_scores), 1) if len(previous_scores) >= 4 else None
-    comparable_weeks = len(scores) >= 4 and previous_average is not None
-    readiness_delta = round(current_average - previous_average, 1) if comparable_weeks else None
-
-    workout_summary = repo.get_workouts_summary(
-        days=None,
-        start_date=monday.isoformat(),
-        end_date=end_day.isoformat(),
-    )
-    total_workout_records = int(workout_summary.get("total_workouts") or 0)
-    hevy_records = int(workout_summary.get("hevy_workouts") or 0)
-    zepp_records = int(workout_summary.get("zepp_workouts") or 0)
-    other_records = max(0, total_workout_records - hevy_records - zepp_records)
-    source_counts = [
-        {"source": source, "records": count}
-        for source, count in (("Hevy", hevy_records), ("Zepp", zepp_records), ("Outras fontes", other_records))
-        if count > 0
-    ]
-    sleep_values = [
-        int(day["sleep_minutes"])
-        for day in days
-        if day["sleep_eligible"]
-    ]
-    sleep_average = round(sum(sleep_values) / len(sleep_values)) if sleep_values else None
-    checkin_days = sum(day["checkin"] for day in days)
-    step_days = sum(day["step_adherence"] is not None for day in days)
-    step_met = sum(day["step_adherence"] is True for day in days)
-    week_end_text = sunday.strftime("%d/%m/%Y")
-    week_start_text = monday.strftime("%d/%m/%Y")
-    readiness_text = f"{current_average}/100 ({len(scores)} dias comparáveis)" if current_average is not None else "sem dados comparáveis"
-    previous_text = (
-        f"{previous_average}/100 ({len(previous_scores)}/7 dias)"
-        if previous_average is not None else f"dados comparáveis insuficientes ({len(previous_scores)}/7 dias)"
-    )
-    if readiness_delta is not None:
-        previous_text += f"; variação {readiness_delta:+.1f} pontos"
-    sleep_text = (
-        f"{sleep_average // 60}h {sleep_average % 60:02d}min em {len(sleep_values)} noites elegíveis"
-        if sleep_average is not None else "dados elegíveis insuficientes"
-    )
-    training_text = ", ".join(f"{item['source']}: {item['records']} registros" for item in source_counts)
-    if not training_text:
-        training_text = "nenhum registro no período"
-    markdown_lines = [
-        "# Resumo semanal de saúde",
-        f"**Período:** {week_start_text} a {week_end_text} · dados até {end_day.isoformat()} ({timezone_name}) · {'semana em andamento' if end_day < sunday else 'semana fechada'}",
-        "",
-        "## Recuperação",
-        f"- Prontidão média: {readiness_text}.",
-        f"- Semana anterior: {previous_text}.",
-        f"- Cobertura: {len(scores)}/{len(days)} dias pontuáveis comparáveis; {checkin_days} dias com check-in.",
-        f"- Meta de passos atingida em {step_met}/{step_days} dias com medida e meta elegíveis; {len(days) - step_days} dias sem comparação.",
-        "",
-        "## Sono",
-        f"- Média observada: {sleep_text}.",
-        "- Noites ausentes ou sem qualidade elegível não entram na média.",
-        "",
-        "## Treinos registrados",
-        f"- {training_text}.",
-        "- As contagens preservam a origem e ainda não deduplicam sessões importadas por fontes diferentes.",
-        "",
-        "## Evidências diárias",
-        "| Data | Prontidão | Sono elegível | Check-in | Meta de passos |",
-        "|---|---:|---|---|---|",
-    ]
-    for item in days:
-        readiness_value = f"{item['readiness']}/100" if item["readiness"] is not None else "—"
-        sleep_value = (
-            f"{int(item['sleep_minutes']) // 60}h {int(item['sleep_minutes']) % 60:02d}min"
-            if item["sleep_eligible"] else "—"
-        )
-        if item["readiness"] is not None and not item["readiness_comparable"]:
-            readiness_value += " (fora da comparação)"
-        if not item["sleep_eligible"]:
-            sleep_value = _WEEKLY_SLEEP_STATUS.get(item["sleep_status"], "qualidade não elegível")
-        if item["sleep_device_changed"]:
-            sleep_value += " · troca de dispositivo registrada"
-        adherence = {True: "atingida", False: "abaixo da meta", None: "indisponível"}[item["step_adherence"]]
-        checkin = "registrado" if item["checkin"] else "sem registro"
-        markdown_lines.append(f"| {item['date_ref']} | {readiness_value} | {sleep_value} | {checkin} | {adherence} |")
-    if last_readiness:
-        markdown_lines.extend(["", "## Orientação informativa", f"{last_readiness['primary_action']}"])
-    markdown_lines.extend([
-        "",
-        "> A prontidão é uma pontuação interna experimental e não é escala clínica. Este relatório descreve dados observados e não comprova causalidade nem substitui avaliação profissional.",
-    ])
-    return {
-        "week_start": monday.isoformat(),
-        "week_end": sunday.isoformat(),
-        "as_of": end_day.isoformat(),
-        "timezone": timezone_name,
-        "in_progress": end_day < sunday,
-        "coverage": {
-            "days_with_readiness": len(scores),
-            "scored_days": scored_days,
-            "days_elapsed": len(days),
-            "comparable_method": comparison_key is not None,
-        },
-        "average_readiness": current_average,
-        "previous_week": {
-            "week_start": previous_monday.isoformat(),
-            "week_end": previous_sunday.isoformat(),
-            "average_readiness": previous_average,
-            "comparable_days": len(previous_scores),
-            "delta": readiness_delta,
-            "comparable": comparable_weeks,
-        },
-        "days": days,
-        "training": {
-            "session_count": total_workout_records,
-            "record_count": total_workout_records,
-            "sources": [item["source"] for item in source_counts],
-            "source_counts": source_counts,
-            "deduplication": "not_cross_source_deduplicated",
-        },
-        "checkin_days": checkin_days,
-        "step_adherence": {"eligible_days": step_days, "days_meeting_goal": step_met},
-        "report_markdown": "\n".join(markdown_lines),
-    }
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -83,7 +83,7 @@ def build_zepp_daily_record(data_dir, ref_date):
     assert "Treinos persistidos: 2" in result["summary"]
 
     # Consulta no SQLite via repository
-    db_workouts = repo.get_workouts()
+    db_workouts = repo.get_workouts(include_unselected=True)
     assert len(db_workouts) == 2
 
     esteira = next(w for w in db_workouts if w["id"] == str(ts1))
@@ -105,7 +105,7 @@ def build_zepp_daily_record(data_dir, ref_date):
     res = client.get("/api/workouts")
     assert res.status_code == 200
     api_items = res.json()
-    assert len(api_items) == 2
+    assert [item["id"] for item in api_items] == [str(ts1)]
 
 
 def test_zepp_auth_error_friendly_diagnosis(tmp_path):

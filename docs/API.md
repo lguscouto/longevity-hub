@@ -60,7 +60,7 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `POST` | `/api/profile/onboarding-complete` | Proprietário | Marca `onboarding_completed = 1` |
 | `GET` | `/api/checkins` | Proprietário | Lista check-ins subjetivos diários |
 | `GET`, `PUT` | `/api/checkins/{date_ref}` | Proprietário | Consulta ou grava check-in da data `YYYY-MM-DD`; inclui energia, disposição percebida e qualidade subjetiva do sono em escala opcional de 1–5 (valores omitidos por clientes antigos preservam os campos novos) |
-| `GET`, `POST` | `/api/metrics` | Proprietário | Consulta séries (`?days=` ou `start_date`/`end_date` ≤ 90 dias) ou faz upsert diário com proveniência. O POST aceita `rhr_protocol: "awake_resting"` com `rhr_bpm` válido quando a medição ocorreu em repouso acordado. O método fica na proveniência da FC. |
+| `GET`, `POST` | `/api/metrics` | Proprietário | Consulta séries (`?days=` ou `start_date`/`end_date` ≤ 90 dias) ou faz upsert diário com proveniência. O GET inclui `training_sessions` com contagem e minutos das sessões selecionadas por origem no dia. Os campos diários originais mantêm a proveniência. O POST aceita `rhr_protocol: "awake_resting"` com `rhr_bpm` válido quando a medição ocorreu em repouso acordado. O método fica na proveniência da FC. |
 | `GET` | `/api/steps/analytics` \| `/api/metrics/steps/analytics` | Proprietário | Analítica detalhada de passos diários/horários |
 | `GET` | `/api/metrics/sync/status` \| `/api/sync/status` | Progresso e histórico persistido. Com `details=true`, acrescenta o estado e os horários de Zepp, Google Health e Hevy. |
 | `POST` | `/api/metrics/sync/zepp` \| `/api/v1/sync/zepp` | Proprietário | Executa sincronização Zepp (+ ingestão local) sob `file_sync_lock` |
@@ -167,11 +167,12 @@ O `GET /api/n-of-1` recalcula cada experimento a partir dos registros diários a
 ### 3.6 Treinos e Avaliações Físicas
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|
-| `GET` | `/api/workouts` | Proprietário | Lista sessões Zepp/Hevy |
-| `GET` | `/api/workouts/summary` | Proprietário | Resumo agregado de volume, frequência e carga |
+| `GET` | `/api/workouts` | Proprietário | Lista sessões por modalidade com força do Hevy e corrida, caminhada e cardio do Zepp. A seleção antecede os filtros e o limite. |
+| `GET` | `/api/workouts/athlete?start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` | Proprietário | Sessões em ordem decrescente, exercícios, séries, alvos já vinculados e zonas cardíacas Zepp quando presentes. Intervalo inclusivo de até 366 dias. Leitura única consistente, sem importação, associação automática ou dados brutos de GPS. |
+| `GET` | `/api/workouts/summary` | Proprietário | Resumo agregado de volume, frequência e carga sobre a mesma seleção de sessões da listagem. |
 | `GET` | `/api/workouts/hevy/status` | Proprietário | Status de configuração Hevy |
 | `POST` | `/api/workouts/hevy/credentials` | Proprietário | Salva `HEVY_API_KEY` no cofre |
-| `POST` | `/api/workouts/hevy/sync` | Proprietário | Sincroniza treinos da API Hevy |
+| `POST` | `/api/workouts/hevy/sync` | Proprietário | Sincroniza treinos da API Hevy e associa títulos sem vínculo ao catálogo quando há correspondência única. Preserva os vínculos existentes. |
 | `GET` | `/api/workouts/catalog` \| `/api/workouts/catalog/{catalog_id}` | Proprietário | Busca catálogo de 1.300+ exercícios ou detalhe individual |
 | `POST` | `/api/workouts/exercises/link` | Proprietário | Associa manualmente nome do treino a um exercício do catálogo |
 | `GET` | `/api/workouts/{workout_id}` | Proprietário | Detalhe completo com séries e decodificação Zepp |
@@ -220,7 +221,7 @@ Após a confirmação, repita os parâmetros na rota correspondente com o `revie
 | `GET` | `/api/dashboard/day?date_ref=AAAA-MM-DD` | Proprietário | Prontidão experimental `health-scoring@2.1.1`, componentes, confiança, cobertura, fatores, orientação e `sleep_history` rastreável (noites observadas, pesos e penalidade); inclui comparações compatíveis e indicadores com proveniência. Sem data, usa o dia civil no fuso do perfil. Rejeita datas futuras e envia `Cache-Control: no-store`. |
 | `GET` | `/api/dashboard/series?metric=&start_date=AAAA-MM-DD&end_date=AAAA-MM-DD` | Proprietário | Série diária para `readiness`, `sleep_composite`, `hrv_nightly`, `readiness_heart_rate`, `sleep_minutes`, `hrv_ms`, `rhr_bpm`, `steps` e `respiratory_rate_rpm`. Até 366 datas inclusivas. Cada ponto fornece estado, versão, método de medição, valor observado e nota (`value`). |
 | `GET` | `/api/dashboard/insights?date_ref=AAAA-MM-DD&limit=3` | Proprietário | Regras determinísticas versionadas para desvios sustentados de HRV/RHR e déficit de sono 7/14/30 dias, com período e evidências. Retém somente o episódio mais recente por métrica e gera o insight de sono na transição do limite, reduzindo repetição sem estado persistido. `limit` de 1 a 10. Não demonstra causalidade. |
-| `GET` | `/api/dashboard/weekly?week_of=AAAA-MM-DD` | Proprietário | Resumo da semana ISO (segunda a domingo), cobertura e prontidão média apenas entre componentes comparáveis, comparação com a semana anterior somente com pelo menos 4 dias compatíveis em cada período, sono limitado a observações com qualidade elegível e contagens de registros de treino por origem. Retorna `report_markdown` para download manual pela interface; sessões de fontes diferentes ainda não são deduplicadas. Carrega até 60 dias de histórico antes da semana anterior para reproduzir o baseline comparável. Sem data, usa o dia civil do perfil. |
+| `GET` | `/api/dashboard/weekly?week_of=AAAA-MM-DD` | Proprietário | Resumo da semana ISO (segunda a domingo), cobertura e prontidão média apenas entre componentes comparáveis, comparação com a semana anterior somente com pelo menos 4 dias compatíveis em cada período, sono limitado a observações com qualidade elegível e contagens de registros de treino por origem. Retorna `report_markdown` para download manual pela interface; A seleção por modalidade é indicada por `training.deduplication = "source_by_modality"`. Carrega até 60 dias de histórico antes da semana anterior para reproduzir o baseline comparável. Sem data, usa o dia civil do perfil. |
 
 O resumo semanal acrescenta `step_adherence` com dias elegíveis e dias que atingiram a meta. Em `days`, `step_adherence` é `null` quando falta medida ou meta utilizável. `checkin` indica registro no dia, `readiness_comparable` indica inclusão na média, `sleep_status` explica a elegibilidade e `sleep_device_changed` indica uma mudança entre dispositivos conhecidos. [Revisão semanal e piloto](evolucao-fase-7.md)
 

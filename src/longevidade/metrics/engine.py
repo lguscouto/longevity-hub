@@ -976,3 +976,160 @@ def build_observation_context_for_date(
             pass
 
     return inputs, limitations
+
+
+def build_biomarkers_catalog_payload() -> dict[str, Any]:
+    """Retorna o catálogo completo das 67 métricas derivadas agrupadas nas 7 categorias."""
+    from longevidade.metrics.derived_catalog import get_derived_metrics_by_category
+
+    by_category = get_derived_metrics_by_category()
+
+    def _serialize(spec: DerivedMetricSpec) -> dict[str, Any]:
+        return {
+            "id": spec.id,
+            "display_name": spec.display_name,
+            "category": spec.category,
+            "subcategory": spec.subcategory,
+            "definition": spec.definition,
+            "algorithm_version": spec.algorithm_version,
+            "input_keys": spec.input_keys,
+            "output_unit": spec.output_unit,
+            "source_url": spec.source_url,
+            "source_citation": spec.source_citation,
+            "source": spec.source_citation,
+            "reference_range": spec.reference_range,
+            "optimal_range": spec.optimal_range,
+            "evidence_level": spec.evidence_level,
+            "implementation_status": spec.implementation_status,
+            "limitations": spec.limitations,
+            "priority": spec.priority,
+        }
+
+    catalog_list = [_serialize(spec) for spec in DERIVED_METRICS_CATALOG.values()]
+    return {
+        "status": "ok",
+        "total_metrics": len(catalog_list),
+        "metrics": catalog_list,
+        "categories": list(by_category.keys()),
+        "by_category": {cat: [_serialize(s) for s in specs] for cat, specs in by_category.items()},
+    }
+
+
+def compute_derived_biomarkers_snapshot(
+    repo: Any,
+    *,
+    target_date: str | None = None,
+    cohort_variant: str | None = None,
+    cohort: str | None = None,
+    persist: bool = False,
+) -> dict[str, Any]:
+    """Avalia todas as métricas derivadas e séries diretas para a data solicitada."""
+    from longevidade.lab_provenance import CLINICALLY_ELIGIBLE_LAB_ORIGINS
+
+    available_dates = repo.get_distinct_lab_dates(record_origins=CLINICALLY_ELIGIBLE_LAB_ORIGINS)
+    c_var = cohort_variant if isinstance(cohort_variant, str) else None
+    c_alias = cohort if isinstance(cohort, str) else None
+    effective_cohort = (c_var or c_alias or "nhanes").lower().strip()
+
+    if target_date:
+        try:
+            date.fromisoformat(target_date[:10])
+            effective_date = target_date[:10]
+        except (ValueError, TypeError):
+            effective_date = date.today().isoformat()
+    elif available_dates:
+        effective_date = available_dates[0]
+    else:
+        effective_date = date.today().isoformat()
+
+    inputs, pair_limitations = build_observation_context_for_date(
+        repo,
+        effective_date,
+        anthropometry_window_days=7,
+    )
+
+    evaluation_results = evaluate_all_metrics(
+        inputs,
+        measured_at=effective_date,
+        cohort_variant=effective_cohort,
+    )
+
+    if pair_limitations:
+        for res in evaluation_results.values():
+            if res.get("status") in {"calculated", "missing_inputs"}:
+                res["limitations"] = list(res.get("limitations", [])) + pair_limitations
+
+    records_persisted = 0
+    if persist:
+        to_persist = [
+            r for r in evaluation_results.values() if r.get("status") != "not_implemented"
+        ]
+        records_persisted = repo.save_derived_metric_records(to_persist)
+
+    by_category: dict[str, list[dict[str, Any]]] = {
+        "biological_age": [],
+        "metabolic_insulin": [],
+        "inflammation_immune_nutrition": [],
+        "hepatic": [],
+        "cardiovascular_renal": [],
+        "body_composition": [],
+        "direct_biomarkers": [],
+    }
+    for res in evaluation_results.values():
+        metric_spec = DERIVED_METRICS_CATALOG.get(res["metric_id"])
+        cat = metric_spec.category if metric_spec else "direct_biomarkers"
+        if cat in by_category:
+            by_category[cat].append({
+                **res,
+                "display_name": metric_spec.display_name if metric_spec else res["metric_id"],
+                "subcategory": metric_spec.subcategory if metric_spec else "",
+                "definition": metric_spec.definition if metric_spec else "",
+                "priority": metric_spec.priority if metric_spec else "P0",
+                "reference_range": metric_spec.reference_range if metric_spec else None,
+                "optimal_range": metric_spec.optimal_range if metric_spec else None,
+                "source": metric_spec.source_citation if metric_spec else None,
+                "source_citation": metric_spec.source_citation if metric_spec else None,
+                "source_url": metric_spec.source_url if metric_spec else res.get("source_url"),
+                "missing_inputs": res.get("missing_input_keys", []),
+            })
+
+    direct_keys_map = {
+        "total_testosterone": ["total_testosterone", "testosterone_total"],
+        "hematocrit": ["hematocrit", "hematocrit_pct"],
+        "hemoglobin": ["hemoglobin", "hemoglobin_g_dl", "hb"],
+        "hba1c": ["hba1c", "hba1c_pct"],
+        "hs_crp": ["hs_crp", "hscrp", "hscrp_mgl", "hs_crp_mg_l", "pcr_us"],
+    }
+    all_labs = repo.get_lab_results(limit=2000, record_origins=CLINICALLY_ELIGIBLE_LAB_ORIGINS)
+    direct_series: dict[str, list[dict[str, Any]]] = {k: [] for k in direct_keys_map}
+
+    for lab in sorted(all_labs, key=lambda x: str(x.get("collected_at", ""))):
+        k = lab.get("metric_key", "")
+        for target_canonical, aliases in direct_keys_map.items():
+            if k in aliases or k == target_canonical:
+                direct_series[target_canonical].append({
+                    "collected_at": lab.get("collected_at"),
+                    "value": lab.get("value"),
+                    "unit": lab.get("unit"),
+                })
+
+    return {
+        "status": "ok",
+        "measured_at": effective_date,
+        "collected_at": effective_date,
+        "cohort_variant": effective_cohort,
+        "cohort": effective_cohort,
+        "available_dates": available_dates,
+        "metrics": list(evaluation_results.values()),
+        "by_category": by_category,
+        "metrics_by_category": by_category,
+        "direct_biomarkers": direct_series,
+        "direct_biomarkers_series": direct_series,
+        "records_persisted": records_persisted,
+        "context": {
+            "inputs_count": len(inputs),
+            "paired_limitations": pair_limitations,
+            "chronological_age": inputs.get("age_years"),
+            "biological_sex": inputs.get("sex"),
+        },
+    }

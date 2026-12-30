@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import numpy as np
 
 from longevidade.algorithms.n_of_1 import analyze_n_of_1
+from longevidade.db.workout_policy import WORKOUT_FILTER
 from longevidade.context.experiments import experiment_bounds
 from longevidade.context.models import (
     BeforeAfterAnalysisResponse,
@@ -155,10 +156,10 @@ def extract_period_lifestyle_data(
 
     # 2. Treinos: tabela workouts e health_events (workouts)
     cur = conn.execute(
-        """
+        f"""
         SELECT workout_date, duration_min, volume_kg
         FROM workouts
-        WHERE workout_date >= ? AND workout_date <= ?;
+        WHERE workout_date >= ? AND workout_date <= ? AND {WORKOUT_FILTER};
         """,
         (start_str, end_str),
     )

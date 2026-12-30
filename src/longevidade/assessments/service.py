@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from longevidade.db.repository import LongevityRepository
+from longevidade.db.workout_policy import WORKOUT_FILTER
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_MIME_TYPES = {
@@ -1311,6 +1312,7 @@ def _fetch_interval_activity(
                     COALESCE(SUM(calories), 0) AS total_calories
                 FROM workouts
                 WHERE substr(workout_date, 1, 10) >= ? AND substr(workout_date, 1, 10) {op} ?
+                  AND {WORKOUT_FILTER}
                 """,
                 (start_date, end_date),
             ).fetchone()

@@ -10,6 +10,7 @@ import { OverviewSection } from './components/OverviewSection'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 // Lazy-loaded heavy components
+const Neofuturista = lazy(() => import('./components/neofuturista/Panel'))
 const PhenoAgeWidget = lazy(() => import('./components/PhenoAgeWidget').then(m => ({ default: m.PhenoAgeWidget })))
 const LongevityPanel = lazy(() => import('./components/dashboard/LongevityPanel').then(m => ({ default: m.LongevityPanel })))
 const LabResultsTable = lazy(() => import('./components/LabResultsTable').then(m => ({ default: m.LabResultsTable })))
@@ -71,7 +72,8 @@ import { DailyCheckinStrip } from './components/dashboard/DailyCheckinStrip'
 import { HealthHeatmap, HubInsights, WeeklySummary } from './components/dashboard/HubFollowup'
 import { calendarRange } from './components/dashboard/dateRange'
 import {
-  DASHBOARD_MODELS,
+  DASHBOARD_OPTIONS,
+  type DashboardModel,
   DASHBOARD_STORAGE_KEY,
   readDashboardPreferences,
   type CustomModel,
@@ -85,6 +87,7 @@ type Tab =
   | 'today'
   | 'timeline'
   | 'workouts'
+  | 'neofuturista'
   | 'labs'
   | 'biomarkers'
   | 'steps'
@@ -133,8 +136,7 @@ type DailyMetric = {
   training_load_rolling?: number | null
   training_load_optimal_min?: number | null
   training_load_optimal_max?: number | null
-  workout_count?: number | null
-  workout_duration_min?: number | null
+  training_sessions?: { count: number; duration_min: number }
   calories?: number | null
   source?: string | null
   metric_provenance?: Record<string, MetricProvenanceEntry>
@@ -158,6 +160,7 @@ const VALID_TABS: Tab[] = [
   'today',
   'timeline',
   'workouts',
+  'neofuturista',
   'labs',
   'biomarkers',
   'steps',
@@ -1044,6 +1047,12 @@ export default function App({
     setGuidanceRevision((prev) => prev + 1)
   }
 
+  const selectDashboard = (model: DashboardModel) => {
+    // O painel independente usa a rota para manter o último modelo do Hub disponível no retorno.
+    if (model !== 'neofuturista') setDashboardPreferences(current => ({ ...current, active: model }))
+    handleSelectTab(model === 'neofuturista' ? 'neofuturista' : 'overview')
+  }
+
   const saveDashboardLayout = (layout: DashboardLayout) => {
     const model = dashboardPreferences.active
     if (model === 'classic') return
@@ -1192,7 +1201,7 @@ export default function App({
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-radius-md text-base font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-slate-100">
               <span>Treino</span>
               <span className="text-sm font-normal text-slate-600 dark:text-slate-400">
-                {customMetricsState === 'loading' ? 'Carregando…' : customMetricsState === 'error' ? 'Indisponível' : customActiveMetric?.workout_count == null ? 'Sem registro' : customActiveMetric.workout_count > 0 ? 'Realizado' : 'Sem treino registrado'}
+                {customMetricsState === 'loading' ? 'Carregando…' : customMetricsState === 'error' ? 'Indisponível' : !customActiveMetric?.training_sessions ? 'Sem registro' : customActiveMetric.training_sessions.count > 0 ? 'Realizado' : 'Sem treino registrado'}
               </span>
             </summary>
             <div className="pt-3">
@@ -1201,8 +1210,8 @@ export default function App({
                 rollingLoad={customActiveMetric?.training_load_rolling}
                 optimalMin={customActiveMetric?.training_load_optimal_min}
                 optimalMax={customActiveMetric?.training_load_optimal_max}
-                workoutCount={customActiveMetric?.workout_count}
-                workoutDurationMin={customActiveMetric?.workout_duration_min}
+                workoutCount={customActiveMetric?.training_sessions?.count}
+                workoutDurationMin={customActiveMetric?.training_sessions?.duration_min}
               />
             </div>
           </details>
@@ -1285,6 +1294,13 @@ export default function App({
     }
   }
 
+  if (activeTab === 'neofuturista') {
+    return <ErrorBoundary>
+      <Suspense fallback={<LoadingIndicator label="Carregando Neofuturista…" />}>
+        <Neofuturista profile={profile} today={todayDate} navigate={handleSelectTab} onModelChange={selectDashboard} />
+      </Suspense>
+    </ErrorBoundary>
+  }
   return (
     <div className="min-h-screen bg-surface-canvas text-content-primary pb-24 sm:pb-12 font-sans">
       {createPortal(<DailyCheckinCard selectedDate={selectedDate} onCheckinUpdated={handleCheckinUpdated} />, checkinPortalContainer)}
@@ -1388,10 +1404,10 @@ export default function App({
                         id="dashboard-model"
                         aria-label="Modelo"
                         value={dashboardPreferences.active}
-                        onChange={event => setDashboardPreferences(current => ({ ...current, active: event.target.value as DashboardPreferences['active'] }))}
+                        onChange={event => selectDashboard(event.target.value as DashboardModel)}
                         className="min-h-11 py-1.5 text-xs font-semibold"
                       >
-                        {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        {Object.entries(DASHBOARD_OPTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </Select>
                     </div>
                     <button
@@ -1511,8 +1527,8 @@ export default function App({
                       rollingLoad={activeMetric?.training_load_rolling}
                       optimalMin={activeMetric?.training_load_optimal_min}
                       optimalMax={activeMetric?.training_load_optimal_max}
-                      workoutCount={activeMetric?.workout_count}
-                      workoutDurationMin={activeMetric?.workout_duration_min}
+                      workoutCount={activeMetric?.training_sessions?.count}
+                      workoutDurationMin={activeMetric?.training_sessions?.duration_min}
                     />
                   </div>
                   <EnergyCircadianWidget selectedDate={selectedDate} />
@@ -1570,7 +1586,7 @@ export default function App({
                 daysRange={daysRange}
                 onDateChange={setSelectedDate}
                 onDaysRangeChange={setDaysRange}
-                onModelChange={model => setDashboardPreferences(current => ({ ...current, active: model }))}
+                onModelChange={selectDashboard}
                 renderWidget={renderCustomWidget}
                 storageError={dashboardStorageError}
                 metricLoadError={customMetricsError}

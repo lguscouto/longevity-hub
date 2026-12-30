@@ -14,3 +14,4 @@ requests>=2.31.0
 keyring>=25.0.0
 reportlab>=4.0.0
 cryptography>=42.0.0
+mcp>=2.0.0,<3

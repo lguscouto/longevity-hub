@@ -48,8 +48,9 @@ export const FAVORITE_METRICS = {
   energy_perceived: 'Disposição',
 } as const
 
-export type DashboardModel = keyof typeof DASHBOARD_MODELS
-export type CustomModel = Exclude<DashboardModel, 'classic'>
+export const DASHBOARD_OPTIONS = { ...DASHBOARD_MODELS, neofuturista: 'Neofuturista' } as const
+export type DashboardModel = keyof typeof DASHBOARD_OPTIONS
+export type CustomModel = Exclude<DashboardModel, 'classic' | 'neofuturista'>
 export type WidgetId = keyof typeof WIDGET_LABELS
 export type TrendMetric = keyof typeof TREND_METRICS
 export type FavoriteMetric = keyof typeof FAVORITE_METRICS
@@ -59,7 +60,7 @@ export type WidgetWidth = 'normal' | 'full'
 export type DashboardWidget = { id: WidgetId; area: WidgetArea; width: WidgetWidth }
 export type DashboardLayout = { widgets: DashboardWidget[]; trendMetric: TrendMetric }
 export type DashboardPreferences = {
-  active: DashboardModel
+  active: keyof typeof DASHBOARD_MODELS
   layouts: Record<CustomModel, DashboardLayout>
   favoriteMetrics: FavoriteMetric[]
 }
@@ -132,7 +133,7 @@ export function readDashboardPreferences(): DashboardPreferences {
     stored = null
   }
   const active = isRecord(stored) && typeof stored.active === 'string' && hasOwn(DASHBOARD_MODELS, stored.active)
-    ? stored.active as DashboardModel : 'classic'
+    ? stored.active as DashboardPreferences['active'] : 'classic'
   const layouts = isRecord(stored) && isRecord(stored.layouts) ? stored.layouts : {}
   const favoriteMetrics = isRecord(stored) && Array.isArray(stored.favoriteMetrics)
     ? [...new Set(stored.favoriteMetrics.filter((metric): metric is FavoriteMetric =>

@@ -10,6 +10,7 @@ import sqlite3
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
+from longevidade.db.workout_policy import EVENT_FILTER
 
 from longevidade.context.models import (
     HealthEvent,
@@ -82,7 +83,7 @@ def query_timeline_events(
     filters: TimelineQueryFilter,
 ) -> Tuple[int, List[HealthEvent], List[TimelineSummaryDay]]:
     """Consulta paginada de eventos na Timeline com agrupamento por dia e enriquecimento de métricas."""
-    conditions = ["1=1"]
+    conditions = [EVENT_FILTER]
     params: List[Any] = []
 
     if filters.start_date:
@@ -197,9 +198,10 @@ def query_weekly_summaries(
     metrics_map = {r["date_ref"]: dict(r) for r in m_rows}
 
     # Busca eventos relevantes no período
-    ev_sql = """
+    ev_sql = f"""
         SELECT * FROM health_events
         WHERE date_ref >= ? AND date_ref <= ?
+          AND {EVENT_FILTER}
           AND (significance IN ('notável', 'significativa') OR category IN ('intervention', 'clinical', 'exercise'))
         ORDER BY date_ref DESC, timestamp DESC;
     """
@@ -316,9 +318,9 @@ def query_monthly_summaries(
 
         # Eventos do mês
         ev_cur = conn.execute(
-            """
+            f"""
             SELECT * FROM health_events
-            WHERE date_ref LIKE ?
+            WHERE date_ref LIKE ? AND {EVENT_FILTER}
             ORDER BY date_ref DESC, timestamp DESC;
             """,
             (f"{month_str}%",),

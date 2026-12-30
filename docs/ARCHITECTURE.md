@@ -16,6 +16,7 @@ flowchart LR
     DOM --> INT["Integrações Internas<br/>Zepp | Google Health v4 | Hevy"]
     DOM --> LLM["Copiloto IA (BYOK)<br/>OpenRouter | OpenAI | Anthropic"]
     CRON["Agendador Windows<br/>Longevidade_DailySync (07h / 21h)"] -->|"file_sync_lock"| DOM
+    MCP["Agentes IA Locais<br/>MCP stdio (longevidade.mcp)"] --> DOM
     UI -->|"dashboard/day · series · insights · weekly"| API
 ```
 
@@ -24,7 +25,7 @@ flowchart LR
 ## 2. Tecnologias Reais
 
 - **Frontend:** React 19, TypeScript (`strict: true`), Vite 8 (dev em `:8886` com proxy `/api` → `:8887`), Tailwind CSS 4, Recharts 3, Lucide Icons, Fontsource (`Plus Jakarta Sans Variable`, `JetBrains Mono Variable`).
-- **Backend HTTP:** Python `>=3.10` (`.venv` local em `3.14.6`, CI em `3.11`), FastAPI (`0.165+`), Uvicorn (`--no-proxy-headers`), Pydantic v2.
+- **Backend HTTP & MCP:** Python `>=3.11` (`.venv` local em `3.14.6`, CI em `3.11` e `3.14`), FastAPI (`0.165+`), Uvicorn (`--no-proxy-headers`), Pydantic v2, SDK oficial MCP Python v2 (`mcp>=2.0.0,<3`).
 - **Domínio & Ciência de Dados:** `numpy`, `pandas`, `scipy`, `pypdfium2` + `Pillow` (+ Tesseract CLI opcional para OCR), `reportlab`, `cryptography`, `keyring`, `requests`.
 - **Persistência:** SQLite local em modo WAL (`data/longevity.sqlite3`), sem ORM; SQL explícito e migrações versionadas via `PRAGMA user_version`.
 - **Qualidade & Testes:** `pytest` + `TestClient` + `ruff` (backend), `eslint` + `tsc --noEmit` + `vitest` + `audit-design-system.mjs` + `playwright` (frontend), GitHub Actions ([ci.yml](file:///e:/hermes/longevidade/.github/workflows/ci.yml)).
@@ -53,7 +54,8 @@ longevidade/
 │   ├── db/                                        # schema.py, migrations.py (v1..v29), repository.py
 │   ├── algorithms/                                # phenoage, phenoage_panel, kdm/calculators, daily_guidance, n_of_1, cgm_metrics, personal_baseline
 │   ├── calculators/                               # kdm_age, energy_and_stress, circadian, cardio_ratios, physiological_targets
-│   ├── metrics/                                   # derived_catalog (67 métricas), engine, scoring.py Hub 3.0, unit_conversion, catalog
+│   ├── metrics/                                   # derived_catalog (67 métricas), engine, dashboard_service, steps_analytics, scoring.py Hub 3.0, unit_conversion, catalog
+│   ├── mcp/                                       # Servidor MCP local stdio (server.py, __main__.py, config.py, services/*)
 │   ├── ingestion/                                 # zepp_importer, zepp_workout_decoder, zepp_strength_catalog, google_importer, google_health_client, hevy_client, lab_parser, lab_normalization, lab_preview_worker
 │   ├── integrations/google_health/                # Cliente v4, OAuth state, registry de DataTypes, webhooks e assinatura ECDSA
 │   ├── context/                                   # Timeline, eventos, backfill, baselines, change_detection, confounders, personal_associations, safe_reconcile
@@ -99,6 +101,10 @@ longevidade/
 ### 5.2 Sincronização concorrente (`HTTP` / `Agendada` / `Webhook`)
 1. `scripts/run_scheduled_sync.py` (07:00 e 21:00), `POST /api/metrics/sync/*` ou `POST /api/google-health/webhook` adquirem `file_sync_lock` (`src/longevidade/sync_lock.py`).
 2. Zepp, Google Health API v4 e Hevy são executados em sequência no endpoint combinado. O estado em memória expõe `current_source` e `source_statuses` por `GET /api/sync/status`; a requisição principal continua síncrona e não informa percentual nem progresso por registro.
+
+Na sincronização exclusiva, combinada ou agendada do Hevy, o repositório grava treinos, exercícios, séries e novos vínculos na mesma transação. A cada lote consultado, inclusive vazio, revisa os títulos distintos do histórico do Hevy sem vínculo. O pareamento exige um nome completo e único no catálogo, uma equivalência explícita ou uma tradução com os mesmos termos. Títulos ambíguos permanecem disponíveis para associação manual. Os vínculos existentes têm precedência.
+
+A [regra de origem](../src/longevidade/db/workout_policy.py) seleciona força do Hevy e corrida, caminhada e cardio do relógio via Zepp. A modalidade explícita de cardio prevalece quando o Zepp registra HIIT na categoria de força. As demais modalidades seguem a classificação original. O filtro antecede a paginação e a agregação em Treinos, Neofuturista, resumos, linha do tempo e análises. A ingestão, a reconciliação e o detalhe por ID preservam os registros originais.
 3. Zepp é processado via snapshots com manifesto SHA-256 (`--fetch-only`); Google Health API v4 utiliza estado incremental em `google_health_sync_state` e `health_data_points`.
 4. `LongevityRepository.project_daily_import` insere evidências e seleciona as novas observações de Google Health e Zepp na mesma transação que atualiza valor e proveniência. A [política de seleção](evolucao-fase-4.md) ordena observações sem depender da ordem de ingestão. O registro manual mantém o contrato de atualização parcial. Falhas de inicialização/importação da API não são mascaradas como sucesso do importador legado por arquivo.
 
@@ -133,6 +139,10 @@ O resultado é entregue na resposta imediata. No modo mínimo, os registros de h
 `context/experiments.py` lê valores diários e qualidade por métrica no mesmo snapshot SQLite para cada experimento. A API e o resumo para consulta (Markdown e PDF) compartilham essa leitura e o cálculo de `algorithms/n_of_1.py`. A camada descritiva produz séries e cobertura. A estimativa Welch/d de Cohen segue os critérios de disponibilidade documentados. O endpoint de fatores de influência descreve diferenças nos registros contextuais dos dias decorridos, sem ajustar a estimativa. [Método e limites](importacao-laudos-e-exportacao.md#histórico-e-experimentos)
 
 ---
+
+### 5.6 Neofuturista
+
+O seletor de modelos de Hoje abre `#neofuturista` em módulo independente. A rota preserva o último modelo de Hoje para o retorno pelo botão Hub. O painel consulta o intervalo anual em `/api/workouts/athlete` e filtra em memória os períodos menores. O calendário consulta apenas as datas visíveis. A consulta usa duas leituras SQLite em uma transação com `query_only`, sem alterar o catálogo. Three.js é carregado sob demanda para o mapa muscular e a esfera. A esfera usa Canvas 2D quando falta WebGL 2. [Regras dos gráficos e procedência](neofuturista.md)
 
 ## 6. Ambientes, Versionamento e Decisões
 

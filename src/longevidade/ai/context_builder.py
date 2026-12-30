@@ -11,6 +11,7 @@ from typing import Any, Dict
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from longevidade.db.repository import LongevityRepository
+from longevidade.db.workout_policy import EVENT_FILTER
 from longevidade.calculators.kdm_age import (
     build_kdm_history_rows,
     calculate_kdm_biological_age,
@@ -339,9 +340,10 @@ def build_patient_clinical_context(
             )
             if cur.fetchone():
                 cur = conn.execute(
-                    """
+                    f"""
                     SELECT date_ref, time_ref, category, event_type, title, description, significance, source
                     FROM health_events
+                    WHERE {EVENT_FILTER}
                     ORDER BY date_ref DESC, time_ref DESC
                     LIMIT ?;
                     """,

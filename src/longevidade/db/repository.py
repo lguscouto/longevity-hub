@@ -30,6 +30,7 @@ from longevidade.metrics.provenance import (
     COMPANIONS, OBSERVATION_PREFIX, SLEEP_SESSION_FIELDS, build_observation, measurement_time, observation_rank,
 )
 from longevidade.ingestion.google_revisions import deleted_key, logical_key, prepare_google_versions
+from longevidade.db.workout_policy import WORKOUT_FILTER
 from longevidade.lab_provenance import (
     normalize_lab_record_origin,
 )
@@ -2536,6 +2537,10 @@ class LongevityRepository:
             return int(row[0]) if row and row[0] is not None else None
 
     def upsert_workouts(self, workouts: List[Dict[str, Any]]) -> int:
+        with self._get_connection() as conn, conn:
+            return self._upsert_workouts(conn, workouts)
+
+    def _upsert_workouts(self, conn: sqlite3.Connection, workouts: List[Dict[str, Any]]) -> int:
         if not workouts:
             return 0
 
@@ -2621,20 +2626,13 @@ class LongevityRepository:
         if not rows:
             return 0
 
-        with self._get_connection() as conn:
-            conn.executemany(sql, rows)
-            conn.commit()
-            return len(rows)
+        conn.executemany(sql, rows)
+        return len(rows)
 
     def upsert_hevy_workouts(self, workouts: List[Dict[str, Any]]) -> int:
         """Upserta treinos do Hevy com seus respectivos exercícios e séries de forma transacional."""
-        if not workouts:
-            return 0
-
-        # Primeiro upserta a tabela principal workouts
-        self.upsert_workouts(workouts)
-
-        with self._get_connection() as conn:
+        with self._get_connection() as conn, conn:
+            self._upsert_workouts(conn, workouts)
             for w in workouts:
                 workout_id = str(w.get("id"))
                 exercises = w.get("exercises") or []
@@ -2682,7 +2680,15 @@ class LongevityRepository:
                         set_rows,
                     )
 
-            conn.commit()
+            # Reprocessa títulos antigos quando o catálogo ganha novas correspondências.
+            pending = conn.execute("""
+                SELECT DISTINCT e.title
+                FROM workout_exercises e
+                JOIN workouts w ON w.id = e.workout_id
+                LEFT JOIN exercise_mappings m ON m.exercise_title = e.title
+                WHERE w.source = 'Hevy' AND m.exercise_title IS NULL
+            """).fetchall()
+            self._ensure_titles_mapped(conn, [row["title"] for row in pending])
             return len(workouts)
 
     def get_workout_details(self, workout_id: str) -> Optional[Dict[str, Any]]:
@@ -2716,8 +2722,14 @@ class LongevityRepository:
             titles = [ex["title"] for ex in exercises if ex.get("title")]
             catalog_by_title: Dict[str, Dict[str, Any]] = {}
             if titles:
-                self._ensure_titles_mapped(conn, titles)
                 placeholders = ",".join("?" for _ in titles)
+                mapped = conn.execute(
+                    f"SELECT exercise_title FROM exercise_mappings WHERE exercise_title IN ({placeholders})",
+                    titles,
+                )
+                existing = {row["exercise_title"] for row in mapped}
+                with conn:
+                    self._ensure_titles_mapped(conn, [title for title in titles if title not in existing])
                 map_sql = f"""
                 SELECT m.exercise_title, c.*
                 FROM exercise_mappings m
@@ -2767,6 +2779,43 @@ class LongevityRepository:
             workout["exercises"] = exercises
             return workout
 
+    def athlete_sessions(self, start: str, end: str) -> list[dict[str, Any]]:
+        """Snapshot sem importação ou criação automática de vínculos de catálogo."""
+        with self._get_connection() as conn:
+            conn.execute("PRAGMA query_only = ON")
+            conn.execute("BEGIN")
+            sessions = {
+                row["id"]: {**dict(row), "exercises": []}
+                for row in conn.execute(f"""
+                    SELECT id, workout_date, workout_time, title, category, activity_type,
+                           duration_min, calories, distance_km, avg_hr, max_hr, source,
+                           volume_kg, sets_count, raw_json
+                    FROM workouts WHERE workout_date BETWEEN ? AND ? AND {WORKOUT_FILTER}
+                    ORDER BY workout_date DESC, workout_time DESC, id
+                """, (start, end))
+            }
+            exercises: dict[str, dict[str, Any]] = {}
+            for row in conn.execute(f"""
+                SELECT e.workout_id, e.id, e.title, c.target, s.id AS set_id,
+                       s.reps, s.weight_kg, s.set_type
+                FROM workouts
+                JOIN workout_exercises e ON e.workout_id = workouts.id
+                LEFT JOIN exercise_mappings m ON m.exercise_title = e.title
+                LEFT JOIN exercise_catalog c ON c.id = m.catalog_exercise_id
+                LEFT JOIN workout_sets s ON s.exercise_id = e.id AND s.workout_id = workouts.id
+                WHERE workouts.workout_date BETWEEN ? AND ? AND {WORKOUT_FILTER}
+                ORDER BY e.exercise_index, s.set_index
+            """, (start, end)):
+                key = row["id"]
+                if key not in exercises:
+                    exercises[key] = {"title": row["title"], "target": row["target"], "sets": []}
+                    sessions[row["workout_id"]]["exercises"].append(exercises[key])
+                if row["set_id"] is not None:
+                    exercises[key]["sets"].append({
+                        "reps": row["reps"], "weight_kg": row["weight_kg"], "set_type": row["set_type"],
+                    })
+            return list(sessions.values())
+
     def get_workouts(
         self,
         limit: int = 50,
@@ -2775,8 +2824,10 @@ class LongevityRepository:
         end_date: Optional[str] = None,
         source: Optional[str] = None,
         search: Optional[str] = None,
+        *,
+        include_unselected: bool = False,
     ) -> List[Dict[str, Any]]:
-        conditions: list[str] = []
+        conditions = [] if include_unselected else [WORKOUT_FILTER]
         params: list[Any] = []
 
         if category and category.strip().lower() not in ("todas", "all", "todos"):
@@ -2816,6 +2867,16 @@ class LongevityRepository:
             rows = conn.execute(sql, params).fetchall()
             return [dict(r) for r in rows]
 
+    def workout_days(self, start: str, end: str) -> dict[str, dict[str, Any]]:
+        """Agrupa por dia as sessões selecionadas pela regra de origem."""
+        with self._get_connection() as conn:
+            rows = conn.execute(f"""
+                SELECT workout_date, COUNT(*) AS count, ROUND(SUM(duration_min), 2) AS duration_min
+                FROM workouts WHERE workout_date BETWEEN ? AND ? AND {WORKOUT_FILTER}
+                GROUP BY workout_date
+            """, (start, end))
+            return {r["workout_date"]: {"count": r["count"], "duration_min": r["duration_min"]} for r in rows}
+
     def get_workouts_summary(
         self,
         days: Optional[int] = 30,
@@ -2824,7 +2885,7 @@ class LongevityRepository:
         end_date: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Calcula os KPIs agregados de treinos para o dashboard (volume, duração, calorias, frequência)."""
-        conditions: list[str] = []
+        conditions = [WORKOUT_FILTER]
         params: list[Any] = []
 
         if start_date:
@@ -2849,8 +2910,8 @@ class LongevityRepository:
         sql = f"""
         SELECT
             COUNT(*) AS total_workouts,
-            SUM(CASE WHEN source = 'Hevy' THEN 1 ELSE 0 END) AS hevy_workouts,
-            SUM(CASE WHEN source = 'Zepp' THEN 1 ELSE 0 END) AS zepp_workouts,
+            COUNT(CASE WHEN source = 'Hevy' COLLATE NOCASE THEN 1 END) AS hevy_workouts,
+            COUNT(CASE WHEN source = 'Zepp' COLLATE NOCASE THEN 1 END) AS zepp_workouts,
             COALESCE(SUM(volume_kg), 0.0) AS total_volume_kg,
             COALESCE(SUM(duration_min), 0.0) AS total_duration_min,
             COALESCE(SUM(calories), 0) AS total_calories,
@@ -2886,41 +2947,23 @@ class LongevityRepository:
         if not titles:
             return
 
-        placeholders = ",".join("?" for _ in titles)
-        existing_rows = conn.execute(
-            f"SELECT exercise_title FROM exercise_mappings WHERE exercise_title IN ({placeholders});",
-            titles,
-        ).fetchall()
-        mapped_set = {r[0] for r in existing_rows}
-        unmapped = [t for t in titles if t not in mapped_set]
-
-        if not unmapped:
-            return
-
-        # Carrega catálogo simplificado para pareamento
-        cat_rows = conn.execute("SELECT id, name, equipment FROM exercise_catalog;").fetchall()
+        cat_rows = conn.execute("SELECT id, name FROM exercise_catalog;").fetchall()
         if not cat_rows:
             return
 
-        cat_items = [{"id": r[0], "name": r[1], "equipment": r[2]} for r in cat_rows]
+        from longevidade.exercises.matcher import resolve_catalog_titles
 
-        from longevidade.exercises.matcher import match_exercise_title
-
-        to_insert = []
-        for title in unmapped:
-            matched_id, score = match_exercise_title(title, cat_items)
-            if matched_id:
-                to_insert.append((title, matched_id, 0, score))
+        to_insert = resolve_catalog_titles(titles, [(r["id"], r["name"]) for r in cat_rows])
 
         if to_insert:
             conn.executemany(
                 """
-                INSERT OR REPLACE INTO exercise_mappings (exercise_title, catalog_exercise_id, is_manual, confidence)
-                VALUES (?, ?, ?, ?);
+                INSERT INTO exercise_mappings (exercise_title, catalog_exercise_id, is_manual, confidence)
+                VALUES (?, ?, 0, 1.0)
+                ON CONFLICT(exercise_title) DO NOTHING;
                 """,
                 to_insert,
             )
-            conn.commit()
 
     def get_exercise_catalog(
         self,

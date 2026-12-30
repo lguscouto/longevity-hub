@@ -2,7 +2,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button, Select } from '../ui'
 import { DateNavigator } from '../DateNavigator'
-import { DASHBOARD_MODELS, type CustomModel, type DashboardLayout, type DashboardModel, type WidgetArea, type WidgetId } from './preferences'
+import { DASHBOARD_MODELS, DASHBOARD_OPTIONS, type CustomModel, type DashboardLayout, type DashboardModel, type WidgetArea, type WidgetId } from './preferences'
 import '../BioIntelligenceTheme.css'
 import './Hub3BioIntelligence.css'
 
@@ -72,7 +72,7 @@ export function CustomDashboard({
         <label htmlFor={id} className="sr-only">Modelo</label>
         <Select id={id} className="min-h-11" aria-label="Modelo" value={model}
           onChange={event => onModelChange(event.target.value as DashboardModel)}>
-          {Object.entries(DASHBOARD_MODELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {Object.entries(DASHBOARD_OPTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>
       </div>
       <Button size="sm" variant="outline" onClick={onCustomize}

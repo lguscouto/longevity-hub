@@ -7,6 +7,7 @@ from longevidade.exercises.matcher import (
     build_media_urls,
     match_exercise_title,
     normalize_string,
+    resolve_catalog_titles,
     translate_pt_to_en,
 )
 
@@ -46,6 +47,25 @@ def test_matcher_matching_accuracy():
     matched_id, score = match_exercise_title("Cadeira Extensora (Máquina)", catalog_sample)
     assert matched_id == "0585"
     assert score > 0.4
+
+
+def test_catalog_links_require_unique_complete_names():
+    catalog = [
+        ("1", "barbell curl"),
+        ("2", "barbell reverse curl"),
+        ("3", "ez barbell curl"),
+        ("4", "cable straight arm pulldown"),
+        ("5", "cable seated high row (v-bar)"),
+        ("6", "lever preacher curl"),
+        ("7", "lever seated row"),
+        ("8", "lever seated row"),
+    ]
+    titles = [
+        "Rosca Invertida (Barra)", "Rosca Direta (Barra W)",
+        "Puxada com Braços Estendidos (Cabo)", "Remada Sentada com Pegada em V (Cabo)",
+        "Rosca Scott (Máquina)", "Remada Sentada (Máquina)", "Rosca inventada", "Rosca Invertida (Barra)",
+    ]
+    assert resolve_catalog_titles(titles, catalog) == list(zip(titles[:5], ["2", "3", "4", "5", "6"]))
 
 
 def test_build_media_urls():

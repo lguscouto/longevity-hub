@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from longevidade.context.events import get_user_timezone
 from longevidade.context.models import HealthEvent
 from longevidade.context.timeline import _row_to_event
+from longevidade.db.workout_policy import EVENT_FILTER
 
 
 @dataclass(frozen=True)
@@ -197,9 +198,9 @@ def find_candidate_events_for_metric(
     # Busca eventos nos últimos 14 dias para cobrir a maior janela possível
     min_date = (ref_local - timedelta(days=14)).strftime("%Y-%m-%d")
     cur = conn.execute(
-        """
+        f"""
         SELECT * FROM health_events
-        WHERE date_ref >= ? AND date_ref <= ?
+        WHERE date_ref >= ? AND date_ref <= ? AND {EVENT_FILTER}
         ORDER BY timestamp DESC;
         """,
         (min_date, target_date),

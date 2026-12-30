@@ -200,6 +200,95 @@ def translate_pt_to_en(normalized_title: str) -> str:
     return " ".join(translated.split())
 
 
+# Equivalências completas para variantes em que a tradução literal perde a
+# pegada, a posição ou o equipamento. As chaves usam normalize_string.
+_CATALOG_ALIASES = {
+    "abdominal na maquina": "lever seated crunch",
+    "aberturas invertidas de ombro posterior na maquina": "lever seated reverse fly",
+    "agachamento livre": "barbell full squat",
+    "agachamento barra": "barbell full squat",
+    "agachamento hack maquina": "sled hack squat",
+    "agachamento no smith maquina": "smith squat",
+    "agachamento smith": "smith squat",
+    "barra fixa": "pull-up",
+    "bench dip": "bench dip (knees bent)",
+    "cadeira extensora maquina": "lever leg extension",
+    "cadeira flexora maquina": "lever seated leg curl",
+    "cadeira abdutora maquina": "lever seated hip abduction",
+    "cadeira adutora maquina": "lever seated hip adduction",
+    "mesa flexora maquina": "lever lying leg curl",
+    "crucifixo invertido maquina": "lever seated reverse fly",
+    "crucifixo no voador maquina": "lever seated fly",
+    "pec deck": "lever seated fly",
+    "peck deck": "lever seated fly",
+    "desenvolvimento halter": "dumbbell seated shoulder press",
+    "desenvolvimento halteres": "dumbbell seated shoulder press",
+    "desenvolvimento no smith maquina": "smith shoulder press",
+    "elevacao frontal da bolacha": "weighted front raise",
+    "elevacao de panturrilha sentado maquina": "lever seated calf raise",
+    "elevacao de panturrilha em pe maquina": "lever standing calf raise",
+    "elevacao das pernas em barras paralelas": "vertical leg raise (on parallel bars)",
+    "hiperextensao lombar": "hyperextension",
+    "maquina de fundos sentado": "lever seated dip",
+    "mergulho sentado maquina": "lever seated dip",
+    "peito na paralela": "chest dip (on dip-pull-up cage)",
+    "pullover maquina": "lever pullover",
+    "puxada alta na polia maquina": "lever front pulldown",
+    "puxada alta cabo": "cable pulldown",
+    "puxada alta pegada triangulo": "cable lateral pulldown with v-bar",
+    "puxada alta pegada fechada cabo": "cable lateral pulldown with v-bar",
+    "puxada com bracos estendidos cabo": "cable straight arm pulldown",
+    "remada sentada com pegada em v cabo": "cable seated high row (v-bar)",
+    "remada sentada maquina": "lever seated row",
+    "remada corda sentado": "cable rope seated row",
+    "remada halter": "dumbbell one arm bent-over row",
+    "remada iso lateral maquina": "lever unilateral row",
+    "remada na barra t": "lever t bar row",
+    "remadas dobradas barra": "barbell bent over row",
+    "rosca direta barra": "barbell curl",
+    "rosca direta barra w": "ez barbell curl",
+    "rosca direta na barra w": "ez barbell curl",
+    "rosca direta cabo": "cable curl",
+    "rosca direta na polia": "cable curl",
+    "rosca direta halter": "dumbbell biceps curl",
+    "rosca inclinada halter": "dumbbell incline biceps curl",
+    "rosca invertida barra": "barbell reverse curl",
+    "rosca invertida halter": "dumbbell standing reverse curl",
+    "rosca scott maquina": "lever preacher curl",
+    "supino inclinado halter": "dumbbell incline bench press",
+    "supino inclinado na maquina": "lever incline chest press",
+    "triceps testa barra": "barbell lying triceps extension",
+    "triceps na paralela": "triceps dip",
+    "tricipes na paralela do graviton maquina": "assisted triceps dip (kneeling)",
+    "triceps na polia": "cable pushdown",
+}
+
+
+def resolve_catalog_titles(titles: List[str], catalog: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
+    """Resolve nomes completos e únicos, sem escolher por semelhança parcial."""
+    by_name: Dict[str, List[str]] = {}
+    by_words: Dict[Tuple[str, ...], List[str]] = {}
+    for catalog_id, name in catalog:
+        normalized = normalize_string(name)
+        by_name.setdefault(normalized, []).append(catalog_id)
+        by_words.setdefault(tuple(sorted(normalized.split())), []).append(catalog_id)
+
+    resolved = []
+    for title in dict.fromkeys(titles):
+        normalized = normalize_string(title)
+        if not normalized:
+            continue
+        alias = _CATALOG_ALIASES.get(normalized)
+        candidates = by_name.get(normalize_string(alias) if alias else normalized)
+        if not candidates and not alias:
+            translated = translate_pt_to_en(normalized)
+            words = [word for word in translated.split() if word not in {"com", "de", "na", "no"}]
+            candidates = by_words.get(tuple(sorted(words)))
+        if candidates and len(candidates) == 1:
+            resolved.append((title, candidates[0]))
+    return resolved
+
+
 def match_exercise_title(
     title: str,
     catalog_items: List[Dict[str, Any]],

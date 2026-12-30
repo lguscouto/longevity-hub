@@ -123,7 +123,13 @@ def get_metrics(
             if start_date is not None and end_date is not None else None
         )
         rows, quality_map = repo.get_daily_metrics_with_quality(days=days if days is not None else 3650, date_range=date_range)
-        return _attach_metric_provenance(rows, quality_map)
+        enriched = _attach_metric_provenance(rows, quality_map)
+        if enriched:
+            dates = [row["date_ref"] for row in enriched]
+            sessions = repo.workout_days(min(dates), max(dates))
+            for row in enriched:
+                row["training_sessions"] = sessions.get(row["date_ref"], {"count": 0, "duration_min": 0})
+        return enriched
     except FileNotFoundError:
         return []
 

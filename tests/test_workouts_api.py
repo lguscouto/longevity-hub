@@ -8,6 +8,34 @@ from longevidade.db.repository import LongevityRepository
 from longevidade.db.schema import initialize_db
 
 
+def test_athlete_snapshot_is_read_only_and_bounded(client, monkeypatch):
+    from backend.app.config import get_db_path
+    from backend.app.routers import workouts
+
+    repo = LongevityRepository(get_db_path())
+    repo.upsert_hevy_workouts([{
+        "id": "athlete-read", "workout_date": "2026-12-01", "workout_time": "09:00",
+        "category": "Treino Força", "activity_type": "Musculação", "duration_min": 40,
+        "source": "Hevy", "exercises": [{
+            "id": "ex-read", "workout_id": "athlete-read", "exercise_index": 0,
+            "title": "Exercício sem vínculo", "sets": [{
+                "id": "set-read", "set_index": 0, "set_type": "normal", "weight_kg": 15, "reps": 8,
+            }],
+        }],
+    }])
+    url = "/api/workouts/athlete?start_date=2026-12-01&end_date=2026-12-01"
+    response = client.get(url)
+    assert response.status_code == 200
+    session, = response.json()
+    assert "raw_json" not in session
+    assert session["exercises"][0]["target"] is None
+    assert session["exercises"][0]["sets"][0]["reps"] == 8
+    assert client.get(url.replace("end_date=2026-12-01", "end_date=2027-12-02")).status_code == 422
+    assert client.get(url.replace("2026-12-01", "2026-12-02")).json() == []
+    monkeypatch.setattr(workouts, "_workout_detail_owner", lambda request: False)
+    assert client.get(url).status_code == 403
+
+
 def test_get_workouts_returns_empty_list_when_no_workouts(client, tmp_path, monkeypatch):
     import backend.app.routers.workouts as workouts_router
     empty_zepp = tmp_path / "empty_zepp"
@@ -86,10 +114,7 @@ def test_get_workouts_with_data_and_filters(client, tmp_path, monkeypatch):
     res = client.get("/api/workouts")
     assert res.status_code == 200
     items = res.json()
-    assert len(items) == 3
-    assert items[0]["id"] == "1003"
-    assert items[1]["id"] == "1002"
-    assert items[2]["id"] == "1001"
+    assert [item["id"] for item in items] == ["1002", "1001"]
 
     # Filtro por categoria
     res_corrida = client.get("/api/workouts?category=Corrida")
@@ -103,14 +128,50 @@ def test_get_workouts_with_data_and_filters(client, tmp_path, monkeypatch):
     res_date = client.get("/api/workouts?start_date=2026-08-16&end_date=2026-08-17")
     assert res_date.status_code == 200
     items_date = res_date.json()
-    assert len(items_date) == 2
-    assert [it["id"] for it in items_date] == ["1003", "1002"]
+    assert [it["id"] for it in items_date] == ["1002"]
 
     # Filtro com limit
     res_limit = client.get("/api/workouts?limit=1")
     assert res_limit.status_code == 200
     assert len(res_limit.json()) == 1
-    assert res_limit.json()[0]["id"] == "1003"
+    assert res_limit.json()[0]["id"] == "1002"
+
+
+def test_workout_source_rule_before_limit_and_aggregation(client):
+    from backend.app.config import get_db_path
+
+    repo = LongevityRepository(get_db_path())
+    day = "2026-12-21"
+    categories = ["Treino Força", "Corrida", "Caminhada", "Ciclismo", "Natação", "Cardio"]
+    rows = [
+        {
+            "id": f"{source}-{i}", "workout_date": day, "workout_time": f"{10 + i}:00",
+            "category": category, "activity_type": category, "source": source,
+            "duration_min": 10, "volume_kg": 100 if category == "Treino Força" else 0,
+        }
+        for source in ("Hevy", "Zepp") for i, category in enumerate(categories)
+    ]
+    repo.upsert_workouts(rows)
+    repo.upsert_daily_metric({"date_ref": day, "workout_count": 12, "workout_duration_min": 120})
+    expected = {"Hevy-0", "Zepp-1", "Zepp-2", "Zepp-3", "Zepp-4", "Zepp-5"}
+    assert {w["id"] for w in client.get("/api/workouts").json()} == expected
+    assert client.get("/api/workouts?source=Zepp&category=Treino%20Força").json() == []
+    assert client.get("/api/workouts?source=Hevy&category=Corrida").json() == []
+    assert client.get("/api/workouts?limit=1").json()[0]["id"] == "Zepp-5"
+    assert {w["id"] for w in client.get(f"/api/workouts/athlete?start_date={day}&end_date={day}").json()} == expected
+    summary = client.get(f"/api/workouts/summary?start_date={day}&end_date={day}").json()
+    assert summary["total_workouts"] == 6
+    assert summary["total_duration_min"] == 60
+    assert summary["total_volume_kg"] == 100
+    assert summary["hevy_workouts"] == 1 and summary["zepp_workouts"] == 5
+    metric, = client.get(f"/api/metrics?start_date={day}&end_date={day}").json()
+    assert metric["training_sessions"] == {"count": 6, "duration_min": 60}
+    assert metric["workout_count"] == 12
+    assert repo.count_workouts() == 12
+    assert client.post("/api/timeline/reconcile").status_code == 200
+    feed = client.get(f"/api/timeline?start_date={day}&end_date={day}&event_type=workout").json()
+    assert feed["total"] == 6
+    assert {event["source_id"] for event in feed["items"]} == expected
 
 
 def test_get_workouts_lazy_load_fallback(client, tmp_path, monkeypatch):
@@ -473,15 +534,15 @@ def test_zepp_workout_detail_exposes_fixed_scales_heart_zones_and_strength(clien
     assert body["zepp_strength"]["exercise_groups"][0]["muscle_group_pt"] == "Peitoral"
 
 
-def test_get_workouts_list_exposes_zepp_summary_and_strength_totals_without_raw_gps(client):
+def test_get_workouts_list_exposes_zepp_summary_without_raw_gps(client):
     from backend.app.config import get_db_path
     repo = LongevityRepository(get_db_path())
     repo.upsert_workouts([{
         "id": "1795888111",
         "workout_date": "2026-11-21",
         "workout_time": "18:00",
-        "category": "Treino Força",
-        "activity_type": "Treino Força",
+        "category": "Corrida",
+        "activity_type": "Corrida",
         "duration_min": 50.0,
         "calories": 310,
         "training_effect": 34,
@@ -490,7 +551,7 @@ def test_get_workouts_list_exposes_zepp_summary_and_strength_totals_without_raw_
         "reps_count": 120,
         "source": "Zepp",
         "raw_json": json.dumps({
-            "type": 52,
+            "type": 1,
             "te": 34,
             "anaerobic_te": 22,
             "exercise_load": 91,

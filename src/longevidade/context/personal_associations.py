@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from uuid import uuid4
 
 from longevidade.context.models import PersonalAssociation
+from longevidade.db.workout_policy import EVENT_FILTER
 
 
 FACTOR_DISPLAY_NAMES: Dict[str, str] = {
@@ -427,10 +428,10 @@ def _extract_late_bedtime_events(conn: sqlite3.Connection) -> List[Tuple[datetim
 def _extract_acute_training_events(conn: sqlite3.Connection) -> List[Tuple[datetime, float, str]]:
     """Extrai sessões de carga elevada, filtrando caminhadas leves e somando training_load_daily."""
     cur = conn.execute(
-        """
+        f"""
         SELECT timestamp, date_ref, time_ref, metadata_json
         FROM health_events
-        WHERE event_type = 'workout'
+        WHERE event_type = 'workout' AND {EVENT_FILTER}
         ORDER BY date_ref ASC;
         """
     )
@@ -475,10 +476,10 @@ def _extract_acute_training_events(conn: sqlite3.Connection) -> List[Tuple[datet
 def _extract_late_workout_events(conn: sqlite3.Connection) -> List[Tuple[datetime, float, str]]:
     """Extrai treinos realizados a partir das 18h, ignorando caminhadas leves."""
     cur = conn.execute(
-        """
+        f"""
         SELECT timestamp, date_ref, time_ref, metadata_json
         FROM health_events
-        WHERE event_type = 'workout'
+        WHERE event_type = 'workout' AND {EVENT_FILTER}
         ORDER BY date_ref ASC;
         """
     )

@@ -38,6 +38,7 @@ Para entrada manual, leitura local de PDF ou imagem, instalação do OCR, resumo
 - **Treinos & Catálogo de Exercícios:** Integração com Hevy e Zepp Workouts, mapeamento automático de exercícios e catálogo integrado com 1.300+ exercícios, grupos musculares, instruções e demonstrações visuais.
 - **Experimentos N-of-1.** Compare séries, cobertura e diferença observada em duas janelas pessoais. O Hub exibe a estimativa de Welch e o d de Cohen quando elegíveis para uma leitura exploratória. [Método e limites](docs/importacao-laudos-e-exportacao.md#histórico-e-experimentos)
 - **Copiloto de IA & Vault Local de Segredos:** Integração multi-provedor (OpenRouter, OpenAI, Anthropic) com vault seguro Windows Credential Vault (Keyring), modos de privacidade (`minimal` e `full`) e segurança clínica contextual por injeção fisiológica de prontidão (*Daily Guidance & Energy Bank*).
+- **Servidor MCP Local (`stdio`):** Integração nativa via Model Context Protocol (`python -m longevidade.mcp`) usando o SDK oficial `mcp` v2 para conectar agentes de IA locais (Antigravity, Hermes, Codex, Claude Code/Desktop) a 38 tools de leitura completa (incluindo fotos corporais via `ImageContent`), 4 tools de escrita operacional (desabilitáveis com `--read-only`), 5 resources e 4 prompts. [Guia MCP](docs/MCP.md)
 - **Exames Laboratoriais & Alvos de Longevidade:** Tabela comparativa com faixas de referência e **Alvos Ótimos de Longevidade** (ApoB < 60, hs-CRP < 0.5, etc.).
 - **Glicemia Contínua (CGM):** Importador de CSVs de sensores contínuos (FreeStyle Libre) com cálculo de Glicemia Média, Variabilidade (CV%) e Time-in-Range (70-140 mg/dL).
 - **Resumo para consulta (Markdown & PDF):** Relatório local e somente leitura com cobertura e origem, tendências de 7/30/90 dias, estimativas de idade e insumos disponíveis, check-ins, intervenções, experimentos e perguntas para a consulta. Não substitui avaliação profissional.
@@ -98,5 +99,5 @@ O CI mantém os jobs Linux e tem um job Windows com instalação pelos locks e j
 
 - [AGENTS.md](AGENTS.md) — Regras de trabalho, verificação e segurança para IAs e mantenedores
 - [PRD](docs/PRD.md) · [Design System](docs/DESIGN_SYSTEM.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Banco de Dados](docs/DATABASE.md)
-- [API](docs/API.md) · [Segurança](docs/SECURITY.md) · [Padrão de Código](docs/CODE_STYLE.md)
+- [API](docs/API.md) · [MCP Local](docs/MCP.md) · [Segurança](docs/SECURITY.md) · [Padrão de Código](docs/CODE_STYLE.md)
 - Guias operacionais: [Desenvolvimento e validação](docs/development-and-validation.md) · [Acesso e credenciais](docs/acesso-e-credenciais.md) · [Operação, backup e fontes](docs/operacao-backup-e-fontes.md) · [Validação fase 7](docs/validacao-final-fase-7.md) · [Registro de tempo](docs/registro-de-tempo.md)
