@@ -29,6 +29,7 @@ from backend.app.routers import (
     interventions,
     kdm,
     labs,
+    mcp_settings,
     metrics,
     n_of_1,
     phenoage,
@@ -242,6 +243,7 @@ app.include_router(workouts.router)
 app.include_router(zepp.router)
 app.include_router(steps.router)
 app.include_router(biomarkers.router)
+app.include_router(mcp_settings.router)
 
 # Aliases para integrações externas e scripts legados
 app.add_api_route("/api/sync/all", metrics.sync_all_sources, methods=["POST"], tags=["Sync"])

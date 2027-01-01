@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import base64
-from typing import Annotated, Any
+from collections.abc import Callable
+from functools import wraps
+from typing import Annotated, Any, TypeVar
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.types import ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
 
 from longevidade.mcp.config import McpRuntimeConfig, resolve_mcp_config
-from longevidade.mcp.formatting import to_json_text
+from longevidade.mcp.formatting import McpDomainError, to_json_text
 from longevidade.mcp.services import (
     assessments as assessments_svc,
     context as context_svc,
@@ -21,9 +24,17 @@ from longevidade.mcp.services import (
     workouts as workouts_svc,
     writes as writes_svc,
 )
+from longevidade.mcp.settings import load_mcp_settings
 from longevidade.metrics.engine import build_biomarkers_catalog_payload
 from longevidade.ingestion.lab_parser import OPTIMAL_LONGEVITY_TARGETS
 from longevidade.version import __version__
+
+MCP_READ_TOOLS_COUNT = 38
+MCP_WRITE_TOOLS_COUNT = 4
+MCP_RESOURCES_COUNT = 5
+MCP_PROMPTS_COUNT = 4
+
+_FnT = TypeVar("_FnT", bound=Callable[..., Any])
 
 READ_ONLY_ANNOTATIONS = ToolAnnotations(
     read_only_hint=True,
@@ -57,6 +68,13 @@ _SERVER_INSTRUCTIONS = (
 )
 
 
+def _require_mcp_enabled(cfg: McpRuntimeConfig) -> None:
+    if not load_mcp_settings(cfg.data_dir).enabled:
+        raise McpDomainError(
+            "O servidor MCP está desligado no Longevidade Hub (Perfil → Integrações). Ative-o para retomar o acesso."
+        )
+
+
 def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     """Constrói e registra todas as tools, resources e prompts do Longevidade Hub MCP."""
     cfg = config or resolve_mcp_config()
@@ -69,16 +87,46 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
         version=__version__,
     )
 
+    def register_tool(*args: Any, **kwargs: Any) -> Callable[[_FnT], _FnT]:
+        def decorator(fn: _FnT) -> _FnT:
+            @wraps(fn)
+            def guarded(*f_args: Any, **f_kwargs: Any) -> Any:
+                try:
+                    _require_mcp_enabled(cfg)
+                    return fn(*f_args, **f_kwargs)
+                except McpDomainError as exc:
+                    raise ToolError(str(exc)) from exc
+
+            mcp.tool(*args, **kwargs)(guarded)
+            return fn
+
+        return decorator
+
+    def register_resource(*args: Any, **kwargs: Any) -> Callable[[_FnT], _FnT]:
+        def decorator(fn: _FnT) -> _FnT:
+            @wraps(fn)
+            def guarded(*f_args: Any, **f_kwargs: Any) -> Any:
+                try:
+                    _require_mcp_enabled(cfg)
+                    return fn(*f_args, **f_kwargs)
+                except McpDomainError as exc:
+                    raise ResourceError(str(exc)) from exc
+
+            mcp.resource(*args, **kwargs)(guarded)
+            return fn
+
+        return decorator
+
     # =========================================================================
     # 1. PANORAMA, PERFIL E DIAGNÓSTICOS
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_hub_status() -> dict[str, Any]:
         """Retorna saúde do banco SQLite, versão do app/esquema, fuso/data local do perfil, contagens de registros e resumo de sincronização."""
         return overview_svc.get_hub_status(cfg)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_clinical_overview(
         time_window: Annotated[
             str,
@@ -88,12 +136,12 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
         """Retorna um panorama clínico executivo completo (perfil, prontidão, PhenoAge/KDM, wearables, exames, suplementos, treinos e CGM) em texto estruturado."""
         return overview_svc.get_clinical_overview(cfg, time_window=time_window)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_profile() -> dict[str, Any]:
         """Retorna o perfil completo do proprietário: dados demográficos, IMC, WHtR, ficha médica, metas, estilo de vida, flags clínicas, idade biológica e métricas-ouro."""
         return overview_svc.get_profile(cfg)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_sync_diagnostics(
         pipeline_limit: Annotated[int, Field(description="Limite de execuções de pipeline (1 a 100).")] = 20,
         logs_limit: Annotated[int, Field(description="Limite de entradas sanitizadas de sync.log (1 a 500).")] = 50,
@@ -117,14 +165,14 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 2. PRONTIDÃO HUB 3.0, DASHBOARD E ENERGIA
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_dashboard_day(
         date_ref: Annotated[str | None, Field(description="Data civil AAAA-MM-DD (padrão: hoje no fuso do perfil).")] = None,
     ) -> dict[str, Any]:
         """Retorna prontidão noturna Hub 3.0 (health-scoring@2.1.1), componentes, baselines, confiança, cobertura, histórico de sono, orientação diária e comparações."""
         return readiness_svc.get_dashboard_day(cfg, date_ref=date_ref)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_dashboard_series(
         metric: Annotated[
             str,
@@ -140,7 +188,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             cfg, metric=metric, start_date=start_date, end_date=end_date
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_dashboard_insights(
         date_ref: Annotated[str | None, Field(description="Data de referência AAAA-MM-DD (padrão: hoje no fuso do perfil).")] = None,
         limit: Annotated[int, Field(description="Número máximo de insights (1 a 10).")] = 3,
@@ -148,14 +196,14 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
         """Retorna insights determinísticos de recuperação (desvios sustentados de HRV/RHR) e déficit de sono de 7/14/30 dias."""
         return readiness_svc.get_dashboard_insights(cfg, date_ref=date_ref, limit=limit)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_dashboard_weekly(
         week_of: Annotated[str | None, Field(description="Qualquer data AAAA-MM-DD da semana ISO desejada (padrão: semana atual).")] = None,
     ) -> dict[str, Any]:
         """Retorna resumo da semana ISO (prontidão média comparável, semana anterior, sono elegível, aderência de passos, treinos e report_markdown)."""
         return readiness_svc.get_dashboard_weekly(cfg, week_of=week_of)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_energy_circadian(
         date_ref: Annotated[str | None, Field(description="Data civil AAAA-MM-DD (padrão: hoje no fuso do perfil).")] = None,
         wake_time: Annotated[str | None, Field(description="Horário de despertar opcional HH:MM para janelas circadianas.")] = None,
@@ -170,7 +218,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 3. MÉTRICAS DIÁRIAS, QUALIDADE, PASSOS E ZEPP GRANULAR
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_daily_metrics(
         days: Annotated[int | None, Field(description="Últimos N dias (1 a 3650); ignorado se start_date/end_date forem usados.")] = 30,
         start_date: Annotated[str | None, Field(description="Data inicial AAAA-MM-DD (usar junto com end_date, até 366 dias).")] = None,
@@ -181,28 +229,28 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             cfg, days=days, start_date=start_date, end_date=end_date
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_daily_quality(
         date_ref: Annotated[str | None, Field(description="Data civil AAAA-MM-DD (padrão: hoje no fuso do perfil).")] = None,
     ) -> dict[str, Any]:
         """Retorna diagnóstico de qualidade, cobertura observacional, fontes e avisos dos 7 indicadores esperados na data."""
         return readiness_svc.get_daily_quality(cfg, date_ref=date_ref)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_steps_analytics(
         days: Annotated[int | None, Field(description="Número de dias para a análise (omitir para histórico completo).")] = None,
     ) -> dict[str, Any]:
         """Retorna analítica detalhada de passos: médias semanais/mensais, streaks, metas, distribuição horária 24h, distância e faixa de longevidade."""
         return readiness_svc.get_steps_analytics(cfg, days=days)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_zepp_daily(
         date_ref: Annotated[str | None, Field(description="Data civil AAAA-MM-DD (padrão: hoje no fuso do perfil).")] = None,
     ) -> dict[str, Any]:
         """Retorna detalhe diário do Zepp: métricas com JSONs decodificados, qualidade, episódios de sono, eventos SpO2 (ODI/OSA), limiar de lactato e Charge insights."""
         return context_svc.get_zepp_daily(cfg, date_ref=date_ref)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_zepp_series(
         data_type: Annotated[str | None, Field(description="Tipo da série em health_data_points (ex.: hrv_rmssd.value, heart_rate_band.value).")] = None,
         start_date: Annotated[str | None, Field(description="Data inicial AAAA-MM-DD (máx. 90 dias).")] = None,
@@ -224,7 +272,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             list_available_types=list_available_types,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_zepp_nutrition(
         start_date: Annotated[str, Field(description="Data inicial AAAA-MM-DD (máx. 90 dias).")],
         end_date: Annotated[str, Field(description="Data final AAAA-MM-DD.")],
@@ -239,7 +287,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 4. EXAMES LABORATORIAIS, BIOMARCADORES DERIVADOS E IDADE BIOLÓGICA
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_labs(
         metric_key: Annotated[str | None, Field(description="Filtro por chave canônica do marcador (ex.: apob, hba1c, hscrp_mgl, glucose_mgdl).")] = None,
         category: Annotated[str | None, Field(description="Filtro por categoria laboratorial.")] = None,
@@ -265,7 +313,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             limit=limit,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_derived_biomarkers(
         target_date: Annotated[str | None, Field(description="Data da coleta AAAA-MM-DD (padrão: coleta mais recente).")] = None,
         cohort_variant: Annotated[str, Field(description="Coorte para modelos BioAge: 'nhanes', 'ukb' ou 'charls'.")] = "nhanes",
@@ -281,7 +329,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             include_persisted_history=include_persisted_history,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_biological_age(
         limit: Annotated[int, Field(description="Limite de registros de histórico (1 a 200).")] = 20,
     ) -> dict[str, Any]:
@@ -292,7 +340,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 5. TREINOS E CATÁLOGO DE EXERCÍCIOS
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_workouts(
         limit: Annotated[int, Field(description="Máximo de sessões (1 a 2000).")] = 100,
         category: Annotated[str | None, Field(description="Filtro por categoria (ex.: Força, Corrida, Caminhada, Cardio).")] = None,
@@ -316,14 +364,14 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             include_summary=include_summary,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_workout_details(
         workout_id: Annotated[str, Field(description="ID da sessão de treino retornado por get_workouts.")],
     ) -> dict[str, Any]:
         """Retorna detalhe completo de uma sessão: exercícios, séries, carga, reps, RPE, zonas cardíacas e métricas Zepp decodificadas (sem GPS bruto)."""
         return workouts_svc.get_workout_details(cfg, workout_id=workout_id)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_athlete_sessions(
         start_date: Annotated[str, Field(description="Data inicial AAAA-MM-DD.")],
         end_date: Annotated[str, Field(description="Data final AAAA-MM-DD (até 366 dias).")],
@@ -331,7 +379,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
         """Retorna sessões esportivas completas (modelo Neofuturista) com exercícios, séries, músculos mapeados em pt-BR e zonas cardíacas Zepp."""
         return workouts_svc.get_athlete_sessions(cfg, start_date=start_date, end_date=end_date)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def search_exercise_catalog(
         query: Annotated[str | None, Field(description="Termo de busca no nome do exercício.")] = None,
         muscle_group: Annotated[str | None, Field(description="Filtro por grupo muscular alvo.")] = None,
@@ -359,7 +407,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 6. AVALIAÇÕES FÍSICAS, COMPOSIÇÃO CORPORAL E FOTOS
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_physical_assessments(
         assessment_id: Annotated[str | None, Field(description="ID específico para retornar detalhe completo com fotos e medidas.")] = None,
         limit: Annotated[int, Field(description="Limite de listagem (1 a 200).")] = 50,
@@ -383,14 +431,14 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             scientific_report_count=scientific_report_count,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_body_composition_timeline(
         days: Annotated[int | None, Field(description="Últimos N dias (omitir para histórico completo).")] = None,
     ) -> dict[str, Any]:
         """Retorna linha do tempo consolidada de composição corporal (avaliações físicas + wearables), massa magra/gorda e deltas acumulados."""
         return assessments_svc.get_body_composition_timeline(cfg, days=days)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def compare_physical_assessments(
         previous_id: Annotated[str, Field(description="ID da avaliação física anterior.")],
         current_id: Annotated[str, Field(description="ID da avaliação física atual.")],
@@ -400,7 +448,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             cfg, previous_id=previous_id, current_id=current_id
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS, structured_output=False)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS, structured_output=False)
     def get_assessment_photo(
         assessment_id: Annotated[str | None, Field(description="ID da avaliação física (para foto individual).")] = None,
         photo_id: Annotated[str | None, Field(description="ID da foto dentro da avaliação (para foto individual).")] = None,
@@ -435,7 +483,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 7. SUPLEMENTOS, CHECK-INS, CONFORMIDADE, INTERVENÇÕES, N-OF-1 E CGM
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_supplements_routine(
         date_ref: Annotated[str | None, Field(description="Data AAAA-MM-DD para consultar pausas e tomadas (padrão: hoje no fuso do perfil).")] = None,
         only_active: Annotated[bool, Field(description="Se True, retorna a rotina ativa para a data (incluindo routine_pause).")] = True,
@@ -453,7 +501,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             include_catalog=include_catalog,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_daily_checkins(
         date_ref: Annotated[str | None, Field(description="Data específica AAAA-MM-DD (se omitida, retorna histórico dos últimos days).")] = None,
         days: Annotated[int, Field(description="Quantidade de dias para histórico (1 a 3650).")] = 30,
@@ -461,14 +509,14 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
         """Retorna check-in subjetivo de uma data específica ou o histórico recente de check-ins diários."""
         return routine_svc.get_daily_checkins(cfg, date_ref=date_ref, days=days)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_compliance_history(
         days: Annotated[int, Field(description="Últimos N dias (1 a 3650).")] = 30,
     ) -> dict[str, Any]:
         """Retorna histórico e pontuação média de conformidade dos 4 pilares diários do protocolo."""
         return routine_svc.get_compliance_history(cfg, days=days)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_interventions(
         only_active: Annotated[bool, Field(description="Se True, lista apenas intervenções ativas.")] = False,
         intervention_id: Annotated[int | None, Field(description="Se informado, executa também análise descritiva antes/durante/após da intervenção.")] = None,
@@ -486,14 +534,14 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             days_after=days_after,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_n_of_1_experiments(
         experiment_id: Annotated[int | None, Field(description="ID opcional para filtrar um experimento e incluir análise de fatores confundidores.")] = None,
     ) -> dict[str, Any]:
         """Lista experimentos pessoais N-of-1 recalculados ao vivo (séries, cobertura, médias, Welch e d de Cohen) e confundidores opcionais."""
         return routine_svc.get_n_of_1_experiments(cfg, experiment_id=experiment_id)
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_cgm_data(
         summary_limit: Annotated[int, Field(description="Limite de resumos diários CGM (1 a 365).")] = 30,
         start_date: Annotated[str | None, Field(description="Data inicial AAAA-MM-DD (obrigatória se include_readings=True).")] = None,
@@ -515,7 +563,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 8. TIMELINE, CONTEXT INSIGHTS, CORRELAÇÕES, RELATÓRIOS E HISTÓRICO IA
     # =========================================================================
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_timeline(
         mode: Annotated[str, Field(description="Modo: 'feed' (eventos agrupados), 'weekly' ou 'monthly'.")] = "feed",
         start_date: Annotated[str | None, Field(description="Data inicial AAAA-MM-DD.")] = None,
@@ -545,7 +593,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             limit_months=limit_months,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_clinical_history(
         metric_key: Annotated[str, Field(description="Chave do marcador clínico ou métrica (ex.: hrv_ms, apob, glucose_mgdl).")],
         start_date: Annotated[str, Field(description="Data inicial AAAA-MM-DD.")],
@@ -556,7 +604,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             cfg, metric_key=metric_key, start_date=start_date, end_date=end_date
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_context_insights(
         metric: Annotated[str | None, Field(description="Métrica alvo (ex.: hrv_ms, rhr_bpm, sleep_minutes).")] = None,
         date_ref: Annotated[str | None, Field(description="Data AAAA-MM-DD para gerar explicação determinística contextual da mudança.")] = None,
@@ -580,7 +628,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             limit=limit,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_correlations(
         target_metric: Annotated[str, Field(description="Métrica alvo para correlações com lag (ex.: hrv_ms, rhr_bpm, sleep_minutes).")] = "hrv_ms",
         max_lag_days: Annotated[int, Field(description="Defasagem máxima em dias (0 a 14).")] = 2,
@@ -591,7 +639,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             cfg, target_metric=target_metric, max_lag_days=max_lag_days, days=days
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_doctor_briefing(
         patient_name: Annotated[str | None, Field(description="Nome opcional para cabeçalho do relatório.")] = None,
         patient_age: Annotated[float | None, Field(description="Idade opcional para cabeçalho.")] = None,
@@ -617,7 +665,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
             collected_until=collected_until,
         )
 
-    @mcp.tool(annotations=READ_ONLY_ANNOTATIONS)
+    @register_tool(annotations=READ_ONLY_ANNOTATIONS)
     def get_ai_history_and_reports(
         history_limit: Annotated[int, Field(description="Limite de interações no histórico de IA (1 a 200).")] = 30,
         reports_limit: Annotated[int, Field(description="Limite de relatórios estruturados de IA (1 a 100).")] = 20,
@@ -639,7 +687,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
 
     if not cfg.read_only:
 
-        @mcp.tool(annotations=WRITE_IDEMPOTENT_ANNOTATIONS)
+        @register_tool(annotations=WRITE_IDEMPOTENT_ANNOTATIONS)
         def upsert_daily_checkin(
             date_ref: Annotated[str | None, Field(description="Data civil AAAA-MM-DD (padrão: hoje no fuso do perfil).")] = None,
             energy_score: Annotated[int | None, Field(description="Energia percebida (1 a 5).")] = None,
@@ -677,7 +725,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
                 tags=tags,
             )
 
-        @mcp.tool(annotations=WRITE_NON_IDEMPOTENT_ANNOTATIONS)
+        @register_tool(annotations=WRITE_NON_IDEMPOTENT_ANNOTATIONS)
         def toggle_supplement_log(
             supplement_id: Annotated[int, Field(description="ID do suplemento em supplement_stack (obtido via get_supplements_routine).")],
             date_ref: Annotated[str | None, Field(description="Data civil AAAA-MM-DD (padrão: hoje no fuso do perfil).")] = None,
@@ -687,7 +735,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
                 cfg, supplement_id=supplement_id, date_ref=date_ref
             )
 
-        @mcp.tool(annotations=WRITE_NON_IDEMPOTENT_ANNOTATIONS)
+        @register_tool(annotations=WRITE_NON_IDEMPOTENT_ANNOTATIONS)
         def create_timeline_event(
             date_ref: Annotated[str, Field(description="Data civil AAAA-MM-DD do evento.")],
             event_type: Annotated[str, Field(description="Tipo do evento (ex.: symptom, life_event, travel, protocol_note, manual_note).")],
@@ -711,7 +759,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
                 metadata=metadata,
             )
 
-        @mcp.tool(annotations=WRITE_IDEMPOTENT_ANNOTATIONS)
+        @register_tool(annotations=WRITE_IDEMPOTENT_ANNOTATIONS)
         def save_daily_compliance(
             sleep_schedule_ok: Annotated[bool, Field(description="Horário regular de sono cumprido.")],
             supplements_ok: Annotated[bool, Field(description="Pilha de suplementação cumprida.")],
@@ -735,7 +783,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     # 10. RESOURCES MCP (5 RESOURCES)
     # =========================================================================
 
-    @mcp.resource(
+    @register_resource(
         "longevidade://status",
         name="hub_status",
         title="Status do Longevidade Hub",
@@ -745,7 +793,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     def resource_status() -> str:
         return to_json_text(overview_svc.get_hub_status(cfg))
 
-    @mcp.resource(
+    @register_resource(
         "longevidade://profile",
         name="user_profile",
         title="Perfil Clínico e Metas",
@@ -755,7 +803,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     def resource_profile() -> str:
         return to_json_text(overview_svc.get_profile(cfg))
 
-    @mcp.resource(
+    @register_resource(
         "longevidade://overview",
         name="clinical_overview",
         title="Panorama Clínico 30d",
@@ -765,7 +813,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     def resource_overview() -> str:
         return str(overview_svc.get_clinical_overview(cfg, time_window="30d").get("overview_text", ""))
 
-    @mcp.resource(
+    @register_resource(
         "longevidade://labs/targets",
         name="lab_optimal_targets",
         title="Alvos Ótimos de Longevidade",
@@ -775,7 +823,7 @@ def create_mcp_server(config: McpRuntimeConfig | None = None) -> MCPServer:
     def resource_lab_targets() -> str:
         return to_json_text(OPTIMAL_LONGEVITY_TARGETS)
 
-    @mcp.resource(
+    @register_resource(
         "longevidade://biomarkers/catalog",
         name="derived_biomarkers_catalog",
         title="Catálogo de 67 Biomarcadores Derivados",

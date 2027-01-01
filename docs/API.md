@@ -52,6 +52,8 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 | `GET` | `/api/daily-guidance?date_ref=AAAA-MM-DD` | Proprietário | Usa `health-scoring@2.1.1` com a mesma qualidade, baseline, curva de duração e ajuste de histórico de sono de `/api/dashboard/day`. Rejeita datas futuras no fuso do perfil. `Cache-Control: no-store`. |
 | `GET` | `/api/energy-circadian` | Proprietário | Energy Bank e janelas circadianas |
 | `GET` | `/api/correlations` | Proprietário | Correlações longitudinais |
+| `GET` | `/api/mcp/status` | Proprietário | Estado do servidor MCP local (`enabled`, `read_only`, contagens de tools/resources/prompts e snippets para agentes; `Cache-Control: no-store`) |
+| `PUT` | `/api/mcp/settings` | Proprietário | Liga/desliga o servidor MCP local (`enabled`) ou alterna `read_only` com persistência atômica em `data/mcp_settings.json` e efeito imediato (`Cache-Control: no-store`; `422` se payload vazio) |
 
 ### 3.2 Perfil, Check-ins, Métricas e Passos
 | Método | Caminho | Quem | Finalidade |

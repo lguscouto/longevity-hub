@@ -9,10 +9,10 @@
 
 | Escopo | Corte histórico (`23/12/2026 10:57`) | Entradas futuras registradas | **Total acumulado** |
 |---|---:|---:|---:|
-| **Longevidade Hub (projeto principal)** | **123h41min** (`123,68 h`) | 3h05min (`3,08 h`) | **126h46min** (`126,76 h`) |
-| **Hub + Antecessores Pré-Hub (união sem dupla contagem)** | **129h07min** (`129,11 h`) | 3h05min (`3,08 h`) | **132h12min** (`132,19 h`) |
+| **Longevidade Hub (projeto principal)** | **123h41min** (`123,68 h`) | 3h06min (`3,10 h`) | **126h47min** (`126,78 h`) |
+| **Hub + Antecessores Pré-Hub (união sem dupla contagem)** | **129h07min** (`129,11 h`) | 3h06min (`3,10 h`) | **132h13min** (`132,21 h`) |
 
-*Última atualização: `2027-01-01T09:01-03:00` (critério oficial: tempo ativo consolidado com `gap ≤ 15 min`, sem dupla contagem entre agentes/sessões).*
+*Última atualização: `2027-01-01T09:03-03:00` (critério oficial: tempo ativo consolidado com `gap ≤ 15 min`, sem dupla contagem entre agentes/sessões).*
 
 ---
 
@@ -253,6 +253,7 @@ Ao concluir **qualquer** sessão, tarefa, correção, auditoria, redesign, docum
 | 20 | 2027-01-01 | 08:47 | 08:57 | 10 min (`0,17 h`) | Antigravity | Auth / UI / Testes / Docs | Habilitação do login e das sessões por PIN de 4 dígitos também em acesso remoto (`backend/app/access.py`, `backend/app/routers/workouts.py`), atualização dos avisos em `frontend/src/components/OwnerAccess.tsx`, cobertura de testes (`tests/test_access_boundary.py`, `frontend/src/components/OwnerAccess.test.tsx`), documentação do risco assumido e novo contrato (`docs/SECURITY.md`, `docs/acesso-e-credenciais.md`, `docs/API.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`) e rebuild de produção do frontend. | sem commit | **126h43min (`126,71 h`)** | Sessão contínua (`08:47` a `08:57-03:00`); Ruff limpo, `759 passed` no `pytest` completo, ESLint + TypeScript limpos, Vitest (`99` arquivos / `607` testes, com `App.test.tsx` revalidado após contenção de CPU), Design System Audit `WARN` sem regressões e `npm run build` concluído. |
 | 21 | 2027-01-01 | 08:58 | 09:00 | 2 min (`0,03 h`) | Antigravity | Operação | Reinício do servidor Uvicorn integrado em `0.0.0.0:8887` (`--no-proxy-headers`, modo rede) para carregar a atualização de autenticação por PIN remoto e o novo bundle `frontend/dist`. | sem commit | **126h45min (`126,74 h`)** | Novo processo validado na porta `8887` com HTTP 200 (`Cache-Control: no-store`), bundle atualizado servido e requisições autenticadas remotas confirmadas nos logs. |
 | 22 | 2027-01-01 | 09:00 | 09:01 | 1 min (`0,02 h`) | Antigravity | Git / Governança | Commit e push isolado da habilitação de PIN remoto, testes e documentação (`backend/app/access.py`, `backend/app/routers/workouts.py`, `frontend/src/components/OwnerAccess.tsx`, `frontend/src/components/OwnerAccess.test.tsx`, `tests/test_access_boundary.py`, `docs/SECURITY.md`, `docs/acesso-e-credenciais.md`, `docs/API.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`, `docs/registro-de-tempo.md`) para `origin/main`. | `HEAD` *(commit criado nesta ação)* | **126h46min (`126,76 h`)** | Alterações pré-existentes fora do escopo (inclusive os hunks de MCP em `docs/API.md`) preservadas fora do staging. |
+| 23 | 2027-01-01 | 09:02 | 09:03 | 1 min (`0,02 h`) | Antigravity | Git / Governança | Commit e push isolado da seção e controles ao vivo do Servidor MCP Local (`src/longevidade/mcp/*`, `backend/app/routers/mcp_settings.py`, `backend/app/main.py`, `frontend/src/components/ui/Switch.tsx`, `ProfileMcpSection`, `ProfileIntegrationsSection`, `BioIntelligenceTheme.css`, testes backend/Vitest/Playwright, `docs/API.md`, `docs/MCP.md` e `docs/registro-de-tempo.md`) para `origin/main`. | `HEAD` *(commit criado nesta ação)* | **126h47min (`126,78 h`)** | Artefatos locais não rastreados (`.codex-attachments/`, `design-lab/`, `docs/auditoria-visual/evidencias/`, `test-results/`, `=`) preservados fora do staging. |
 
 ---
 

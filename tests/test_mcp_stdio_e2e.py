@@ -19,6 +19,7 @@ import pytest
 from longevidade.assessments.service import PhysicalAssessmentService
 from longevidade.db.repository import LongevityRepository
 from longevidade.db.schema import initialize_db
+from longevidade.mcp.settings import save_mcp_settings
 
 
 def _seed_e2e_db(tmp_path: Path) -> tuple[Path, str, str, int]:
@@ -180,6 +181,29 @@ async def test_mcp_stdio_end_to_end_full_and_read_only(tmp_path: Path):
             assert len(prompts_resp.prompts) == 4
             prompt_res = await session.get_prompt("morning_readiness_briefing", {"date_ref": today})
             assert today in prompt_res.messages[0].content.text
+
+            # Toggle em tempo real via mcp_settings.json bloqueia e retoma na mesma sessão stdio
+            save_mcp_settings(db_path.parent, enabled=False)
+            blocked_call = await session.call_tool("get_hub_status", {})
+            assert blocked_call.is_error is True
+            assert "desligado" in blocked_call.content[0].text.lower()
+
+            save_mcp_settings(db_path.parent, enabled=True, read_only=True)
+            resumed_call = await session.call_tool("get_hub_status", {})
+            assert not resumed_call.is_error
+            blocked_write = await session.call_tool(
+                "save_daily_compliance",
+                {
+                    "date_ref": today,
+                    "sleep_schedule_ok": True,
+                    "supplements_ok": True,
+                    "exercise_ok": True,
+                    "fasting_window_ok": True,
+                },
+            )
+            assert blocked_write.is_error is True
+            assert "somente leitura" in blocked_write.content[0].text.lower()
+            save_mcp_settings(db_path.parent, enabled=True, read_only=False)
 
     # 2. Sessão --read-only omite todas as tools de escrita
     ro_params = StdioServerParameters(

@@ -9,11 +9,17 @@ from longevidade.context.service import get_timeline_service
 from longevidade.db.repository import RoutinePauseConflict
 from longevidade.mcp.config import McpRuntimeConfig, get_repository
 from longevidade.mcp.formatting import McpDomainError, parse_iso_date, sanitize_json_value
+from longevidade.mcp.settings import load_mcp_settings
 from longevidade.metrics.dashboard_service import profile_local_date
 
 
 def _require_writable(config: McpRuntimeConfig) -> None:
-    if config.read_only:
+    persisted = load_mcp_settings(config.data_dir)
+    if not persisted.enabled:
+        raise McpDomainError(
+            "O servidor MCP está desligado no Longevidade Hub (Perfil → Integrações). Ative-o para retomar o acesso."
+        )
+    if config.read_only or persisted.read_only:
         raise McpDomainError(
             "O servidor MCP está em modo somente leitura (--read-only). Operações de escrita estão desabilitadas."
         )

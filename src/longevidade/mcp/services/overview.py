@@ -11,6 +11,7 @@ from longevidade.ai.context_builder import build_patient_clinical_context
 from longevidade.context.service import get_timeline_service
 from longevidade.mcp.config import McpRuntimeConfig, get_repository
 from longevidade.mcp.formatting import McpDomainError, sanitize_json_value
+from longevidade.mcp.settings import load_mcp_settings
 from longevidade.metrics.dashboard_service import profile_local_date
 from longevidade.sync_logging import read_sync_log_entries
 from longevidade.sync_status import get_sync_snapshot
@@ -53,6 +54,8 @@ _DOMAIN_COUNT_TABLES: tuple[str, ...] = (
 
 def get_hub_status(config: McpRuntimeConfig) -> dict[str, Any]:
     """Retorna estado do banco, versão, data civil do perfil, contagens e sync."""
+    persisted_mcp = load_mcp_settings(config.data_dir)
+    effective_read_only = bool(config.read_only or persisted_mcp.read_only)
     db_exists = config.db_path.is_file()
     if not db_exists:
         return {
@@ -61,7 +64,8 @@ def get_hub_status(config: McpRuntimeConfig) -> dict[str, Any]:
             "version": __version__,
             "database_connected": False,
             "user_version": None,
-            "read_only_mode": config.read_only,
+            "mcp_enabled": persisted_mcp.enabled,
+            "read_only_mode": effective_read_only,
             "timezone": "America/Sao_Paulo",
             "local_today": profile_local_date({})[0].isoformat(),
             "table_counts": {},
@@ -96,7 +100,8 @@ def get_hub_status(config: McpRuntimeConfig) -> dict[str, Any]:
         "version": __version__,
         "database_connected": True,
         "user_version": user_version,
-        "read_only_mode": config.read_only,
+        "mcp_enabled": persisted_mcp.enabled,
+        "read_only_mode": effective_read_only,
         "timezone": timezone_name,
         "local_today": local_today.isoformat(),
         "table_counts": table_counts,

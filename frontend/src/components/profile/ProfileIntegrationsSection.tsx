@@ -6,6 +6,7 @@ import {
   Dumbbell,
 } from 'lucide-react';
 import { ProfileData } from './ProfileTypes';
+import { ProfileMcpSection } from './ProfileMcpSection';
 import { StatusBadge, Button } from '../ui';
 import { requestJson } from '../../lib/api';
 import { formatIsoDatePtBr } from '../../lib/formatters';
@@ -287,6 +288,8 @@ export const ProfileIntegrationsSection: React.FC<ProfileIntegrationsSectionProp
           </div>
         </div>
       </div>
+
+      <ProfileMcpSection timeZone={profile.timezone} refreshSignal={revision} />
     </div>
   );
 };

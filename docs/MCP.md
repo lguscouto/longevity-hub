@@ -11,7 +11,8 @@ O servidor MCP (`longevidade-hub`) roda localmente sobre **`stdio`** usando o **
 - **Entrada CLI:** `.venv\Scripts\python.exe -m longevidade.mcp` (ou `.venv\Scripts\longevidade-mcp.exe`).
 - **Concorrência segura:** utiliza o modo SQLite `WAL` com `busy_timeout = 30000` e conexões fechadas imediatamente, operando em paralelo ao servidor web e à tarefa agendada `Longevidade_DailySync`.
 - **Higiene `stdio`:** todos os logs saem exclusivamente em `stderr`; `stdout` é reservado ao protocolo JSON-RPC 2.0.
-- **Modo somente leitura opcional:** passe `--read-only` (ou `LONGEVIDADE_MCP_READ_ONLY=1`) para remover todas as tools de escrita.
+- **Liga/desliga em tempo real pela interface (`#integrations`):** em **Perfil → Integrações** (`http://127.0.0.1:8887/#integrations`), o proprietário pode **ligar/desligar o servidor MCP** e alternar o **modo somente leitura** a qualquer momento (`GET /api/mcp/status`, `PUT /api/mcp/settings`). O estado é gravado atomicamente em `data/mcp_settings.json` (ignorado pelo Git, sem alterar o esquema SQLite) e avaliado dinamicamente a cada chamada — desligar o MCP bloqueia imediatamente até sessões `stdio` já abertas (`ToolError` / `is_error=True`), sem precisar reiniciar o agente ou o servidor web.
+- **Modo somente leitura opcional:** ative pela interface (`#integrations`) ou passe `--read-only` (ou `LONGEVIDADE_MCP_READ_ONLY=1`) para bloquear/omitir todas as tools de escrita.
 
 ---
 
