@@ -100,7 +100,7 @@ def _effective_scheme(request: Request) -> str:
 
 
 def secure_transport(request: Request) -> bool:
-    """Aceita HTTP e HTTPS; restrições de PIN local continuam em _local_owner_request."""
+    """Aceita HTTP e HTTPS; senha e PIN de 4 dígitos são aceitos em acesso local e remoto."""
     _ = request
     return True
 
@@ -118,7 +118,7 @@ def _local_owner_request(request: Request) -> bool:
     )
 
 
-def owner_authenticated(token: str | None, *, allow_local: bool = False) -> bool:
+def owner_authenticated(token: str | None, *, allow_local: bool = True) -> bool:
     if not token:
         return False
     repo = _get_session_repo(create_if_missing=False)
@@ -141,21 +141,15 @@ def owner_login(payload: OwnerLogin, request: Request, response: Response):
     if payload.username.strip().casefold() != owner_username:
         raise HTTPException(401, "Usuário ou senha incorretos.")
     local_pin = re.fullmatch(r"[0-9]{4}", payload.password) is not None
-    local_request = _local_owner_request(request)
-    if local_pin and not local_request:
-        raise HTTPException(
-            401,
-            "O PIN de 4 dígitos só funciona no computador servidor. Neste endereço, use a senha de acesso remoto.",
-        )
     try:
         stored = keyring.get_password(SERVICE, OWNER_LOCAL_KEY if local_pin else OWNER_KEY)
-        has_local_pin = local_request and not local_pin and not stored and keyring.get_password(SERVICE, OWNER_LOCAL_KEY)
+        has_local_pin = not local_pin and not stored and keyring.get_password(SERVICE, OWNER_LOCAL_KEY)
     except Exception as exc:
         raise HTTPException(503, "Cofre de credenciais indisponível.") from exc
     if has_local_pin:
-        raise HTTPException(401, "Neste computador, digite o PIN de 4 dígitos no campo Senha.")
+        raise HTTPException(401, "Digite o PIN de 4 dígitos no campo Senha ou configure a senha principal.")
     if not stored and not local_pin:
-        raise HTTPException(503, "Senha de acesso remoto ainda não configurada no computador servidor.")
+        raise HTTPException(503, "Senha ou PIN do proprietário ainda não configurados no computador servidor.")
     if not stored or not check_password(payload.password, stored):
         raise HTTPException(401, "Usuário ou senha incorretos.")
 
@@ -189,7 +183,7 @@ def owner_login(payload: OwnerLogin, request: Request, response: Response):
 
 @router.get("/session")
 def owner_session(request: Request):
-    if not owner_authenticated(request.cookies.get(OWNER_COOKIE), allow_local=_local_owner_request(request)):
+    if not owner_authenticated(request.cookies.get(OWNER_COOKIE), allow_local=True):
         raise HTTPException(401, "Sessão não encontrada ou expirada.")
     return {
         "authenticated": True,
@@ -270,11 +264,10 @@ async def authorization_middleware(request: Request, call_next):
                     _login_attempts.pop(peer_key, None)
             return result
         return await call_next(request)
-    local_request = _local_owner_request(request)
     is_owner = await run_in_threadpool(
         owner_authenticated,
         request.cookies.get(OWNER_COOKIE),
-        allow_local=local_request,
+        allow_local=True,
     )
     if is_owner or await run_in_threadpool(_trainer_allowed, request):
         response = await call_next(request)
@@ -288,7 +281,7 @@ def main() -> None:
     parser.add_argument(
         "--local-pin",
         action="store_true",
-        help="Configura um PIN de quatro dígitos para acesso HTTP em loopback.",
+        help="Configura um PIN de quatro dígitos para acesso local e remoto.",
     )
     parser.add_argument(
         "--show-user",
@@ -301,11 +294,11 @@ def main() -> None:
         print(f"Usuário proprietário ativo: {owner_user}")
         return
     if args.local_pin:
-        pin = getpass.getpass(f"Novo PIN local (4 dígitos) para '{owner_user}': ")
+        pin = getpass.getpass(f"Novo PIN (4 dígitos) para '{owner_user}': ")
         if not re.fullmatch(r"[0-9]{4}", pin) or pin != getpass.getpass("Confirme o PIN: "):
             raise SystemExit("PIN inválido ou confirmação diferente; nenhuma alteração realizada.")
         keyring.set_password(SERVICE, OWNER_LOCAL_KEY, password_hash(pin))
-        print(f"PIN local configurado no cofre do sistema para '{owner_user}'.")
+        print(f"PIN de 4 dígitos configurado no cofre do sistema para '{owner_user}'.")
         return
     password = getpass.getpass(f"Nova senha do proprietário '{owner_user}' (mínimo 12 caracteres): ")
     if len(password) < 12 or password != getpass.getpass("Confirme a senha: "):

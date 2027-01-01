@@ -106,4 +106,21 @@ describe('OwnerAccess', () => {
     expect(await screen.findByText('Painel renderizado (http://longevidade.local:8887)')).toBeInTheDocument()
     expect(screen.queryByText(/acesso remoto exige https/i)).not.toBeInTheDocument()
   })
+
+  it('shows 4-digit PIN guidance and submits PIN login on remote hosts', async () => {
+    vi.mocked(requestJson)
+      .mockRejectedValueOnce(new Error('not authenticated'))
+      .mockResolvedValueOnce({ authenticated: true, username: 'owner' })
+
+    render(<OwnerAccess />)
+    expect(await screen.findByText('Use sua senha ou o PIN de 4 dígitos cadastrado.')).toBeInTheDocument()
+    expect(screen.queryByText(/funciona apenas no computador servidor/i)).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Usuário'), { target: { value: 'owner' } })
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: '9271' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByText('Painel renderizado')).toBeInTheDocument()
+    expect(vi.mocked(requestJson).mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ username: 'owner', password: '9271' }))
+  })
 })

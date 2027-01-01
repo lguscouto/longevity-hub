@@ -125,7 +125,7 @@ def test_sessions_persist_across_backend_module_reload(client: TestClient):
         assert restarted.get("/api/owner/session").status_code == 401
 
 
-def test_transport_allows_remote_http_while_blocking_local_pin(client: TestClient):
+def test_transport_allows_remote_http_with_password_and_pin(client: TestClient):
     access = importlib.import_module("backend.app.access")
     keyring.set_password(access.SERVICE, access.OWNER_KEY, access.password_hash("temporary-test-password"))
     keyring.set_password(access.SERVICE, access.OWNER_LOCAL_KEY, access.password_hash("9271"))
@@ -134,12 +134,28 @@ def test_transport_allows_remote_http_while_blocking_local_pin(client: TestClien
     with TestClient(main.app, base_url="http://example.invalid", client=("203.0.113.12", 5000)) as remote:
         assert remote.get("/api/profile").status_code == 401
         assert remote.post("/api/owner/login", json={"username": "owner", "password": "wrong"}).status_code == 401
-        assert remote.post("/api/owner/login", json={"username": "owner", "password": "9271"}).status_code == 401
-        assert remote.post(
+        assert remote.post("/api/owner/login", json={"username": "owner", "password": "0000"}).status_code == 401
+
+        pin_ok = remote.post("/api/owner/login", json={"username": "owner", "password": "9271"})
+        assert pin_ok.status_code == 200
+        pin_cookie = pin_ok.headers["set-cookie"].lower()
+        assert "httponly" in pin_cookie and "samesite=strict" in pin_cookie
+        assert "secure" not in pin_cookie
+        assert remote.get("/api/owner/session").status_code == 200
+        assert remote.get("/api/profile").status_code == 200
+        assert remote.get("/api/workouts/athlete", params={"start_date": "2026-01-01", "end_date": "2026-01-07"}).status_code == 200
+        assert remote.post("/api/owner/logout").status_code == 200
+        assert remote.get("/api/profile").status_code == 401
+
+        pin_forwarded = remote.post(
             "/api/owner/login",
             headers={"X-Forwarded-Proto": "https"},
             json={"username": "owner", "password": "9271"},
-        ).status_code == 401
+        )
+        assert pin_forwarded.status_code == 200
+        assert "secure" not in pin_forwarded.headers["set-cookie"].lower()
+        assert remote.post("/api/owner/logout").status_code == 200
+
         ok = remote.post("/api/owner/login", json={"username": "owner", "password": "temporary-test-password"})
         assert ok.status_code == 200
         cookie_header = ok.headers["set-cookie"].lower()
@@ -252,7 +268,7 @@ def test_remote_user_cannot_replace_initial_forced_trainer_password_without_owne
         assert remote.post("/api/personal/change-password", headers={"X-Personal-Token": token}, json=payload).status_code == 200
 
 
-def test_owner_local_pin_rejects_wrong_username_and_remote_use(client: TestClient):
+def test_owner_pin_rejects_wrong_username_and_works_remotely(client: TestClient):
     access = importlib.import_module("backend.app.access")
     keyring.set_password(access.SERVICE, access.OWNER_LOCAL_KEY, access.password_hash("9271"))
     client.cookies.clear()
@@ -267,11 +283,21 @@ def test_owner_local_pin_rejects_wrong_username_and_remote_use(client: TestClien
 
     main = importlib.import_module("backend.app.main")
     with TestClient(main.app, base_url="https://service.invalid", client=("203.0.113.12", 5000)) as remote:
-        assert remote.post("/api/owner/login", json=credentials).status_code == 401
+        assert remote.post("/api/owner/login", json={**credentials, "username": "outra-pessoa"}).status_code == 401
         assert token is not None
         remote.cookies.set(access.OWNER_COOKIE, token)
+        assert remote.get("/api/owner/session").status_code == 200
+        assert remote.get("/api/profile").status_code == 200
+        remote.cookies.clear()
+
+        remote_login = remote.post("/api/owner/login", json=credentials)
+        assert remote_login.status_code == 200
+        remote_cookie = remote_login.headers["set-cookie"].lower()
+        assert "secure" in remote_cookie and "httponly" in remote_cookie and "samesite=strict" in remote_cookie
+        assert remote.get("/api/owner/session").status_code == 200
+        assert remote.get("/api/profile").status_code == 200
+        assert remote.post("/api/owner/logout").status_code == 200
         assert remote.get("/api/owner/session").status_code == 401
-        assert remote.get("/api/profile").status_code == 401
 
     assert client.post("/api/owner/logout").status_code == 200
     assert client.get("/api/profile").status_code == 401

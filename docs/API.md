@@ -12,7 +12,7 @@
 - **Formato real de erro (FastAPI):**
   - Erros de negócio/auth/validação manual: `{"detail": "Mensagem descritiva em pt-BR"}` (`HTTPException`).
   - Erros de validação Pydantic: `422` com `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}`.
-  - Status usados: `200`/`201`, `400`, `401` (sem sessão), `403` (origem inválida, PIN fora de loopback ou troca inicial remota sem sessão), `404`, `409` (duplicata/conflito), `413` (arquivo > limite), `422`, `429` (rate limit login), `500`, `503`.
+  - Status usados: `200`/`201`, `400`, `401` (sem sessão), `403` (origem inválida ou troca inicial remota de senha do personal sem sessão do proprietário), `404`, `409` (duplicata/conflito), `413` (arquivo > limite), `422`, `429` (rate limit login), `500`, `503`.
 - **Cliente frontend:** todas as chamadas devem usar `requestJson` em [api.ts](file:///e:/hermes/longevidade/frontend/src/lib/api.ts).
 
 ---
@@ -34,8 +34,8 @@ Implementado em `authorization_middleware` ([access.py](file:///e:/hermes/longev
 ### 3.1 Autenticação e Sistema
 | Método | Caminho | Quem | Finalidade |
 |---|---|---|---|
-| `POST` | `/api/owner/login` | Público | Autentica proprietário (`LONGEVIDADE_OWNER_USERNAME` + senha ≥ 12 chars ou PIN local 4 dígitos estritamente em loopback HTTP) |
-| `GET` | `/api/owner/session` | Público | Valida cookie `longevidade_owner` (retorna `authenticated`, `username`, `is_local_pin`, `public_url`) |
+| `POST` | `/api/owner/login` | Público | Autentica proprietário (`LONGEVIDADE_OWNER_USERNAME` + senha ≥ 12 chars ou PIN de 4 dígitos, aceitos em acesso local e remoto via HTTP/HTTPS) |
+| `GET` | `/api/owner/session` | Público | Valida cookie `longevidade_owner` (retorna `authenticated`, `username`, `public_url`, aceitando sessões de senha e de PIN em acesso local e remoto) |
 | `POST` | `/api/owner/logout` | Público | Revoga e encerra sessão persistente do proprietário |
 | `POST` | `/api/personal/login` | Público | Autentica personal trainer (`username`, `password`, com upgrade transparente de hashes PBKDF2 antigos) |
 | `GET` | `/api/personal/session` | Público | Verifica token/cookie persistente do personal (`public_url` incluso) |

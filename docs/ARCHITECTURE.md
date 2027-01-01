@@ -169,5 +169,5 @@ Hoje libera a leitura do dia após obter métricas e perfil. A área aberta e os
 ## 7. Limites Conhecidos
 
 - **Limites conhecidos:** `run_app.bat` compara o fingerprint do build (`frontend/dist/.source-fingerprint`), mas chamadas diretas ao `uvicorn` não recompilam o frontend: após editar `frontend/src/`, execute `cd frontend && npm run build`.
-- Sessões autenticadas persistem em `auth_sessions` no SQLite e sobrevivem a reinícios do servidor; sessões abertas via PIN de 4 dígitos continuam restritas a HTTP loopback direto.
+- Sessões autenticadas persistem em `auth_sessions` no SQLite e sobrevivem a reinícios do servidor; sessões abertas via PIN de 4 dígitos (`is_local_pin = 1`) são aceitas em acesso local e remoto (ver risco assumido em [SECURITY.md](SECURITY.md)).
 - Consulte [operacao-backup-e-fontes.md](file:///e:/hermes/longevidade/docs/operacao-backup-e-fontes.md) e [integracao-zepp-implementacao.md](file:///e:/hermes/longevidade/docs/integracao-zepp-implementacao.md) para detalhes operacionais de proveniência e coleta.

@@ -80,7 +80,7 @@ Antes de analisar, planejar, modificar ou validar o projeto, leia integralmente:
 > No ambiente Windows local, limpe `PYTHONPATH` ou defina exatamente `.;src` no `pytest` para evitar colisão com pacotes externos do ambiente Hermes.
 
 - **Aplicação integrada (`:8887`) / Dev (`:8886` + `:8887`):** `run_app.bat` / `run_app.bat --dev`
-- **Configurar senha ou PIN local do proprietário:** `.venv\Scripts\python.exe -m backend.app.access` (`--local-pin`)
+- **Configurar senha ou PIN do proprietário (local e remoto):** `.venv\Scripts\python.exe -m backend.app.access` (`--local-pin`)
 - **Gerenciar contas do Portal do Personal:** `.venv\Scripts\python.exe -m backend.app.personal_access` (`list`, `create`, `reset-password`, `enable`, `disable`, `delete`)
 - **Backup atômico:** `.venv\Scripts\python.exe -m src.longevidade.backup create`
 - **Backend (Ruff + Pytest completo):**

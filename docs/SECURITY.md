@@ -11,7 +11,7 @@
 - **Proprietário (`backend/app/access.py`):**
   - Usuário configurável via `LONGEVIDADE_OWNER_USERNAME` (padrão seguro: `owner`; verifique seu `.env` local caso utilize outro nome de login).
   - Credencial principal: senha ≥ 12 caracteres armazenada como hash `PBKDF2-HMAC-SHA256` (`600_000` iterações + salt 16 bytes) no cofre do sistema (`service="longevidade-hub"`, `owner-password-hash`), configurada via `.venv\Scripts\python.exe -m backend.app.access`.
-  - PIN local opcional (`--local-pin`, 4 dígitos, `owner-local-pin-hash`): aceito **exclusivamente** em HTTP loopback direto (`127.0.0.1` / `localhost`, sem headers `forwarded`/`x-forwarded-*`). Sessões abertas com PIN não são aceitas em acesso remoto.
+  - PIN opcional (`--local-pin`, 4 dígitos, `owner-local-pin-hash`, `PBKDF2-HMAC-SHA256` `600_000` iterações): aceito tanto em HTTP loopback quanto em acesso remoto (HTTP/HTTPS). Sessões abertas com PIN (`is_local_pin = 1` em `auth_sessions`) são aceitas em acesso local e remoto, mantendo o limite de `8 tentativas/min` por IP em `/api/owner/login` e o cookie `HttpOnly` + `SameSite=Strict` (`Secure` em HTTPS). **Atenção:** habilitar PIN de 4 dígitos (`10.000` combinações) externamente reduz o padrão de segurança frente à senha forte de ≥ 12 caracteres; quando expor fora da rede local, recomenda-se VPN/rede confiável e/ou TLS/HTTPS.
   - Cookie: `longevidade_owner` (`HttpOnly`, `SameSite=Strict`, `Secure` quando HTTPS, TTL `12 horas`), persistido em SQLite na tabela `auth_sessions` via hash `SHA-256`.
 - **Personal Trainer (`backend/app/routers/personal_auth.py`):**
   - Contas na tabela `personal_trainer_accounts` com `PBKDF2-HMAC-SHA256` (`600_000` iterações + upgrade transparente de hashes legados de `100_000` iterações após login válido). Sem seed automático de conta ou senha padrão em novos bancos.
@@ -28,7 +28,7 @@ Respostas das rotas privadas autorizadas recebem `Cache-Control: no-store`, incl
 
 - **Middleware global (`authorization_middleware`):** bloqueia qualquer rota `/api/*`, `/docs`, `/redoc` e `/openapi.json` sem sessão válida (exceto as 9 rotas explícitas de auth, `/api/google-health/callback` e `/api/google-health/webhook`).
 - **Escopo do Personal:** restrito por regex em `_TRAINER_GET` a `GET` somente leitura em `/api/labs` e endpoints de leitura/fotos/ZIP de `/api/physical-assessments`. Qualquer mutação ou outra rota retorna `401`.
-- **Transporte HTTP/HTTPS e PIN local (`secure_transport`):** acesso com usuário e senha forte é permitido via HTTP ou HTTPS para viabilizar o uso em rede local/remota self-hosted, mas o **PIN local de 4 dígitos** e sessões geradas por PIN permanecem restritos a HTTP loopback direto (`127.0.0.1` / `localhost` sem proxy headers). Cabeçalhos `X-Forwarded-Proto` só são confiados se o IP do peer estiver em `LONGEVIDADE_TRUSTED_PROXIES`, e Uvicorn roda com `--no-proxy-headers`.
+- **Transporte HTTP/HTTPS e PIN (`secure_transport`):** acesso com usuário e senha forte ou com o **PIN de 4 dígitos** (e sessões geradas por PIN) é permitido via HTTP ou HTTPS em acesso local e remoto para viabilizar o uso self-hosted. Cabeçalhos `X-Forwarded-Proto` continuam confiados apenas quando o IP do peer estiver em `LONGEVIDADE_TRUSTED_PROXIES`, e Uvicorn roda com `--no-proxy-headers`.
 - **Proteção CSRF/Origin:** mutações (`POST`/`PUT`/`PATCH`/`DELETE`, exceto webhook público) que enviam cabeçalho `Origin` devem bater exatamente com esquema + `Host` efetivos (`403` caso contrário).
 - **CORS e URL pública (`LONGEVIDADE_PUBLIC_URL`):** controlado por `DEFAULT_LOCAL_ALLOWED_ORIGINS`, origem de `LONGEVIDADE_PUBLIC_URL`, `LONGEVIDADE_CORS_ORIGINS` (recusa wildcard `*`) e `LONGEVIDADE_ALLOW_LAN`. O link compartilhável `#personal` preserva o protocolo configurado sem downgrade `https: -> http:`.
 
@@ -68,6 +68,7 @@ Itens resolvidos na Sprint de Hardening e dívidas remanescentes de baixo risco:
 3. ~~**Domínio/IP pessoais hardcoded e bug de downgrade HTTPS→HTTP:**~~ **Resolvido:** domínios/IPs pessoais removidos do código e substituídos por `LONGEVIDADE_PUBLIC_URL` (`buildPersonalPortalShareUrl` preservando o protocolo configurado).
 4. ~~**Iterações PBKDF2 assimétricas:**~~ **Resolvido:** `personal_auth.py` padronizado em `600_000` iterações com upgrade transparente de hashes antigos no login.
 5. **Dívida remanescente (compatibilidade):** `ai_settings` mantém colunas textuais legadas de API keys no esquema SQLite (leitura de fallback apenas; gravações usam o cofre do SO).
+6. **Risco assumido deliberadamente (PIN remoto habilitado em `2027-01-01`):** por decisão explícita do proprietário, o PIN de 4 dígitos (`--local-pin`) e suas sessões (`is_local_pin = 1`) passaram a ser aceitos também fora de loopback (HTTP/HTTPS remoto), reduzindo a entropia efetiva de autenticação remota em troca de conveniência de acesso. O rate limit de `8 tentativas/min` por IP em memória, a verificação de `Origin` e o `authorization_middleware` permanecem ativos; recomenda-se manter o acesso restrito a VPN/rede confiável ou protegido por TLS/HTTPS.
 
 ---
 

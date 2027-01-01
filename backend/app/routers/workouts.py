@@ -27,8 +27,8 @@ router = APIRouter(prefix="/api/workouts", tags=["Workouts"])
 
 
 def _workout_detail_owner(request: Request) -> bool:
-    from backend.app.access import OWNER_COOKIE, _local_owner_request, owner_authenticated
-    return owner_authenticated(request.cookies.get(OWNER_COOKIE), allow_local=_local_owner_request(request))
+    from backend.app.access import OWNER_COOKIE, owner_authenticated
+    return owner_authenticated(request.cookies.get(OWNER_COOKIE), allow_local=True)
 
 
 class HevyCredentialsInput(BaseModel):

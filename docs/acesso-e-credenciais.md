@@ -18,7 +18,7 @@ Para configurar ou trocar o PIN de quatro dígitos no computador servidor, use:
 .venv\Scripts\python.exe -m backend.app.access --local-pin
 ```
 
-O PIN é aceito **exclusivamente** por HTTP direto em loopback, por exemplo em `http://127.0.0.1:8887`. A sessão aberta com PIN tem a mesma restrição e é rejeitada fora de loopback. Para acesso pela rede local ou remoto, use o usuário do proprietário e a senha forte configurada pelo comando anterior. O cofre mantém as duas credenciais em entradas separadas.
+O PIN de quatro dígitos é aceito tanto em acesso local (loopback, ex.: `http://127.0.0.1:8887`) quanto em acesso pela rede local ou remoto (HTTP/HTTPS), e a sessão aberta com PIN permanece válida em ambos os contextos. O cofre mantém a senha principal (≥ 12 caracteres) e o PIN em entradas separadas. **Nota de segurança:** por ter apenas 4 dígitos (`10.000` combinações), o uso do PIN em acesso externo oferece proteção menor do que a senha forte (apoiando-se no limite de 8 tentativas/minuto por IP e PBKDF2); ao expor remotamente, prefira VPN/rede confiável e/ou HTTPS.
 
 O iniciador compara as fontes com a identificação gravada no build e recompila o frontend quando necessário. Para reinstalar as dependências a partir dos locks, use explicitamente `run_app.bat --update`; essa opção executa `npm ci` e pode substituir a pasta `node_modules`.
 
@@ -41,7 +41,7 @@ Quando uma conta estiver marcada para troca obrigatória (`must_change_password`
 
 ## Acesso remoto, URL pública e proxy
 
-O servidor aceita acesso remoto por HTTP ou HTTPS quando autenticado com usuário e senha forte (≥ 12 chars); o PIN local de 4 dígitos continua bloqueado fora de loopback. Para gerar corretamente o link compartilhável `#personal` e liberar a origem no CORS automaticamente, configure `LONGEVIDADE_PUBLIC_URL` no `.env` (por exemplo `http://seu-servidor:8887` ou `https://saude.seudominio.com`). Caso opte por terminação TLS em proxy reverso, inclua somente os IPs dos proxies confiáveis em `LONGEVIDADE_TRUSTED_PROXIES`, separados por vírgulas; o proxy deve encaminhar `Host` e definir `X-Forwarded-Proto`. A aplicação ignora cabeçalhos encaminhados para os demais IPs.
+O servidor aceita acesso remoto por HTTP ou HTTPS autenticado com usuário + senha forte (≥ 12 chars) ou com o PIN de 4 dígitos configurado via `--local-pin` (ciente do padrão de segurança reduzido ao usar PIN externamente). Para gerar corretamente o link compartilhável `#personal` e liberar a origem no CORS automaticamente, configure `LONGEVIDADE_PUBLIC_URL` no `.env` (por exemplo `http://seu-servidor:8887` ou `https://saude.seudominio.com`). Caso opte por terminação TLS em proxy reverso, inclua somente os IPs dos proxies confiáveis em `LONGEVIDADE_TRUSTED_PROXIES`, separados por vírgulas; o proxy deve encaminhar `Host` e definir `X-Forwarded-Proto`. A aplicação ignora cabeçalhos encaminhados para os demais IPs.
 
 Execute Uvicorn com `--no-proxy-headers`, como no `run_app.bat`, para impedir que um intermediário não configurado reescreva o esquema ou endereço antes da verificação da aplicação. A configuração de proxy, certificado, roteador e produção não é alterada pelo projeto. Teste o acesso HTTPS real no ambiente em que o servidor será usado antes de disponibilizá-lo remotamente.
 

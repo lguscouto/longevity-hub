@@ -215,9 +215,7 @@ export function OwnerAccess() {
               <FormField
                 id="owner-password"
                 label="Senha"
-                helperText={localAccess
-                  ? 'Para entrar com PIN, use os 4 dígitos cadastrados.'
-                  : 'Use a senha de acesso remoto. O PIN funciona apenas no computador servidor.'}
+                helperText="Use sua senha ou o PIN de 4 dígitos cadastrado."
               >
                 <div className="relative">
                   <Input
@@ -275,12 +273,12 @@ export function OwnerAccess() {
                 ) : httpsAccess ? (
                   <>
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                    <span>Conexão HTTPS protegida • Acesso com senha forte</span>
+                    <span>Conexão HTTPS protegida • Senha ou PIN de 4 dígitos habilitado</span>
                   </>
                 ) : (
                   <>
                     <ShieldAlert className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
-                    <span>Conexão HTTP remota • Use senha forte e rede confiável</span>
+                    <span>Conexão HTTP remota • Senha ou PIN habilitado (prefira rede confiável)</span>
                   </>
                 )}
               </div>

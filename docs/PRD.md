@@ -9,7 +9,7 @@
 - **Nome:** Longevidade Hub
 - **Versão atual unificada:** `2.5.0`
 - **Numa frase:** Plataforma web local-first, privada e auditável para consolidar métricas de wearables, exames laboratoriais, idade biológica, treinos, intervenções e contexto clínico em um único painel.
-- **Plataforma:** Web responsiva (Desktop `1280px+` e Mobile-first a partir de `375px`), servida localmente por FastAPI (`127.0.0.1:8887`) com suporte a acesso em rede local/remoto via HTTP ou HTTPS (PIN local de 4 dígitos permanece estritamente limitado a loopback direto).
+- **Plataforma:** Web responsiva (Desktop `1280px+` e Mobile-first a partir de `375px`), servida localmente por FastAPI (`127.0.0.1:8887`) com suporte a acesso em rede local/remoto via HTTP ou HTTPS (autenticação por senha forte ou PIN opcional de 4 dígitos — ver riscos documentados em [SECURITY.md](SECURITY.md)).
 
 ---
 
@@ -88,7 +88,7 @@ A IA **não deve** implementar nenhum item abaixo, mesmo que pareça conveniente
 
 ## 7. Percursos principais
 
-1. **Rotina diária e sincronização:** proprietário autentica (senha ou PIN local em loopback) → dispara sync Zepp/Google/Hevy (ou depende da tarefa agendada `Longevidade_DailySync`) → confere **Hoje**, registra check-in e marca adesão/suplementos.
+1. **Rotina diária e sincronização:** proprietário autentica (senha ou PIN de 4 dígitos) → dispara sync Zepp/Google/Hevy (ou depende da tarefa agendada `Longevidade_DailySync`) → confere **Hoje**, registra check-in e marca adesão/suplementos.
 2. **Importação auditada de exames:** abre **Saúde → Exames** → envia PDF/imagem local em `POST /api/labs/preview` → revisa/edita na tela → valida duplicatas e unidades em `validate-preview` → confirma (`confirm`), gerando backup atômico antes da gravação.
 3. **Acompanhamento com Personal:** proprietário compartilha link `#personal` → personal autentica em `/api/personal/login` (troca obrigatória da senha inicial) → consulta somente exames e avaliações/fotos.
 4. **Consulta médica:** proprietário gera *Doctor Briefing* (Markdown/PDF local somente leitura) selecionando exames, eventos e perguntas da consulta.
